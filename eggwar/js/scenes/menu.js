@@ -172,7 +172,7 @@ GAME.MenuScene.prototype.create = function () {
     var rl = GAME.DUEL_ROLE_LABEL[dp.role || 'controller'];
     //  ⚠ 설명은 **반드시 한 줄**이고, 넘치면 `modeButton` 이 잘라 버린다(…). 세로
     //    (420px)에서 긴 문구는 뜻이 날아가므로 프로필마다 다른 길이를 준다.
-    modeButton('⚔ 대전 시작',
+    modeButton('대전 시작',
       P ? ((dp.plays ? ('역할 ' + rl + '  ·  ') : '') + '진형 vs 영웅  ·  3분 승부')
         : ((dp.plays ? ('역할 ' + rl + '  ·  ') : '') +
            '진형을 짜는 사람과 영웅을 모는 사람이 3분 안에 승부를 낸다'),
@@ -565,11 +565,13 @@ GAME.MenuScene.prototype._buildPhone = function () {
     tap: function () { GAME.goMode(self, 'siege', 'Versus'); } });
   //  ⚔ 대전 — 가장 큰 칸. 혼자일 때 가장 크다(한 줄기니까).
   if (GAME.MODES.duel) cards.push({ key: 'rt', weight: cards.length ? 1.6 : 3, art: 'cardVersus', mark: 'spears',
-    label: '⚔ 대전 시작\n' + (dpc.plays ? ('역할 ' + GAME.DUEL_ROLE_LABEL[dpc.role || 'controller'] +
+    label: '대전 시작\n' + (dpc.plays ? ('역할 ' + GAME.DUEL_ROLE_LABEL[dpc.role || 'controller'] +
                                           '  ·  상대가 없으면 봇')
                                        : '진형 vs 영웅 · 3분 안에 승부'),
-    style: { fill: UI.COL.panelTeal, line: GAME.CONFIG.COLORS.controller,
-             hover: UI.COL.panelTealHi, color: C.accent, fontSize: 22 },
+    //  ⚠ 색판을 안 준다 — `opts.fill` 이 있으면 ui-theme 가 **나무 원단을 안 깐다**(절차 그리기).
+    //    모드가 여럿일 때는 색이 모드를 갈랐지만 한 줄기가 된 지금은 가를 것이 없고,
+    //    배경 그림 위에 뜬 납작한 파란 판이 이 화면에서 가장 약한 자리였다(실측 스크린샷).
+    style: { line: GAME.CONFIG.COLORS.controller, fontSize: 22 },
     tap: function () { GAME.duelStart(self); } });
 
   //  ── 폭을 가중치로 나눈다 ──
@@ -587,10 +589,21 @@ GAME.MenuScene.prototype._buildPhone = function () {
   //  생성 모드 카드 일러스트(도착 시 자동 활성 — uibank). 버튼 판 위·글자 아래에
   //  옅게 얹는다: 이미지는 버튼 뒤에 만들어져(생성 순서) 글자 depth 만 올리면 된다.
   if (GAME.UIBank) {
+    //  카드 아트는 세로형(472×624 · 가로세로비 0.756)이다. cover 는 가운데 띠를 올리므로
+    //  버튼이 너무 납작하면 원본의 한 줄기만 남아 **그림이 아니라 섬광으로** 읽힌다.
+    //  ⚠⚠ 2026-12-05 실측: v4 재설계로 카드가 **한 장**만 남자 폭이 화면 전체가 돼
+    //    820×390 로비에서 비율비가 10.6 → 원본 폭의 **9%**(card-versus 가운데의 주황
+    //    불티)만 남아 가장 큰 버튼이 하얀 섬광 판때기가 됐다. 글자 대비까지 죽였다.
+    //    → 살아남는 폭이 **원본의 1/3 미만**이면 얻는 것보다 잃는 것이 크다 — 안 얹는다.
+    //    (그 버튼은 원단 질감 + `LobbyArt.markFor` 의 표식이 이미 맡고 있다.)
+    //  ⚠ contain 은 우표처럼 좁게 떠서 예전에 폐기했다(실측 스크린샷) — 대안이 아니다.
+    var ART_AR = 472 / 624;                 //  카드 원본 가로세로비(세 장 전부 같다)
+    var KEEP_MIN = 1 / 3;                   //  이보다 적게 남으면 그림이 아니다
     cards.forEach(function (c) {
-      //  cover — 세로형 카드 아트를 가로 버튼에 꽉 채워(중앙 밴드) 은은한 질감으로.
-      //  contain 은 우표처럼 좁게 떠서 폐기(실측 스크린샷).
-      var img = GAME.UIBank.cover(self, c.art, c.cx, cy, c.w - 8, cardH - 8, { alpha: 0.38 });
+      var bw2 = c.w - 8, bh2 = cardH - 8;
+      var keep = ART_AR / (bw2 / bh2);      //  cover 가 살려 쓰는 원본 폭의 비율
+      if (keep < KEEP_MIN) return;
+      var img = GAME.UIBank.cover(self, c.art, c.cx, cy, bw2, bh2, { alpha: 0.38 });
       if (img && c.btn.text) c.btn.text.setDepth(1);
     });
   }

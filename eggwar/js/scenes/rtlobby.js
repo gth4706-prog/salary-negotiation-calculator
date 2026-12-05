@@ -135,14 +135,23 @@ GAME.RtLobbyScene.prototype.create = function () {
   }
   //  ── 협동 보스전 (시즌 2 S-C) — 세계 선택 → 봇 파트너로 바로 / 방 만들어 초대 ──
   //  빠른·연습 줄 **위** 한 줄. 폰(390 높이): 목록 2행 바닥 209 · 이 줄 윗변 215 — 겹치지 않는다.
-  var cy2 = qy - bh - 8;
-  this._mkBtns.push(UI.button(this, W / 2, cy2, PH ? Math.min(W - 60, 696) : qw, bh,
-    '🤝 협동 보스전 (2인 · 혼자면 봇 파트너)', function () { self._coopStart(); },
-    { fill: UI.COL.panelTeal, line: GAME.CONFIG.COLORS.controller, fontSize: PH ? 14 : 16 }));
+  //  ⚠ v4 S — 협동은 `GAME.MODES.coop` 로 꺼져 있다. 줄째로 뺀다(버튼 하나라도 남으면
+  //    「무슨 게임인지 모르겠다」가 그대로다). 아래 `_coopStart` 코드는 그대로 둔다.
+  if (GAME.modeOn('coop')) {
+    var cy2 = qy - bh - 8;
+    this._mkBtns.push(UI.button(this, W / 2, cy2, PH ? Math.min(W - 60, 696) : qw, bh,
+      '🤝 협동 보스전 (2인 · 혼자면 봇 파트너)', function () { self._coopStart(); },
+      { fill: UI.COL.panelTeal, line: GAME.CONFIG.COLORS.controller, fontSize: PH ? 14 : 16 }));
+  }
 
+  //  ⚠ v4 S — 뒤로는 **로비**다. 'Versus' 로 두면 모드 가로채기가 로비로 되돌리긴
+  //    하지만 그건 되살린 버튼이지 설계가 아니다(라벨도 거짓이 된다).
   var mh = PH ? 40 : Math.max(UI.BTN_H_SM || 52, u * 7);
   UI.button(this, PH ? 64 : 76, PH ? 26 : Math.max(mh / 2 + 6, u * 3.4), PH ? 100 : 120, mh,
-    '← 대전', function () { self.scene.start('Versus'); }, { fontSize: PH ? 12 : 14 });
+    GAME.modeOn('siege') ? '← 대전' : '← 로비',
+    function () {
+      if (!GAME.goMode(self, 'siege', 'Versus')) self.scene.start('Menu');
+    }, { fontSize: PH ? 12 : 14 });
 
   // 방 상태 표시(코드·인원·지연) — 입장하면 나타난다
   this._codeTxt = UI.text(this, W / 2, PH ? 52 : 110, '',
@@ -181,7 +190,7 @@ GAME.RtLobbyScene.prototype._askRole = function (title, done) {
       { key: 'strategist', name: (haveSaved ? '' : '🔒 ') + '🛡 전략가 — 진형으로 막는다',
         disabled: !haveSaved,
         note: haveSaved ? '저장된 내 전장으로 막습니다'
-                        : '대전 → 내 전장 만들기가 먼저' }
+                        : '로비 → 🎭 역할 에서 진형 만들기' }
     ],
     onPick: function (it) {
       if (it.disabled) return;
@@ -227,7 +236,19 @@ GAME.RtLobbyScene.prototype._refreshList = function () {
       return;
     }
     var maxRows = GAME.CONFIG.PHONE ? 2 : 4;
-    res.rooms.slice(0, maxRows).forEach(function (r, i) {
+    //  ⚠ v4 S — 협동이 꺼져 있으면 **협동 방을 목록에서 뺀다.** 남겨 두면 누른 사람이
+    //    꺼진 모드로 들어가고(방장이 세계를 알려 온다) 그 판은 규칙이 다르다.
+    var list = res.rooms.filter(function (r) {
+      if (GAME.modeOn('coop')) return true;
+      return !(GAME.RtCoop && GAME.RtCoop.parseRoomName(r.name));
+    });
+    if (!list.length) {
+      self._rows.push(UI.text(self, W / 2, self._listTop + 40,
+        '지금 열린 방이 없습니다 — 방을 만들면 상대가 들어올 수 있습니다',
+        { size: 'caption', color: C.textDim, origin: 0.5 }));
+      return;
+    }
+    list.slice(0, maxRows).forEach(function (r, i) {
       var rh = GAME.CONFIG.PHONE ? 46 : 58;
       //  협동 방(S-C)은 이름에 세계를 싣는다 — 목록에서 보이고, 들어가면 그 세계로 굳는다.
       var cp = GAME.RtCoop ? GAME.RtCoop.parseRoomName(r.name) : null;
@@ -397,7 +418,7 @@ GAME.RtLobbyScene.prototype._roleOk = function () {
   if (this._theirRole === 'strategist' && this._myRole === 'strategist')
     return '전략가끼리의 대전은 다음 업데이트에서 — 한쪽은 컨트롤러로';
   if (this._myRole === 'strategist' && !GAME.Formations.loadSaved().length)
-    return '전략가는 저장된 배치가 필요합니다 (대전 → 내 전장 만들기)';
+    return '전략가는 저장된 배치가 필요합니다 (로비 → 🎭 역할)';
   if (GAME.NetRoom.peers.length < 2) return '상대를 기다리는 중';
   return null;
 };
@@ -452,7 +473,7 @@ GAME.RtLobbyScene.prototype._onRelay = function (from, data) {
     //    역할을 고치는 것을 못 본다.
     this._quickAutoRole();
     this._refreshRoleUi();
-  } else if (data.type === 'rtCoop' && data.world) {
+  } else if (data.type === 'rtCoop' && data.world && GAME.modeOn('coop')) {
     //  협동 방(S-C) — 방장이 알린 세계로 굳는다(코드 입장이라 목록을 안 거친 손님도 안다).
     var fl = parseInt(data.floor, 10) || (GAME.RtCoop ? GAME.RtCoop.floorOf(data.world) : 30);
     this._coop = { world: String(data.world), floor: fl };
@@ -476,6 +497,7 @@ GAME.RtLobbyScene.prototype._onStart = function (msg) {
 //  숨기지 않고 회색 + 🔒(수성의 탑 해금 사다리와 같은 규율: 숨기면 목표가 안 된다).
 GAME.RtLobbyScene.prototype._coopStart = function () {
   var self = this;
+  if (!GAME.modeOn('coop')) return;                //  v4 S — 꺼진 모드
   if (this._joined || !GAME.RtCoop || !GAME.Modal) return;
   var ws = GAME.RtCoop.worlds();
   if (!ws.length) { this._setStatus('⚠ 시즌 세계 표가 없습니다'); return; }
@@ -554,7 +576,7 @@ GAME.RtLobbyScene.prototype._practice = function () {
       { key: 'strategist', name: (haveSaved ? '' : '🔒 ') + '🛡 전략가 — 진형으로 막는다',
         disabled: !haveSaved,
         note: haveSaved ? '봇이 컨트롤러 — 내 전장으로 막는다'
-                        : '대전 → 내 전장 만들기가 먼저' },
+                        : '로비 → 🎭 역할 에서 진형 만들기' },
       { key: 'duel', name: '⚔ 컨트롤러끼리 — 영웅 결투',
         note: '둘 다 영웅 하나 · 조작만 겨룬다' }
     ],

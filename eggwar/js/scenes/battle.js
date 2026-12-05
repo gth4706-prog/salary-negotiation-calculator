@@ -25,8 +25,21 @@ GAME.BattleScene.prototype.init = function (data) {
   if (GAME.Iso) GAME.Iso.rtFlip = false;
   this._comboTier = -1;      // 색 단계 캐시 — 안 지우면 지난 판의 빨강이 남는다
   this._swings = null;
-  this._prevCd = undefined;
+  //  ⚠⚠ **이 둘은 예전에 `_prevCd` 하나를 같이 쓰고 있었다**(v4 F 갈래에서 실측으로 잡음).
+  //    평타 참격은 `h.cd`(숫자)를, 시전 감지는 `h.skillCd`(슬롯별 객체)를 같은 칸에 넣었다.
+  //    근접 영웅은 평타 쪽이 먼저 돌아 숫자를 심으므로, 뒤에 오는 시전 감지가
+  //    `this._prevCd[sl]` 에서 언제나 undefined 를 읽어 **시전을 한 번도 못 잡았다**
+  //    (= 스킬 셰이크·햅틱이 근접 영웅에서 0회). 칸을 갈랐다.
+  this._prevAtkCd = undefined;   // 평타 쿨(숫자)
+  this._prevCd = undefined;      // 스킬 쿨(슬롯별 객체)
   this._prevHp = null;
+  //  ── v4 F 갈래(손맛) 렌더 전용 상태 — 전부 판마다 되돌린다 ───────────────────
+  //  씬 인스턴스는 재사용된다(이 파일이 여섯 번 겪은 계열의 사고).
+  this._feel = null;         // GAME.FeelTrack 추적자
+  this._impacts = null;      // 임팩트 마크(피해 비율이 길이·크기를 정한다)
+  this._grazes = null;       // 아슬아슬 회피 연출
+  this._critAt = -1e9;
+  this._myKill = null;       // 렌더가 관측한 '내가 잡은 마지막 자리'(③ 전략가 시점용)
 
   //  실시간 대전(P3, 2026-08-20) — 진형은 서버 릴레이로 받은 스냅샷이다(저장소에 없음).
   //  ⚠ 시뮬에 닿는 모든 것(시드·진형·영웅)이 양쪽 클라이언트에서 같아야 한다.
@@ -985,6 +998,16 @@ GAME.BattleScene.prototype.create = function () {
   //  그래서 이름만이 아니라 설명까지 붙인다(짧게 유지되도록 desc 를 그렇게 썼다).
   if (this.state.objective) tierLabel += ' · 🎯' + this.state.objective.label;
 
+  //  ⚠⚠ 2026-12-05: 실시간 1:1 에서 「난이도 0단계 · 입문」은 **아무 뜻이 없다**
+  //    (그 칸은 비동기 대전의 격파 횟수를 말하던 자리다). 그 자리에
+  //    **상대가 누구인지**를 넣는다 — 이 게임은 비대칭 대전이니까.
+  if (this.rt && !this.rt.coop) {
+    var _tr = (this.rt.their && this.rt.their.role) === 'strategist' ? '전략가' : '컨트롤러';
+    var _ts = (this.rt.their && this.rt.their.rtScore) || 0;
+    var _tt = (GAME.RtScore && GAME.RtScore.tierOf) ? GAME.RtScore.tierOf(_ts) : null;
+    tierLabel = '상대 · ' + _tr + (_tt && _tt.name ? (' · ' + _tt.name) : '');
+    if (this.rt.bot) tierLabel = '봇 · ' + _tr;
+  }
   // 세로 터치·폰 가로에서는 HUD 를 **맨 위**에 둔다(아레나는 그 아래에서 시작).
   this.hud = GAME.UI.battleHud(this, {
     top: PHONE ? 2 : (padMode0 ? 6 : hud.top),
@@ -1237,6 +1260,12 @@ GAME.BattleScene.prototype.create = function () {
     self._shakeAt = undefined;
     self._stopAt = undefined;
     self._prevCd = null;
+    self._prevAtkCd = undefined;
+    //  손맛 관측자도 끊는다 — 추적자가 지난 판의 쿨타임·걸쇠를 들고 있으면 새 판
+    //  첫 프레임에 유령 시전·유령 박자가 뜬다(이 파일의 씬 재사용 계열 사고 그대로).
+    self._feel = null;
+    self._impacts = null;
+    self._grazes = null;
     // 줌은 씬을 떠날 때 반드시 1.0 으로 되돌린다(투영을 안 되돌려 겪은 사고가 이미 있다).
     self.resetZoom();
     if (self._onWheel) { self.input.off('wheel', self._onWheel); self._onWheel = null; }
@@ -2545,7 +2574,13 @@ GAME.BattleScene.prototype.update = function (time, delta) {
     }
     // 전투가 끝나면 즉시 원래 배율로 — 결과 화면으로 넘어가는 1.1초 동안
     // 검은 막과 전장이 확대된 채로 남지 않게 한다.
-    this.resetZoom();
+    //  ⚠⚠ **마무리 확대가 걸린 프레임에는 안 되돌린다**(v4 F 갈래에서 실측으로 잡음).
+    //    일반 판은 `_endGate` 가 3초 유예 앞에서 연출을 걸므로 이 줄이 돌 때는 이미
+    //    780ms 가 지나 있다. 그런데 **실시간은 유예가 없어**(`_endGate` 첫 줄이 `return`)
+    //    바로 위에서 `_cinematicEnd()` 가 확대를 걸고 **같은 프레임에 이 줄이 풀었다**
+    //    — 대전에서 막타 확대가 0프레임 보였다는 뜻이다. `_finishZoomMs` 타이머가
+    //    실제 시간 780ms 뒤에 스스로 되돌린다(결과 전환 1.1초보다 짧다).
+    if (!(this._finishZoomMs > 0)) this.resetZoom();
     var self = this;
 
     //  ── 타임 오버 연출 (2026-08-22 태현님: "왜 졌는지는 알아야지") ────────────
@@ -3058,6 +3093,13 @@ GAME.BattleScene.prototype._juice = function (dt) {
   if (this._hitStop === undefined) this._hitStop = 0;
   if (!this._prevHp) this._prevHp = {};
 
+  //  ── 손맛 관측자(`js/feel.js`) ─────────────────────────────────────────────
+  //  평타 발사·스킬 시전·결정타·아슬아슬 회피·판의 박자를 **한 자리에서** 읽는다.
+  //  ⚠ 여기서 먼저 부른다 — 아래 참격·셰이크가 그 결과(`_fSwing`/`_fCast`)를 쓴다.
+  //  ⚠ 판정은 저 파일이 하고 이 함수는 **그리기·흔들기만** 한다. 그래야 헤드리스가
+  //    같은 코드로 발동 횟수를 센다(`tools/handfeel-audit.js`).
+  this._feelStep(dt);
+
   //  ── 근접 평타 참격 (2026-08-04 사용자 요청) ─────────────────────────────
   //  > "검사는 스킬썼을때 최소한 검 휘두르는게 있으면 좋겠고"
   //  광역기에는 초승달을 넣었지만(v1.51) **평타에는 그림이 없어** 붙어서 때리는
@@ -3069,20 +3111,20 @@ GAME.BattleScene.prototype._juice = function (dt) {
   //    바로 아래 방식과 같은 계열이라 새 계약이 안 생긴다.
   //  ⚠ 참격은 `state.effects` 가 아니라 **씬의 목록**에 쌓는다. 전투 상태에 렌더용
   //    데이터를 넣으면 시뮬 결정성·저장·재현이 전부 그것을 끌고 다니게 된다.
+  //  ⚠ 발사 **감지**는 관측자가 한다(`_fSwing`) — 예전엔 이 자리에서 `this._prevCd` 에
+  //    평타 쿨(숫자)을 심었고, 그 칸을 아래 시전 감지가 슬롯별 **객체**로 쓰고 있었다.
+  //    두 임자가 한 칸을 번갈아 쓰는 바람에 **근접 영웅의 시전이 한 번도 안 잡혔다**
+  //    (스킬 셰이크·햅틱 0회). 지금 이 블록은 **그림만** 만든다.
   var h = this.hero;
   if (!this._swings) this._swings = [];
-  if (h && h.alive && h.def && h.def.attack === 'melee') {
-    var cd = h.cd || 0;
-    if (this._prevCd !== undefined && cd > this._prevCd + 1) {
-      //  얼굴 방향으로 벤다. 8방향 스냅은 그림용이고 여기는 연속값이 자연스럽다.
-      this._swings.push({
-        x: h.x, y: h.y, ang: (h.facing === undefined ? -Math.PI / 2 : h.facing),
-        r: ((GAME.Combat.effRange ? GAME.Combat.effRange(h, this.state) : h.def.range) || 90) * 1.30,
-        t: 170, total: 170, key: h.type
-      });
-      if (this._swings.length > 4) this._swings.shift();   // 연타에서 쌓이지 않게
-    }
-    this._prevCd = cd;
+  if (this._fSwing && h && h.alive && h.def) {
+    //  얼굴 방향으로 벤다. 8방향 스냅은 그림용이고 여기는 연속값이 자연스럽다.
+    this._swings.push({
+      x: h.x, y: h.y, ang: (h.facing === undefined ? -Math.PI / 2 : h.facing),
+      r: ((GAME.Combat.effRange ? GAME.Combat.effRange(h, this.state) : h.def.range) || 90) * 1.30,
+      t: 170, total: 170, key: h.type
+    });
+    if (this._swings.length > 4) this._swings.shift();   // 연타에서 쌓이지 않게
   }
   for (var sw = this._swings.length - 1; sw >= 0; sw--) {
     this._swings[sw].t -= dt;
@@ -3136,6 +3178,15 @@ GAME.BattleScene.prototype._juice = function (dt) {
         GAME.HitFX.hit(this, u.x, GAME.Iso.toScreenY(u.y) - this._hitLift(u),
                        pct, hardHit ? 'hard' : 'soft');
       }
+      //  ── 임팩트 마크 (v4 F 갈래, 2026-12-05) ────────────────────────────
+      //  ⚠⚠ **대전에는 히트스톱이 없다.** 아래 ① 이 `_hitStop` 을 쌓아도 그걸 쓰는
+      //    자리가 `if (this._hitStop > 0 && !this.rt)` 라 실시간에서는 한 프레임도
+      //    안 멈춘다(멈추면 록스텝이 상대를 스톨로 끌고 간다 — v3.00 규율).
+      //    즉 «정지 길이가 피해 크기를 말한다» 는 채널이 **대전에서는 통째로 없다.**
+      //    그 몫을 그림으로 갚는다 — 길이와 크기가 피해 비율을 말한다.
+      //  ⚠ 위치·높이는 파티클과 **같은 자리**를 쓴다(두 신호가 어긋나면 둘 다 약해진다).
+      //  ⚠ 상한을 둔다 — 광역 다단히트에서 마크밭이 되면 그건 전장을 가리는 것이다.
+      this._addImpact(u.x, GAME.Iso.toScreenY(u.y) - this._hitLift(u), pct, hardHit);
     }
     //  죽는 순간 노른자가 크게 터진다(combat.js 의 바닥 얼룩과 짝을 이룬다).
     if (prev !== undefined && prev > 0 && !u.alive && !u.__fxDead) {
@@ -3156,6 +3207,17 @@ GAME.BattleScene.prototype._juice = function (dt) {
       }
       //  처치 진동(2026-09-02) — **내가 적을 잡았을 때만**, 250ms 에 한 번(광역기로
       //  넷이 한 번에 죽으면 한 번만 울린다). 내 영웅의 죽음은 lose 가 담당한다.
+      //  ── 내가 잡은 마지막 자리 (v4 F 갈래) ──────────────────────────────
+      //  ⚠⚠ `state.lastFoeKill`(combat.js)은 **strategist 유닛이 죽을 때만** 적힌다 —
+      //    컨트롤러 시점 전용이다. 비대칭 1:1 대전에서 **전략가로 이긴 판**은 적(영웅)이
+      //    'controller' 편이라 그 칸이 영원히 비고, 마무리 연출이 자리를 모른 채
+      //    슬로모만 걸렸다. 렌더가 이미 "누가 죽었나"를 아는 자리가 여기라 여기서 적는다
+      //    (combat.js 는 한 줄도 안 건드린다).
+      if (!u.isHero && u.def && !u.def.noCount && u.side !== this._mySide()) {
+        this._myKill = { x: u.x, y: u.y, type: u.type,
+                         key: u.def.key, name: u.def.name,
+                         radius: u.def.radius, boss: !!u.def.isBoss };
+      }
       var mineKill = ((this._heroIsPlayer === undefined) ? true : this._heroIsPlayer) &&
                      this.hero && u !== this.hero && u.side !== this.hero.side;
       if (mineKill && GAME.Sound && GAME.Sound.haptic &&
@@ -3211,19 +3273,8 @@ GAME.BattleScene.prototype._juice = function (dt) {
   var h = this.hero;
 
   // 시전 감지: 쿨다운이 '올라가는' 순간이 곧 시전이다. 로직에 손대지 않고 읽기만 한다.
-  var cast = false, castUlt = false;
-  if (h && h.skillCd) {
-    if (!this._prevCd) this._prevCd = {};
-    for (var s = 0; s < GAME.SKILL_SLOTS.length; s++) {
-      var sl = GAME.SKILL_SLOTS[s];
-      var cd = h.skillCd[sl] || 0;
-      if (this._prevCd[sl] !== undefined && cd > this._prevCd[sl] + 1) {
-        cast = true;
-        if (sl === 'R') castUlt = true;
-      }
-      this._prevCd[sl] = cd;
-    }
-  }
+  //  ⚠ 감지는 관측자(`js/feel.js`)가 한다 — 위 참격 주석의 사고 때문이다.
+  var cast = !!this._fCast, castUlt = !!this._fCastUlt;
   //  궁극(R) 시전 — 30초+ 쿨이라 '중요할 때만' 진동 규칙(v1.31)에 맞는다.
   //  피해 하한(평타 10대)으로 세진 만큼 손에도 무게가 실려야 한다.
   //  2026-09-02: 일반 스킬도 짧게(15ms) — 눌린 것을 손이 안다. 내 영웅일 때만
@@ -3263,6 +3314,181 @@ GAME.BattleScene.prototype._juice = function (dt) {
   this._lowHpWarn();
 };
 
+//  내 편은 어느 쪽인가 — 실시간은 내 팀, 협동은 둘 다 컨트롤러, 그 외는 영웅 시점.
+//  ⚠ 협동에서 `rt.meTeam` 은 **록스텝 자리**이지 팀이 아니다(이 파일이 은신에서 이미 겪었다).
+GAME.BattleScene.prototype._mySide = function () {
+  if (this.rt) return this.rt.coop ? 'controller' : (this.rt.meTeam || 'controller');
+  return (this._heroIsPlayer === false) ? 'strategist' : 'controller';
+};
+
+//  관측자에게 이 프레임을 보여주고, 돌아온 사건만 그린다.
+GAME.BattleScene.prototype._feelStep = function (dt) {
+  var FT = GAME.FeelTrack;
+  this._fSwing = false; this._fCast = false; this._fCastUlt = false;
+  //  마크·회피 연출의 시계는 **렌더 dt** 다(히트스톱·슬로모에 같이 늘어나야 한 장면이다).
+  this._ageImpacts(dt);
+  if (!FT) return;
+  if (!this._feel) this._feel = FT.make();
+  var mine = ((this._heroIsPlayer === undefined) ? true : this._heroIsPlayer) ? this.hero : null;
+  var evs = FT.step(this._feel, this.state, {
+    hero: mine,
+    heroIsPlayer: this._heroIsPlayer,
+    mySide: this._mySide(),
+    limitMs: (GAME.CONFIG.BATTLE_TIME || 90) * 1000
+  });
+  for (var i = 0; i < evs.length; i++) {
+    var e = evs[i];
+    if (e.kind === 'swing') {
+      this._fSwing = true;            // 참격 그림은 `_juice` 가 만든다(사거리를 알아야 한다)
+    } else if (e.kind === 'cast') {
+      this._fCast = true;
+      if (e.ult) this._fCastUlt = true;
+    } else if (e.kind === 'crit') {
+      //  ① 결정타 — `HitFX.crit` 은 2026-08-04 부터 **호출 0건**이었다(그 파일이 스스로
+      //    적어 뒀다: "붙이는 쪽은 그 파일 소유자의 몫"). 피해 숫자가 crit 을 아는
+      //    자리에서 배선한다 — 새 트리거를 만들지 않는다.
+      if (GAME.HitFX) GAME.HitFX.crit(this, e.x, GAME.Iso.toScreenY(e.y) - 10);
+    } else if (e.kind === 'graze') {
+      this._addGraze(e);
+    } else if (e.kind === 'beat') {
+      //  ④ 판의 박자 — 자막은 **기존 토스트 큐**를 쓴다(새 UI 줄을 만들지 않는다:
+      //    폰 가로 H 390 에는 빈 줄이 없다).
+      this._orbToast(e.text);
+      if (GAME.Sound) { try { GAME.Sound.play(e.big ? 'skillBurst' : 'tapBig'); } catch (e1) {} }
+    }
+  }
+};
+
+//  ── ① 임팩트 마크 ──────────────────────────────────────────────────────────
+//  피해 비율 하나가 **길이와 크기를 같이** 정한다(`FeelTrack.impactOf`) — 두 축이
+//  따로 움직이면 한 프레임에 읽히는 신호가 둘이 되어 결국 아무것도 안 읽힌다
+//  (v0.81 「주 신호 하나」 규율 그대로).
+//  ⚠ 크기는 **`WORLD_SCALE` 을 탄다.** 폰은 전장이 0.556 배라, 안 곱하면 같은 마크가
+//    화면에서 두 배로 커져 전장을 가린다(hitfx.js 머리의 규율 그대로).
+GAME.BattleScene.prototype._addImpact = function (sx, sy, pct, hard) {
+  var FT = GAME.FeelTrack;
+  if (!FT) return;
+  if (!this._impacts) this._impacts = [];
+  if (this._impacts.length >= FT.IMPACT_MAX_ALIVE) this._impacts.shift();
+  var S = (GAME.CONFIG && GAME.CONFIG.WORLD_SCALE) || 1;
+  var o = FT.impactOf(pct);
+  this._impacts.push({ x: sx, y: sy, r: o.r * S, t: o.ms, total: o.ms, hard: !!hard });
+};
+
+//  마크·회피 연출을 **렌더 dt** 로 늙힌다(히트스톱·슬로모에 같이 늘어난다).
+GAME.BattleScene.prototype._ageImpacts = function (dt) {
+  var i;
+  if (this._impacts) {
+    for (i = this._impacts.length - 1; i >= 0; i--) {
+      this._impacts[i].t -= dt;
+      if (this._impacts[i].t <= 0) this._impacts.splice(i, 1);
+    }
+  }
+  if (this._grazes) {
+    for (i = this._grazes.length - 1; i >= 0; i--) {
+      this._grazes[i].t -= dt;
+      if (this._grazes[i].t <= 0) this._grazes.splice(i, 1);
+    }
+  }
+};
+
+//  ── ② 아슬아슬 회피 보상 ───────────────────────────────────────────────────
+//  "지금은 아무 일도 안 일어난다"에 대한 답. 피했다는 것을 **셋이 같이** 말한다 —
+//  고리(그림) · 먼지(물리) · 짧은 숨소리(소리) + 손(햅틱).
+//  ⚠ 색은 `FX.safe` 다 — 이 저장소가 「가야 하는 곳」 색으로 못박아 둔 토큰이고,
+//    예고(`FX.telegraph` 적색)와 **반드시 달라야** 한다는 규율이 그 자리에 적혀 있다.
+//  ⚠ 글자는 **월드 레이어**에 띄운다(HUD 줄을 새로 만들지 않는다).
+GAME.BattleScene.prototype._addGraze = function (e) {
+  var FT = GAME.FeelTrack, C = GAME.CONFIG;
+  if (!FT) return;
+  if (!this._grazes) this._grazes = [];
+  var S = (C && C.WORLD_SCALE) || 1;
+  var sy = GAME.Iso.toScreenY(e.y);
+  this._grazes.push({ x: e.x, y: sy, r: (e.r || 30), dir: e.dir || 0,
+                      t: FT.GRAZE_MS, total: FT.GRAZE_MS });
+  //  발밑 먼지 — "방금 몸을 비켰다"를 물리로 말한다(파티클 예산 안에서).
+  if (GAME.HitFX) GAME.HitFX.dust(this, e.x, sy, 5);
+  if (GAME.Sound) {
+    try { GAME.Sound.play('graze'); } catch (e1) {}
+    //  ⚠ 햅틱은 **중요할 때만**(v1.31). 회피는 한 판에 몇 번뿐이라 그 기준에 맞고,
+    //    표에 이미 있는 가장 약한 패턴(`pickup` 18ms)을 빌린다 — 새 패턴을 안 만든다.
+    try { if (GAME.Sound.haptic) GAME.Sound.haptic('pickup'); } catch (e2) {}
+  }
+  try {
+    //  ⚠ `toString(16)` 만 쓰면 앞자리 0 이 사라져 CSS 색이 깨진다(5자리 색) — 채운다.
+    var hex = '#' + ('000000' + (((GAME.UI.FX && GAME.UI.FX.safe) || 0x38d47a) >>> 0)
+                     .toString(16)).slice(-6);
+    //  ⚠⚠ **머리 위로 올린다.** 처음엔 발밑에서 44px 위(`sy - 44*S`)에 뒀는데, 폰은
+    //    `WORLD_SCALE` 0.556 이라 그 자리가 **계란 몸통 한가운데**였고 실제 프레임에서
+    //    글자가 통째로 안 보였다(phone-shot `hits=1` 로 찍어 눈으로 잡았다).
+    //    계란 몸은 발밑에서 3.2r 까지 뻗는다 — 막타 말풍선(`_finishLine`)이 쓰는
+    //    **같은 산수**(r*3.4 + 여백)와 **같은 depth** 를 쓴다.
+    var hr = (this.hero && this.hero.def && this.hero.def.radius) || 17;
+    var txt = GAME.UI.label(this, e.x, sy - (hr * 3.4 + 26), '아슬아슬!',
+      C.PHONE ? 15 : 18, hex, 0.5).setOrigin(0.5).setDepth(9150);
+    //  ⚠ 외곽선 — 크림 양피지 바닥 위에서 초록 글자가 녹는다(이 파일의 피해 숫자가
+    //    같은 이유로 7px 테두리를 쓴다). 글자가 작으니 3px 로 족하다.
+    txt.setStroke('#241a10', 3);
+    txt.__floating = true;         // 연출 글자는 겹침 감사에서 뺀다(잡담 말풍선과 같은 규약)
+    //  전장 밖으로 나가지 않게 가둔다(막타 말풍선과 같은 산수) — 위쪽 가장자리에서
+    //  회피하면 글자가 화면 위로 잘린다.
+    var hw = txt.width / 2;
+    txt.x = Math.max(hw + 6, Math.min(C.WIDTH - hw - 6, txt.x));
+    if (txt.y - txt.height < 4) txt.y = 4 + txt.height;
+    if (this.worldLayer) this.worldLayer.add(txt);
+    this.tweens.add({ targets: txt, y: txt.y - 22 * S, duration: FT.GRAZE_MS, ease: 'Cubic.easeOut' });
+    this.tweens.add({ targets: txt, alpha: 0, delay: FT.GRAZE_MS * 0.45,
+                      duration: FT.GRAZE_MS * 0.55,
+                      onComplete: function () { if (txt && txt.scene) txt.destroy(); } });
+  } catch (e3) {}
+};
+
+//  마크·회피를 그린다 — **유닛 위**에 얹는다(타격은 몸에서 일어난 일이다).
+//  ⚠ 지면에 눕히지 않는다(`TILT` 안 씀) — 이건 땅에 깔리는 것이 아니라 충격이다
+//    (오라·발밑 링이 반대로 눕는 것과 같은 구분: 2026-09-09 태현님 ②).
+GAME.BattleScene.prototype._drawFeel = function (g) {
+  var FX = GAME.UI.FX || {}, i, o, k;
+  var RA = (typeof FX.ringAlpha === 'number') ? FX.ringAlpha : 1;
+  if (this._impacts) {
+    for (i = 0; i < this._impacts.length; i++) {
+      o = this._impacts[i];
+      k = o.t / o.total;                       // 1 → 0
+      var col = o.hard ? (FX.spark || 0xffffff) : (FX.blast || 0xffd166);
+      //  ⓐ 백열 코어 — 맞은 순간이 가장 밝다
+      g.fillStyle(FX.sparkCore || 0xffffff, Math.min(0.85, 0.85 * k * k));
+      g.fillCircle(o.x, o.y, o.r * 0.34 * k);
+      //  ⓑ 번지는 고리 — 피해가 클수록 크고 오래 남는다
+      g.lineStyle(2.5, col, Math.min(1, k * 1.1 * RA));
+      g.strokeCircle(o.x, o.y, o.r * (0.52 + (1 - k) * 0.62));
+      //  ⓒ 네 갈래 불티 — 정지 화면에서도 '터졌다'의 방향성이 생긴다
+      g.lineStyle(2, col, k * 0.75);
+      for (var s = 0; s < 4; s++) {
+        var a = Math.PI / 4 + s * (Math.PI / 2);
+        var r0 = o.r * (0.62 + (1 - k) * 0.5), r1 = r0 + o.r * 0.55 * k;
+        g.lineBetween(o.x + Math.cos(a) * r0, o.y + Math.sin(a) * r0,
+                      o.x + Math.cos(a) * r1, o.y + Math.sin(a) * r1);
+      }
+    }
+  }
+  if (this._grazes) {
+    var safe = (FX.safe || 0x38d47a);
+    for (i = 0; i < this._grazes.length; i++) {
+      o = this._grazes[i];
+      k = o.t / o.total;
+      //  스친 테두리 — 내가 서 있던 자리에서 **피한 방향으로** 번진다
+      //  ⚠ `UI.groundCircle` 을 못 쓴다 — 그건 **월드 y** 를 받아 스스로 투영하는데
+      //    여기 `o.y` 는 이미 화면 y 다(두 번 투영하면 전장 위쪽으로 튄다).
+      g.lineStyle(3, safe, Math.min(1, k * 0.9 * RA));
+      var gr = Math.max(10, o.r * 0.34) * (1 + (1 - k) * 0.9);
+      g.strokeEllipse(o.x, o.y, gr * 2, gr * 2 * GAME.Iso.TILT, GAME.UI._gseg(gr));
+      g.lineStyle(2, safe, k * 0.7);
+      var gx = Math.cos(o.dir), gy = Math.sin(o.dir) * GAME.Iso.TILT;
+      var d0 = 14 + (1 - k) * 16, d1 = d0 + 16;
+      g.lineBetween(o.x - gx * d0, o.y - gy * d0, o.x - gx * d1, o.y - gy * d1);
+    }
+  }
+};
+
 // ═══ 게임필 보조 (2026-09-02 C 갈래) — 전부 렌더 전용, 시뮬·록스텝에 안 닿는다 ═══
 
 //  씬 시계·트윈 배율 — 슬로모가 걸고 풀며, create 가 되돌린다(플러그인은 씬 재사용을 따라 살아남는다).
@@ -3292,11 +3518,21 @@ GAME.BattleScene.prototype.FINISH_ZOOM_MS = 780;
 //  이긴 판인가 — 마무리 연출은 **이겼을 때만** 건다 (2026-09-05 태현님 ①: "졌을땐 없애").
 //  ⚠ 수성의 탑(방어전)은 영웅이 내가 아니다(`_heroIsPlayer === false`) — 거기서 영웅이
 //    진형을 쓸어도 그건 내 승리가 아니므로 연출을 걸면 안 된다.
+//  ⚠⚠ **예전 판정은 대전의 절반을 뺐다**(v4 F 갈래에서 실측으로 잡음).
+//    `winner === 'controller'` 한 줄이라 **전략가로 이긴 판**이 전부 거짓이었고,
+//    전략가 시점은 `_heroIsPlayer === false` 라 두 번 걸러져 마무리 연출이
+//    **구조적으로 0회**였다. 비대칭 1:1 대전이 유일한 모드가 된 지금 그건 절반이다.
+//    판정은 `js/feel.js` 의 순수 함수로 옮겼다(헤드리스가 경계값까지 본다).
 GAME.BattleScene.prototype._playerWon = function () {
   var s = this.state;
   if (!s || s.timeUp || this._rtNote) return false;
-  if (this._heroIsPlayer === false) return false;
-  return s.winner === 'controller';
+  if (!GAME.FeelTrack) return s.winner === 'controller' && this._heroIsPlayer !== false;
+  return GAME.FeelTrack.winnerIsMe(s.winner, {
+    rt: !!this.rt,
+    coop: !!(this.rt && this.rt.coop),
+    meTeam: this.rt ? this.rt.meTeam : undefined,
+    heroIsPlayer: this._heroIsPlayer
+  });
 };
 
 GAME.BattleScene.prototype._cinematicEnd = function () {
@@ -3309,8 +3545,12 @@ GAME.BattleScene.prototype._cinematicEnd = function () {
   this._slowmo = GAME.Feel.FINISH_SLOWMO_MS;
   this._slowmoScale = GAME.Feel.FINISH_SLOWMO_SCALE;
 
-  var k = this.state && this.state.lastFoeKill;
-  if (!k) return;                       // 막타 자리를 모르면 슬로모만(예전 동작)
+  //  막타 자리 — `state.lastFoeKill` 은 **컨트롤러 시점 전용**이다(combat.js 가
+  //  strategist 유닛 사망만 적는다). 전략가로 이긴 판에서는 비어 있으므로 렌더가
+  //  관측해 둔 `_myKill` 로 갚는다. 둘 다 없으면 예전 동작(슬로모만).
+  var k = (this.state && this.state.lastFoeKill) || null;
+  if (!k || (this._mySide() !== 'controller')) k = this._myKill || k;
+  if (!k) return;
 
   //  ① **맞는 부위에서 터져 퍼진다** (2026-09-05 태현님 ①: "이펙트가 터지면서
   //     퍼져나가야해 약간 폭발하듯이"). 세 층으로 쌓는다:
@@ -4815,6 +5055,11 @@ GAME.BattleScene.prototype.draw = function () {
 
   // ═══ 오버레이 층 — 어떤 몸통도 이 위에 오지 않는다 ═══════════════════════
   var ink = (GAME.UI.ART_INK_COLOR !== undefined) ? GAME.UI.ART_INK_COLOR : 0x2a2114;
+
+  // ── ⓞ 손맛: 임팩트 마크 · 아슬아슬 회피 (v4 F 갈래) ─────────────────────
+  //  ⚠ **몸통 위**다 — 타격은 몸에서 일어난 일이라 유닛 뒤에 그리면 난전에서 묻힌다.
+  //    발밑 링·체력바(아래 ①~)보다 **먼저** 그려 그 둘이 마크에 안 가린다.
+  this._drawFeel(g);
 
   // ── ① 발밑 진영 링 — 앞쪽(아래) 반원만 ──────────────────────────────────
   //  앞쪽만 그리는 이유: 위쪽 호는 어차피 자기 몸통 뒤라 값어치가 없고, 반원만 그리면

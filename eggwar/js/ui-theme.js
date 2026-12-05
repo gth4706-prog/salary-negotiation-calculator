@@ -230,7 +230,7 @@ window.GAME = window.GAME || {};
   // 게임은 손가락으로 급하게 누르는 화면이라 **앱 기준보다 한 단계 위**를 쓴다.
   // 세로 화면px = 설계px × 0.929 이므로 설계값은 목표 화면px ÷ 0.929 로 잡았다.
   var SCALE = {
-    display:  [42, 52],   // 세로 39.0px — EGG WAR 로고, 승/패 판정
+    display:  [42, 52],   // 세로 39.0px — 제목 로고, 승/패 판정
     title:    [28, 34],   //       26.0px — 씬 제목
     //  '제목급'의 하한 (2026-09-02 W4). 이 크기부터 **간판체(FONT_DISPLAY)** 와 잉크
     //  외곽선이 자동으로 붙는다. 예전엔 finish() 가 `FS.head || 26` 으로 이 토큰을
@@ -339,6 +339,21 @@ window.GAME = window.GAME || {};
     return lum(css) > 0.42 ? DARK_OUTLINE : themed;
   };
 
+  // ── 외곽선 **두께**는 외곽선 자신의 밝기가 정한다 (2026-12-05 v4 D) ─────────
+  //  ⚠⚠ 이 저장소는 v3.11 에서 이미 같은 답을 냈는데 **버튼 라벨에만** 적용했다:
+  //    「밝은 판에는 진한 글자 + **얇은** 크림 후광(px×0.14). 두꺼운 윤곽은 한글
+  //     속공간을 막아 뭉갠다.」 그런데 `finish()` 의 제목급 자동 외곽선은 밝기와
+  //    무관하게 3~4px 고정이라, 라이트 테마에서 **크림 양피지 판 위의 잉크 제목**에
+  //    4px 크림 후광이 붙고 있었다. 결과 화면 「실시간 대전 승리」가 그 상태다 —
+  //    실측 스크린샷에서 글자가 파리하게 뭉개져 읽힌다(scratchpad/dshot 1차).
+  //  규칙: 어두운 외곽선(전장 위 가독성 담당)은 그대로 3~4px.
+  //        밝은 크림 외곽선은 **후광**이지 테두리가 아니다 → px×0.07, 1.5~2.5 로 가둔다.
+  UI.outlineWidthFor = function (outlineCss, px) {
+    var base = px >= FS.heading ? 4 : 3;
+    if (lum(outlineCss) <= 0.42) return base;            // 잉크 윤곽 — 예전 그대로
+    return Math.max(1.5, Math.min(2.5, Math.round(px * 0.07 * 2) / 2));
+  };
+
   // ── 간판체 확대 (2026-09-02 W4) ─────────────────────────────────────────────
   //  로고·궁극기 배너에만 쓰던 Black Han Sans(CONFIG.FONT_DISPLAY)를 **제목급
   //  (px ≥ FS.head)** 전부에 얹는다. 본문·캡션·버튼 라벨은 Jua 그대로 — 무거운
@@ -375,7 +390,8 @@ window.GAME = window.GAME || {};
       : (opts.outline || UI.isHeadPx(px));
     if (wantOutline) {
       var oc = UI.outlineFor(t.style && t.style.color);
-      t.setStroke(oc, px >= FS.heading ? 4 : 3);
+      t.setStroke(oc, opts.outlineWidth === undefined
+        ? UI.outlineWidthFor(oc, px) : opts.outlineWidth);
       t.setShadow(0, 1, UI.IS_LIGHT ? 'rgba(60,44,20,0.45)' : 'rgba(0,0,0,0.75)', 2, false, true);
     }
     if (opts.wrap) t.setWordWrapWidth(opts.wrap);
@@ -844,6 +860,170 @@ window.GAME = window.GAME || {};
       scene.children.moveBelow(r.obj, txt);
     }
     return r;
+  };
+
+  // ═══════════════════════════════════════════════════════════════════════
+  //  7-c. v4 재설계 — **AI 가 만든 티를 지우는 세 가지 재료** (2026-12-05 D 갈래)
+  //
+  //  태현님 지적: 「화면이 그대로다 — 촌스럽다. 그림만 몇 장 바뀐 느낌」.
+  //  코드로 읽은 원인은 분명하다 — 이 저장소의 모든 칸이 `UI.panel` 하나다:
+  //    · 네 모서리 반경이 전부 같고 · 그림자가 전부 같고 · 테두리가 전부 1px 이다.
+  //  그래서 화면이 달라도 **같은 틀에 글자만 바뀐 것**으로 보인다.
+  //  아트 디렉션(docs/proposals/2026-08-04-art-direction.md)의 한 문장은
+  //  「매끈함(껍질) vs 거침(뼈·돌)」이다 — 판도 그 대비를 가져야 한다.
+  //
+  //  ⚠ 새 그림(이미지)은 하나도 안 쓴다. 전부 Graphics 다.
+  //  ⚠ 색은 전부 토큰에서 유도한다(`UI.MAT`·`UI.COL`). 하드코딩하면 테마 4종에서
+  //    혼자 안 따라온다 — 이 폴더가 반복해서 적어 둔 함정.
+  // ═══════════════════════════════════════════════════════════════════════
+
+  //  재료 하나 — 지금 테마의 「판 / 잉크 / 뼈」 색을 한 곳에서 꺼낸다.
+  UI.matTone = function () {
+    var M = UI.MAT || {};
+    return {
+      paper: UI.IS_LIGHT ? (COL.surface === undefined ? 0xf6ead2 : COL.surface) : COL.surfaceAlt,
+      paperHi: UI.IS_LIGHT ? (COL.surfaceAlt === undefined ? 0xfbf2df : COL.surfaceAlt) : COL.surfaceHi,
+      ink: UI.IS_LIGHT ? 0x3a2c18 : 0x0b0b12,
+      bone: M.bone === undefined ? 0xeae3cd : M.bone,
+      boneDark: M.boneDark === undefined ? 0xb2a988 : M.boneDark,
+      wood: M.wood === undefined ? 0x8a6a45 : M.wood,
+      woodDark: M.woodDark === undefined ? 0x5a452c : M.woodDark
+    };
+  };
+
+  //  ── ① carved — **모서리가 서로 다른** 양피지 판 ────────────────────────────
+  //    opts.corner : 'tl'|'tr'|'bl'|'br' — 이 모서리만 각지게 남긴다(기본 'tl').
+  //                  "전부 똑같이 둥글리기"를 구조적으로 못 하게 하는 손잡이다.
+  //    opts.pin    : true 면 각진 모서리에 뼈 못 하나. 두 개 이상 안 박는다 —
+  //                  네 귀퉁이에 다 박으면 그게 또 하나의 기성품 무늬가 된다.
+  //    opts.accent : 각진 쪽 변에 두께 3px 의 진영 띠(카드가 어느 편인지).
+  //    opts.lift   : 그림자 세기 배수(0 이면 그림자 없음). 카드마다 **다르게 준다**.
+  //  ⚠ 반경은 `_safeR` 로 가둔다(Phaser 의 fillRoundedRect 는 반경이 변의 절반을
+  //    넘으면 렌더 루프가 안 돌아온다 — 이 파일 위쪽 경고).
+  UI.carved = function (scene, x, y, w, h, opts) {
+    opts = opts || {};
+    var T = UI.matTone();
+    var corner = opts.corner || 'tl';
+    var big = _safeR(opts.radius === undefined ? UI.R.lg : opts.radius, w, h);
+    var sm = Math.max(0, Math.min(big, 3));
+    var rad = { tl: big, tr: big, bl: big, br: big };
+    rad[corner] = sm;
+    var fill = opts.fill === undefined ? T.paper : opts.fill;
+    var line = opts.line === undefined ? T.ink : opts.line;
+    //  ⚠ `opts.g` — **이미 있는 Graphics 에 그린다.** 고르면 다시 칠해야 하는 카드는
+    //    매번 객체를 새로 만들면 유령이 쌓인다(이 저장소의 `_clearBody` 계열 사고).
+    //    그때는 호출부가 `g.clear()` 하고 이 함수를 다시 부른다.
+    var g = opts.g || scene.add.graphics();
+    g.__uiBtnGfx = true;
+
+    var lift = opts.lift === undefined ? 1 : opts.lift;
+    if (lift > 0) {
+      g.fillStyle(COL.shadow === undefined ? 0x000000 : COL.shadow,
+        (UI.IS_LIGHT ? 0.17 : 0.30) * lift);
+      g.fillRoundedRect(x + 1, y + 3 * lift, w, h, rad);
+    }
+    g.fillStyle(fill, opts.alpha === undefined ? 1 : opts.alpha);
+    g.fillRoundedRect(x, y, w, h, rad);
+    //  위쪽만 아주 옅은 빛 — 종이가 빛을 받는 쪽. 전체를 균일하게 칠하면 평평해진다.
+    g.fillStyle(UI.IS_LIGHT ? 0xffffff : 0xffffff, UI.IS_LIGHT ? 0.30 : 0.05);
+    g.fillRoundedRect(x + 1, y + 1, w - 2, Math.max(4, h * 0.28),
+      { tl: rad.tl, tr: rad.tr, bl: 0, br: 0 });
+    //  잉크 선 — 두께가 테마를 따른다(라이트는 명도차가 작아 선이 경계를 만든다).
+    var lw = opts.lineWidth === undefined ? (UI.IS_LIGHT ? 2 : 1) : opts.lineWidth;
+    g.lineStyle(lw, line, opts.lineAlpha === undefined ? 0.9 : opts.lineAlpha);
+    g.strokeRoundedRect(x + lw / 2, y + lw / 2, w - lw, h - lw, rad);
+
+    if (opts.accent !== undefined && opts.accent !== null) {
+      g.fillStyle(opts.accent, 1);
+      if (corner === 'tl' || corner === 'bl') g.fillRect(x, y + sm, 3, h - sm * 2);
+      else g.fillRect(x + w - 3, y + sm, 3, h - sm * 2);
+    }
+    if (opts.pin) {
+      var px0 = (corner === 'tl' || corner === 'bl') ? x + 9 : x + w - 9;
+      var py0 = (corner === 'tl' || corner === 'tr') ? y + 9 : y + h - 9;
+      g.fillStyle(T.boneDark, 0.9); g.fillCircle(px0 + 0.5, py0 + 1, 3.2);
+      g.fillStyle(T.bone, 1);       g.fillCircle(px0, py0, 3.2);
+      g.fillStyle(T.ink, 0.35);     g.fillCircle(px0 - 0.8, py0 - 0.8, 1.1);
+    }
+    return g;
+  };
+
+  //  ── ② rail — 끝이 가늘어지는 **뼈 가로대** ────────────────────────────────
+  //    긴 띠(전투 HUD·준비 머리글)의 바탕. 둥근 사각형이 아니라 **양끝이 뾰족하게
+  //    깎인 가로대**라, 한 눈에 "카드가 아니라 다른 물건"으로 읽힌다.
+  //    opts.notch : 가운데가 한 단 두꺼워진다(시계가 앉는 자리).
+  UI.rail = function (scene, x, y, w, h, opts) {
+    opts = opts || {};
+    var T = UI.matTone();
+    var g = scene.add.graphics();
+    g.__uiBtnGfx = true;
+    var cap = Math.max(6, Math.min(h * 0.9, w * 0.05));     // 끝이 깎이는 길이
+    var fill = opts.fill === undefined ? T.paper : opts.fill;
+    var line = opts.line === undefined ? T.ink : opts.line;
+    var mid = y + h / 2;
+    function body(dy, inset) {
+      return [
+        { x: x + inset, y: mid },
+        { x: x + cap + inset, y: y + dy + inset },
+        { x: x + w - cap - inset, y: y + dy + inset },
+        { x: x + w - inset, y: mid },
+        { x: x + w - cap - inset, y: y + h + dy - inset },
+        { x: x + cap + inset, y: y + h + dy - inset }
+      ];
+    }
+    if (opts.lift !== 0) {
+      g.fillStyle(COL.shadow === undefined ? 0x000000 : COL.shadow, UI.IS_LIGHT ? 0.16 : 0.30);
+      g.fillPoints(body(3, 0), true);
+    }
+    g.fillStyle(fill, opts.alpha === undefined ? 1 : opts.alpha);
+    g.fillPoints(body(0, 0), true);
+    //  위 절반만 밝게 — 깎아 놓은 뼈의 면.
+    g.fillStyle(0xffffff, UI.IS_LIGHT ? 0.28 : 0.05);
+    g.fillPoints([
+      { x: x + cap * 0.6, y: mid - 1 }, { x: x + cap, y: y + 1 },
+      { x: x + w - cap, y: y + 1 }, { x: x + w - cap * 0.6, y: mid - 1 }
+    ], true);
+    var lw = opts.lineWidth === undefined ? (UI.IS_LIGHT ? 2 : 1) : opts.lineWidth;
+    g.lineStyle(lw, line, 0.9);
+    g.strokePoints(body(0, lw / 2), true, true);
+    if (opts.notch) {
+      //  가운데 두꺼운 칸 — 가로대에 끼운 돌 조각.
+      var nw = Math.max(70, Math.min(w * 0.30, opts.notchW || 150));
+      var nx = x + w / 2 - nw / 2, nh = h + (opts.notchGrow === undefined ? 10 : opts.notchGrow);
+      var ny = mid - nh / 2;
+      var nr = _safeR(6, nw, nh);
+      g.fillStyle(COL.shadow === undefined ? 0x000000 : COL.shadow, UI.IS_LIGHT ? 0.16 : 0.28);
+      g.fillRoundedRect(nx, ny + 3, nw, nh, nr);
+      g.fillStyle(opts.notchFill === undefined ? T.paperHi : opts.notchFill, 1);
+      g.fillRoundedRect(nx, ny, nw, nh, nr);
+      g.lineStyle(lw, line, 0.9);
+      g.strokeRoundedRect(nx + lw / 2, ny + lw / 2, nw - lw, nh - lw, nr);
+      return { gfx: g, notch: { x: nx, y: ny, w: nw, h: nh, cx: nx + nw / 2, cy: ny + nh / 2,
+                                top: ny, bottom: ny + nh } };
+    }
+    return { gfx: g, notch: null };
+  };
+
+  //  ── ③ gauge — Graphics 위에 바로 긋는 **눈금 달린 막대** ───────────────────
+  //    `UI.meter` 는 객체를 만든다(매 프레임 갱신용). 카드 안에 열 개씩 깔 때는
+  //    객체가 아니라 그림이어야 한다 — 준비 화면 영웅 카드가 그 자리다.
+  //    눈금(seg)은 "얼마나 긴가"를 **색 없이** 읽게 한다(색각·흑백 대비).
+  UI.gauge = function (g, x, y, w, h, frac, opts) {
+    opts = opts || {};
+    var T = UI.matTone();
+    var f = Math.max(0, Math.min(1, frac || 0));
+    var r = h / 2;
+    g.fillStyle(opts.track === undefined ? T.ink : opts.track, opts.trackAlpha === undefined ? 0.13 : opts.trackAlpha);
+    g.fillRoundedRect(x, y, w, h, r);
+    if (f > 0) {
+      g.fillStyle(opts.color === undefined ? T.wood : opts.color, opts.alpha === undefined ? 1 : opts.alpha);
+      g.fillRoundedRect(x, y, Math.max(h, w * f), h, r);
+    }
+    var seg = opts.seg === undefined ? 4 : opts.seg;
+    if (seg > 1) {
+      g.fillStyle(opts.track === undefined ? T.ink : opts.track, 0.22);
+      for (var i = 1; i < seg; i++) g.fillRect(x + (w / seg) * i - 0.5, y, 1, h);
+    }
   };
 
   // ───────────────────────────────────────────────────────────────────────

@@ -399,6 +399,35 @@ GAME.LobbyArt = {
       g.strokePoints(pts2.slice(nn + 1), false, false);
     }
 
+    //  ③-b **지휘 깃대** (v4 재설계 D, 2026-12-05) ────────────────────────────
+    //  ⚠ 예전 로비 데모는 「영웅 하나가 걸어오는 것들을 베는 그림」이었다. 그건
+    //    **혼자 하는 게임**처럼 보인다 — 이 게임의 한 문장은 「진형을 짜는 사람과
+    //    영웅을 모는 사람이 3분 안에 승부를 내는 비대칭 1:1」인데, 첫 화면이 그
+    //    절반(상대편 사람)을 한 번도 안 보여 줬다.
+    //  ⚠ 적을 더 그리는 것으로는 안 된다 — 수가 아니라 **지휘**가 보여야 한다.
+    //    적이 걸어 나오는 자리에 전략가 색 깃대를 하나 세운다. 「저 뒤에 누가 있고
+    //    이것들은 그 사람의 진형이다」가 도형 하나로 읽힌다.
+    //  ⚠ 배경 일러스트가 깔린 화면에서도 그린다(적 데모와 같은 층위다).
+    //    대신 아주 옅게 — 로비 글자의 대비를 해치면 안 된다(v1.50→v1.52 사고).
+    (function () {
+      var sx = d.spawnX + (d.x1 - d.x0) * 0.035;
+      if (sx > bx1 - 6) sx = bx1 - 6;
+      var ph2 = H * 0.17, top = line - ph2;
+      var strat = GAME.CONFIG.COLORS.strategist;
+      g.fillStyle(mix(bg, M.woodDark, 0.40), 0.85);
+      g.fillRect(sx - 1.5, top, 3, ph2);                 // 장대
+      g.fillStyle(mix(bg, M.bone, 0.55), 0.9);
+      g.fillEllipse(sx, top, 7, 5, 8);                   // 꼭대기 뼈 장식
+      //  천 — 바람에 밀린 삼각기. 흔들리는 폭은 걸음(scroll)에서 유도해 데모와 한 몸.
+      var sw = Math.sin(d.scroll * 0.035) * 3;
+      g.fillStyle(mix(bg, strat, 0.62), 0.85);
+      g.fillPoints([
+        { x: sx + 1.5, y: top + 4 },
+        { x: sx + 30 + sw, y: top + 12 },
+        { x: sx + 1.5, y: top + 22 }
+      ], true);
+    })();
+
     //  ④ 적 — 나가떨어지는 놈은 기울고 옅어진다.
     for (var i = 0; i < d.foes.length; i++) {
       var f = d.foes[i];

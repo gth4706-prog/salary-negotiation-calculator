@@ -48,7 +48,11 @@ GAME.TowerShopScene.SOURCES = {
     //  시즌2(2026-09-03 S-H) — 특성 탭. 탭 폭 산수: PC 420/4 = 99px · 폰 세로 392/4 = 92px,
     //  '🛒 아이템'(5자·14px ≈ 70px) 이 가장 길다 → 들어간다.
     tabs: [['item', '🛒 아이템'], ['skill', '📖 스킬'], ['stats', '⚒ 능력치'], ['trait', '✦ 특성']],
-    back: function (sc) { sc.scene.start('Tower', { step: 'challenge' }); },
+    //  ⚠ v4 S(2026-12-05) — 탑은 `GAME.MODES` 로 꺼져 있다. 생짜 `scene.start` 로 두면
+    //    가로채기가 로비로 되돌려 **버튼이 조용히 죽는다** → 명시로 가른다.
+    back: function (sc) {
+      if (!GAME.goMode(sc, 'tower', 'Tower', { step: 'challenge' })) sc.scene.start('Menu');
+    },
     rec: function () { return GAME.TowerChar.get(); },
     purse: function (rec) { return rec.gold; },
     //  가격은 언제나 **정가**다 (2026-08-22 태현님: 낀 것에 따라 상위 아이템 값이
@@ -91,7 +95,12 @@ GAME.TowerShopScene.SOURCES = {
     backLabel: '←  대전으로',
     purseLabel: '◈ 남은 예산  ',
     tabs: [['hero', '🥚 영웅'], ['item', '🛒 아이템'], ['skill', '📖 스킬']],
-    back: function (sc) { sc.scene.start(sc._backTo || 'Versus'); },
+    //  ⚠ v4 S — `_backTo`(실시간 준비 화면)가 정본이고, 없을 때의 옛 기본값은 공성이다.
+    //    공성이 꺼지면 로비가 그 자리다.
+    back: function (sc) {
+      if (sc._backTo) { sc.scene.start(sc._backTo); return; }
+      if (!GAME.goMode(sc, 'siege', 'Versus')) sc.scene.start('Menu');
+    },
     rec: function () { return GAME.ArenaBuild.get(); },
     purse: function (rec) { return GAME.ArenaBuild.left(rec); },
     // 대전은 환급이 없다 — 값은 언제나 정가다(바꿔 끼면 옛 값이 예산으로 그냥 돌아온다).
@@ -144,7 +153,8 @@ GAME.TowerShopScene.prototype.create = function () {
   var self = this;
   if (!GAME.Account.current()) { this.scene.start('Login'); return; }
   if (this.mode === 'tower' && (!GAME.TowerChar || !GAME.TowerChar.exists())) {
-    this.scene.start('Tower'); return;
+    if (!GAME.goMode(this, 'tower', 'Tower')) this.scene.start('Menu');
+    return;
   }
 
   // 이 씬은 탑과 대전이 함께 쓴다 — 곡도 그 모드를 따라간다.

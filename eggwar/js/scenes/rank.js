@@ -24,6 +24,9 @@ GAME.RankScene.prototype.init = function (data) {
   data = data || {};
   //  '시즌' 탭(S-F, js/season.js)은 Score.KINDS 밖이다 — 서버 보드가 없고 이 기기 기록만 보인다.
   this.kind = (data.kind === 'season' && GAME.Season) ? 'season' : GAME.Score.kindDef(data.kind).k;
+  //  ⚠ v4 S — 꺼진 보드로 들어오면(옛 진입 인자·뒤로가기 복원) 켜진 첫 보드로 돌린다.
+  //    안 그러면 탭에 없는 보드가 열려 어느 탭도 켜져 보이지 않는다.
+  if (GAME.rankKindOn && !GAME.rankKindOn(this.kind)) this.kind = GAME.rankKind();
   // 예전 진입점이 넘기던 'live' 는 이제 없는 기간이다 → 전체로 받는다
   this.scope = (data.scope === 'week') ? 'week' : 'all';
   this.rowObjects = [];
@@ -52,7 +55,11 @@ GAME.RankScene.prototype._kindStyle = function (k) {
 GAME.RankScene.prototype._kinds = function () {
   var ks = GAME.Score.KINDS.slice();
   if (GAME.Season) ks.push({ k: 'season', n: '시즌', short: '시즌', unit: '' });
-  return ks;
+  //  ⚠ v4 S 갈래(2026-12-05) — **꺼진 모드의 보드는 탭에서 뺀다.** 로비에서 모드를
+  //    들어냈는데 랭킹에 탭이 남아 있으면 「무슨 게임인지 모르겠다」가 그대로다
+  //    (버튼 하나라도 남으면 실패다). 표 자체는 `Score.KINDS` 에 그대로 있다.
+  if (GAME.rankKindOn) ks = ks.filter(function (d) { return GAME.rankKindOn(d.k); });
+  return ks.length ? ks : GAME.Score.KINDS.slice(0, 1);
 };
 //  현재 탭의 정의. 시즌은 Score 가 모르므로 여기서 만든다.
 GAME.RankScene.prototype._kindDef = function () {

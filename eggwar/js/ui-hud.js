@@ -321,6 +321,7 @@ window.GAME = window.GAME || {};
     // 높이는 아래에서 만든 부품의 **실측 바닥**으로 다시 잡는다(고정값 금지).
     var PHONE = !!CFG.PHONE;
     var H = PHONE ? 58 : (P ? (boss ? 158 : 128) : 112);
+    var railApi = null;
 
     // ── 패널 ──
     // 폰 가로는 전면 패널을 깔지 않는다 — 전장이 이 띠 **아래**에서 시작하므로
@@ -332,67 +333,121 @@ window.GAME = window.GAME || {};
     var timer, timeBar, heroName, shieldTag, hpBar, enemyTxt, bossBar, chip;
 
     if (PHONE) {
-      // ── 폰 가로 820×390 — 쌓지 말고 겹친다(롤토체스/와일드리프트 방식) ──
-      //   좌상: 층 배지 + 영웅 체력바   중상: 남은 시간(가장 큰 숫자)   우상: 남은 적 · 보스 바
-      //   하단 좌우 모서리는 **엄지가 점유**하므로(touchpad.js) 정보는 위로만 올린다.
-      //   전장은 api.bottom 아래에서 시작한다 — battle.js 가 Iso.setMode('full', bottom) 로 맞춘다.
-      //   영웅 이름은 폰에서 뺐다: 방금 고른 영웅이라 정보 가치가 낮은데 한 줄을 통째로 먹는다.
-      var lpx = 10, lpw = 274, lpy = top + 2, lph = 54;
-      keep(UI.panel(scene, lpx, lpy, lpw, lph, {
-        level: 1, radius: UI.R.md, alpha: 0.88, shadow: false
+      // ══ 폰 가로 820×390 — **대진 가로대**(v4 재설계 D, 2026-12-05) ════════════
+      //
+      //  왜 다시 짰나 (실측이 근거다 — tools/d-shot.js):
+      //    예전 띠는 높이 **58px** 를 먹었다(화면의 15%). 그런데 이 게임은 회피
+      //    게임이고, 전장은 `Iso.setMode('full', hud.bottom+4)` 로 **띠 바로 아래**
+      //    에서 시작한다 — 즉 **띠 1px = 전장 1px** 이다. 게다가 전장 높이는
+      //    `TILT = (H - SCREEN_TOP - BOTTOM_GAP) / ARENA.h` 로 들어가므로, 띠를
+      //    줄이면 아레나가 **길어질 뿐 아니라 덜 눌린다**(원이 덜 찌그러진다).
+      //    58px 의 내용물은 ① 크림 패널 한 장 ② 「난이도 0단계 · …」로 잘려
+      //    아무것도 안 말하는 칩 ③ 체력바 ④ 시계 ⑤ 시간바 ⑥ 남은 적 — 즉
+      //    **패널과 칩이 전장 13px 을 먹고 아무 말도 안 하고 있었다.**
+      //
+      //  새 모양: 화면을 가로지르는 **뼈 가로대 하나**.
+      //    [ 내 체력 슬래브 ]      ◇ 남은 시간 ◇      [ 남은 적 / 목표 ]
+      //    ───────────── 시간이 닳는 선(전폭 3px) ─────────────────────
+      //  왼쪽 = 나, 오른쪽 = 상대. 가운데가 시계. **비대칭 1:1 이 띠 모양 자체로
+      //  읽힌다** — 이 게임이 무엇인지를 전투 화면이 매 프레임 말한다.
+      //
+      //  ⚠ 패널을 안 깐다 — 가로대가 곧 판이다.
+      //  ⚠ 글자 크기는 micro(15)가 아니라 caption(16) 이상만 쓴다. 폰 가로 최악
+      //    배율은 아이폰 SE 의 0.813 이라 micro 는 화면 12.2px 로 하한을 깬다.
+      //  ⚠ **목표(중립 보스·황금알)가 있으면 한 줄이 더 필요하다.** 오른쪽에 ①골드
+      //    배지(28px) ②남은 적 ③목표 바 셋이 들어오는데, 셋을 36 안에 욱여넣으면
+      //    골드 배지가 목표 바를 덮는다(실측 스크린샷에서 실제로 덮였다).
+      //    그래도 예전 58 보다 낮다: 목표 없는 판 **40** · 있는 판 **52**.
+      var RPAD = 6, RH = boss ? 48 : 36;
+      railApi = UI.rail(scene, RPAD, top, W - RPAD * 2, RH, {
+        notch: true, notchW: 172, notchGrow: 0, alpha: 0.96
+      });
+      keep(railApi.gfx);
+      var nx0 = railApi.notch.x, nx1 = railApi.notch.x + railApi.notch.w;
+      var railMid = top + RH / 2;
+      //  ⚠ 가로대 양끝은 **깎여 있다** — 그 안에 글자를 두면 잘린 것처럼 보인다
+      //    (첫 판에서 「남은 적 1기」가 오른쪽 끝 삼각에 물렸다). 깎인 길이만큼 물러난다.
+      var RCAP = Math.max(6, Math.min(RH * 0.9, (W - RPAD * 2) * 0.05));
+      var INK = TXT.text;
+
+      // ── 왼쪽: 내 체력 슬래브 ───────────────────────────────────────────
+      //  얇은 바 + 패널이 아니라 **두꺼운 한 칸**이다. 이름은 칸 **안에** 새긴다 —
+      //  줄을 하나 더 쓰면 그만큼 전장이 줄어든다(이 화면의 유일한 예산).
+      //  이름은 **가로대 위(양피지)** 에 둔다 — 체력 칸 **안**에 넣으면 체력이 닳았을 때
+      //  잉크 글자가 어두운 트랙(테마 A 0x3B3020) 위에 남아 대비가 1.1:1 로 무너진다.
+      //  ⚠ 평소에는 **영웅 이름**이다. 「난이도 0단계 · 입문」은 1:1 에서 아무것도
+      //    안 말한다(실측 스크린샷에서 「난이도 0단계 · …」로 잘려 있었다).
+      //    다만 층 조건(⚠)·목표(🎯)가 붙은 라벨은 **싸우는 중에 알아야 하는 것**이라
+      //    그때는 그쪽을 띄운다 — 정보를 조용히 버리지 않는다.
+      //  ⚠ 정규식에 이모지를 쓰지 않는다 — 대리쌍이라 문자 클래스가 쪼개진다.
+      //    「층」은 싸우는 중에도 알아야 하는 값이라 탑 라벨도 띄운다.
+      var _tl = opts.tierLabel ? String(opts.tierLabel) : '';
+      var ruleLbl = (_tl.indexOf('⚠') >= 0 || _tl.indexOf('🎯') >= 0 || _tl.indexOf('탑 ') === 0)
+        ? _tl : '';
+      var lx0 = RPAD + RCAP * 0.55 + 6;
+      heroName = keep(UI.text(scene, lx0, railMid, '', {
+        size: 'caption', color: INK, origin: 0, originY: 0.5, lineSpacing: 0
       }));
-      var lin = lpx + 8;
-      // 글자 크기는 micro(15)가 아니라 caption(16)을 쓴다.
-      // 폰 가로의 최악 배율은 **아이폰 SE 의 0.813** 이라 micro 15 는 화면 12.2px 로 떨어진다
-      // (설계 하한 13px 미만). caption 16 이면 13.0px 로 딱 하한에 선다.
-      if (opts.tierLabel) {
-        chip = UI.chip(scene, lin, lpy + 3, UI.ellipsize(opts.tierLabel, 11), {
-          size: 'caption', color: tier.css, fill: tier.panel, line: tier.hex, shadow: false
-        });
-        keep(chip.gfx); keep(chip.text);
-      }
-      shieldTag = keep(UI.text(scene, lpx + lpw - 8, lpy + 6, '', {
-        size: 'caption', color: UI.IS_LIGHT ? TXT.accent : '#7ec8f0',
-        origin: 1, originY: 0, lineSpacing: 0
-      }));
-      hpBar = UI.meter(scene, lin, lpy + 34, lpw - 16, 18, {
-        color: COL.hpGood, seg: 4, danger: 0.3,
+      heroName.__ruleLabel = ruleLbl;
+      //  칸은 **이름 폭을 실측해서** 그 뒤에서 시작한다(고정 오프셋 금지 — 이름 길이가
+      //  영웅마다 다르고 조건 라벨이 붙으면 통째로 달라진다).
+      heroName.setText(ruleLbl ? UI.ellipsize(ruleLbl, 14) : '광전사');
+      var hbx = lx0 + Math.ceil(heroName.width) + 10;
+      heroName.setText('');
+      var hbw = Math.max(96, nx0 - 14 - hbx), hbh = boss ? 28 : 24;
+      hpBar = UI.meter(scene, hbx, railMid - hbh / 2, hbw, hbh, {
+        color: COL.hpGood, seg: 4, danger: 0.3, radius: 5,
         label: { size: 'caption', align: 'center' }
       });
       objs.push(hpBar);
+      //  보호막은 글자를 따로 쓰지 않는다 — 체력 칸 라벨에 이어 붙인다.
+      //  (예전에는 칸 오른쪽 위에 따로 떠 있었고, 그 한 줄 때문에 띠가 두꺼웠다)
+      shieldTag = null;
 
-      // 남은 시간 — 이 화면에서 가장 자주 보는 숫자라 가장 크게, 정중앙에.
-      timer = keep(UI.text(scene, W / 2, top, '', {
-        size: 34, color: TXT.text, origin: 0.5, originY: 0, outline: true, lineSpacing: 0
+      // ── 가운데: 남은 시간 ──────────────────────────────────────────────
+      //  `head`(26) 는 자동으로 간판체 + 잉크 외곽선이 붙는 크기다(ui-theme `isHeadPx`).
+      //  예전 34px 보다 작지만 돌칸 안에 앉아 오히려 더 또렷하다.
+      timer = keep(UI.text(scene, railApi.notch.cx, railMid, '', {
+        size: 'head', color: INK, origin: 0.5, outline: true, lineSpacing: 0
       }));
-      // 시간 바는 타이머의 **실측 바닥** 아래에 붙인다(고정 y 를 박으면 폰트가 바뀔 때 겹친다)
-      var tbY = top + Math.max(30, Math.ceil(timer.height)) + 2;
-      timeBar = UI.meter(scene, W / 2 - 100, tbY, 200, 5, {
-        color: COL.controller, danger: 0.17,
-        dangerColor: 0xf0a86a, radius: 2.5, gloss: false
-      });
-      objs.push(timeBar);
 
-      var rrx = W - 14;
-      enemyTxt = keep(UI.text(scene, rrx, top + 4, '', {
-        size: 'subhead', color: TXT.textMid, origin: 1, originY: 0, outline: true, lineSpacing: 0
-      }));
-      // 보스 바는 오른쪽 묶음에 **끼워 넣는다** — 아래로 쌓으면 보스 층만 전장이 줄어든다.
-      var rBottom = top + 4 + Math.max(20, Math.ceil(enemyTxt.height));
+      // ── 오른쪽: 남은 적(+ 목표 체력) ───────────────────────────────────
+      //  ⚠ 골드 배지(28px)가 이 줄 왼쪽에 붙는다(battle.js `goldSlot`) — 목표 바를
+      //    그 줄에 같이 두면 배지가 바를 덮는다. 그래서 목표는 **아랫줄**이고,
+      //    아랫줄이 필요한 판에서만 가로대가 48 이 된다.
+      var rrx = W - RPAD - RCAP * 0.8 - 6;
+      var rzx = nx1 + 14;
       if (boss) {
-        var bbw = 250, bbx = rrx - bbw, bby = rBottom + 3;
-        bossBar = UI.meter(scene, bbx, bby, bbw, 20, {
-          color: BOSS.fill, seg: 5, danger: -1, line: BOSS.line,
+        var r1y = top + 15;                            // 윗줄 중심(골드 배지 28px 가 들어간다)
+        enemyTxt = keep(UI.text(scene, rrx, r1y, '', {
+          size: 'caption', color: TXT.textMid, origin: 1, originY: 0.5, outline: true, lineSpacing: 0
+        }));
+        var bbw = Math.max(120, rrx - rzx), bby = top + 29;
+        bossBar = UI.meter(scene, rzx, bby, bbw, 16, {
+          color: BOSS.fill, seg: 5, danger: -1, line: BOSS.line, radius: 4,
           label: { size: 'caption', align: 'left', color: BOSS.css }
         });
         objs.push(bossBar);
-        bossBar.hpText = keep(UI.text(scene, bbx + bbw - 8, bby + 10, '', {
+        bossBar.hpText = keep(UI.text(scene, rrx - 6, bby + 8, '', {
           size: 'caption', color: BOSS.css, origin: 1, originY: 0.5, outline: true, lineSpacing: 0
         }));
-        rBottom = bby + 20;
+      } else {
+        enemyTxt = keep(UI.text(scene, rrx, railMid, '', {
+          size: 'subhead', color: TXT.textMid, origin: 1, originY: 0.5, outline: true, lineSpacing: 0
+        }));
       }
-      // 실측 바닥으로 높이를 확정한다 → 아레나가 이 아래에서 시작한다
-      H = Math.max(lpy + lph, tbY + 5, rBottom) - top + 2;
+
+      // ── 가로대 아래: 시간이 닳는 선 (전폭) ─────────────────────────────
+      //  게이지를 따로 두지 않고 **띠의 밑줄**이 시간이다. 화면 전폭이라 곁눈으로도
+      //  읽히고, 높이는 3px 뿐이다.
+      var tlY = top + RH + 1;
+      timeBar = UI.meter(scene, RPAD, tlY, W - RPAD * 2, 3, {
+        color: COL.controller, danger: 0.17, dangerColor: 0xf0a86a,
+        radius: 1.5, gloss: false, line: COL.border
+      });
+      objs.push(timeBar);
+
+      H = (tlY + 3) - top;
 
     } else if (P) {
       // ── 세로 420 ──
@@ -491,12 +546,22 @@ window.GAME = window.GAME || {};
         timer.setColor(info.timeLow ? TXT.warn : TXT.text);
         timeBar.set(num(info.timeFrac, 0));
 
-        // 폰 가로는 영웅 이름을 두지 않는다(자리가 없다) → 있을 때만 쓴다
-        if (heroName) heroName.setText(info.heroName === undefined ? '' : String(info.heroName));
-        shieldTag.setText(info.shieldText === undefined ? '' : String(info.shieldText));
+        // 영웅 이름 줄은 프로필마다 다르다 → 있을 때만 쓴다.
+        //  ⚠ 폰 가로는 체력 칸 **안에** 새긴다. 층 조건·목표가 붙은 라벨이 있으면
+        //    그쪽이 이긴다(싸우는 중에 알아야 하는 것). 칸 폭이 정해져 있으니 자른다.
+        if (heroName) {
+          var hn = heroName.__ruleLabel
+            ? UI.ellipsize(heroName.__ruleLabel, PHONE ? 14 : 24)
+            : (info.heroName === undefined ? '' : String(info.heroName));
+          heroName.setText(hn);
+        }
+        //  보호막: 따로 쓸 줄이 있으면 거기에, 없으면(폰 가로) 체력 글자에 이어 붙인다.
+        var shTxt = info.shieldText === undefined ? '' : String(info.shieldText);
+        if (shieldTag) shieldTag.setText(shTxt);
 
         hpBar.set(num(info.hpFrac, 0), num(info.shieldFrac, 0));
-        hpBar.setText(info.hpText === undefined ? '' : String(info.hpText));
+        var hpTxt = info.hpText === undefined ? '' : String(info.hpText);
+        hpBar.setText(hpTxt + (!shieldTag && shTxt ? '  ' + shTxt : ''));
 
         enemyTxt.setText(info.enemyText === undefined ? '' : String(info.enemyText));
 
@@ -514,12 +579,14 @@ window.GAME = window.GAME || {};
       //  ⚠ 폭을 **실측해서** 돌려준다. '남은 적 3기'와 '남은 적 15기'는 폭이 다르고
       //    적이 줄어들면 매 층 달라진다 — 고정값을 박으면 한쪽이 조용히 겹친다.
       //  ⚠ 부르는 쪽(battle.js)이 **매 프레임 값을 다시 읽어** 배지를 따라 옮긴다.
+      //  ⚠⚠ **실측 bounds 로 돌려준다.** 예전 식은 `y + height/2` 였는데, 그건
+      //    origin 이 (1,0) 일 때만 중심이다. v4 에서 가로대 가운데 정렬(origin 1,0.5)로
+      //    바뀌자 배지가 반 칸 아래로 내려가 목표 바를 덮었다(실측). 정렬 규약을
+      //    식에 숨겨 두면 그 식이 거짓말을 한다 — 좌표는 물어서 쓴다.
       goldSlot: function () {
         if (!enemyTxt || !enemyTxt.scene) return null;
-        return {
-          right: Math.round(enemyTxt.x - Math.ceil(enemyTxt.width) - 10),
-          cy: Math.round(enemyTxt.y + Math.max(18, Math.ceil(enemyTxt.height)) / 2)
-        };
+        var b = enemyTxt.getBounds();
+        return { right: Math.round(b.left - 10), cy: Math.round(b.centerY) };
       },
       destroy: function () {
         for (var i = 0; i < objs.length; i++) if (objs[i] && objs[i].destroy) objs[i].destroy();
@@ -644,36 +711,40 @@ window.GAME = window.GAME || {};
     var plateH = num(opts.height, titlePx + (P ? 34 : 40));
     var x = cx - w / 2;
 
-    // ── 리본 꼬리 — 판을 '현수막'으로 만드는 한 수 ──────────────────────
-    //  판 좌우로 삼각 꼬리가 삐져나오게 그린다. 패널보다 먼저 그려야 뒤로 깔린다.
-    //  꼬리는 판 밖 12px 까지만 나가므로 감사(겹침 검사) 경계에 걸리지 않는다.
-    var tail = keep(scene.add.graphics());
-    var ty = y + plateH * 0.30, th = plateH * 0.40, tw = P ? 14 : 18;
-    tail.fillStyle(UI.COL.shadow === undefined ? 0x000000 : UI.COL.shadow, UI.IS_LIGHT ? 0.14 : 0.26);
-    tail.fillTriangle(x - tw, ty + 3, x + 6, ty + 3, x + 6, ty + th + 3);
-    tail.fillTriangle(x + w + tw, ty + 3, x + w - 6, ty + 3, x + w - 6, ty + th + 3);
-    tail.fillStyle(accent, 0.9);
-    tail.fillTriangle(x - tw, ty, x + 6, ty, x + 6, ty + th);
-    tail.fillTriangle(x + w + tw, ty, x + w - 6, ty, x + w - 6, ty + th);
-
-    keep(UI.panel(scene, x, y, w, plateH, {
+    // ══ v4 재설계 (2026-12-05 D) ═══════════════════════════════════════════
+    //  예전 판은 **둥근 패널 + 네 귀퉁이 점 + 위아래 가는 선**이었다. 이 저장소의
+    //  다른 모든 칸과 모양이 같아서, 결과 화면이 「설정 화면의 제목 줄」처럼 보였다.
+    //  게다가 라이트 테마에서는 `tier.panel`(크림)에 제목이 얹히는데 제목급 글자는
+    //  **크림 외곽선 4px** 가 자동으로 붙어(ui-theme `finish`) 한글 속공간이 메워졌다
+    //  — 실측 스크린샷에서 「실시간 대전 승리」가 파리하게 뭉개져 있었다. 그 두께는
+    //  `UI.outlineWidthFor` 가 고쳤고(밝은 후광은 px×0.07), 여기서는 **모양**을 고친다.
+    //
+    //  새 모양: 한쪽 모서리만 각진 **돌판**(UI.carved) + 각진 쪽 변에 두꺼운 판정색 띠
+    //  + 그 띠에서 뻗어 나온 못 하나. 네 귀퉁이에 점을 박지 않는다 — 그게 이 저장소의
+    //  「카드마다 같은 장식」 그 자체였다.
+    keep(UI.carved(scene, x, y, w, plateH, {
+      corner: 'tl', pin: true, lift: 1.25,
       fill: opts.panelHex === undefined ? tier.panel : opts.panelHex,
       line: accent, lineWidth: 2, radius: UI.R.lg
     }));
-    // 위아래 얇은 광선 + 귀퉁이 못 — 이미지 없이 '판정'의 무게를 만든다
     var g = keep(scene.add.graphics());
-    g.fillStyle(accent, 0.85);
-    g.fillRect(x + w * 0.14, y + plateH - 3, w * 0.72, 3);
-    g.fillStyle(accent, 0.35);
-    g.fillRect(x + w * 0.28, y, w * 0.44, 2);
-    g.fillStyle(accent, 0.7);
-    var pn = P ? 10 : 13;
-    [[x + pn, y + pn], [x + w - pn, y + pn], [x + pn, y + plateH - pn], [x + w - pn, y + plateH - pn]]
-      .forEach(function (p) { g.fillCircle(p[0], p[1], 2.6); });
+    g.__uiBtnGfx = true;
+    //  각진 쪽(왼쪽) 세로 띠 — 판정의 **무게**를 한 변에 몰아 준다(네 변에 고루 주면
+    //  다시 「그냥 테두리」가 된다).
+    g.fillStyle(accent, 0.92);
+    g.fillRect(x, y + 2, P ? 7 : 9, plateH - 4);
+    //  바닥 끝에서 사라지는 그림자 선 — 판이 종이가 아니라 돌이라는 신호.
+    g.fillStyle(accent, 0.30);
+    g.fillRect(x + (P ? 7 : 9), y + plateH - 3, w - (P ? 7 : 9) - 10, 3);
 
-    var t = keep(UI.text(scene, cx, y + plateH / 2, String(title || ''), {
-      size: opts.titleSize || 'display', color: accentCss, origin: 0.5, outline: true
-    }));
+    //  제목은 왼쪽 띠 다음부터 가운데 정렬한다 — 띠가 폭을 먹으므로 그만큼 민다.
+    //  ⚠ 외곽선은 **얇은 후광**이다(`outlineWidth`). 크림 판 위 잉크 제목에 두꺼운
+    //    크림 윤곽을 두르면 글자가 사라진다 — v3.11 이 버튼 라벨에서 이미 겪은 것.
+    var t = keep(UI.text(scene, x + (P ? 7 : 9) + (w - (P ? 7 : 9)) / 2, y + plateH / 2,
+      String(title || ''), {
+        size: opts.titleSize || 'display', color: accentCss, origin: 0.5,
+        outline: true, outlineWidth: UI.IS_LIGHT ? 2 : 3
+      }));
 
     var subTxt = null;
     if (sub) {
@@ -698,17 +769,37 @@ window.GAME = window.GAME || {};
   };
 
   // 보상/지표 한 줄 — 라벨 왼쪽, 값 오른쪽. 값이 주인공이라 크고 밝다.
+  //
+  //  ── v4 재설계 (2026-12-05 D) ──────────────────────────────────────────
+  //  예전에는 **모든 줄이 같은 패널**이었다(level 2 · 같은 반경 · 같은 테두리).
+  //  네 줄이 나란히 서면 그게 곧 "표"가 되어 어느 것이 중요한지 사라진다 —
+  //  결과 화면에서 「획득 점수」와 「판 길이」가 똑같은 무게였다.
+  //  지금은 **장부 줄**이다: 바탕 없이 밑줄 하나, 값만 크게.
+  //  강조할 줄(`opts.primary`)만 돌판을 깔아 위계를 만든다.
+  //  ⚠ 높이·반환값은 그대로다 — 호출부(js/scenes/result.js)가 `bottom` 으로 쌓는다.
   UI.rewardRow = function (scene, x, y, w, label, value, opts) {
     opts = opts || {};
     var h = num(opts.height, P ? 46 : 48);
     var objs = [];
     function keep(o) { objs.push(o); return o; }
 
-    keep(UI.panel(scene, x, y, w, h, {
-      level: 2, radius: UI.R.md, shadow: false,
-      line: opts.line === undefined ? COL.divider : opts.line,
-      accent: opts.accent
-    }));
+    if (opts.primary) {
+      keep(UI.carved(scene, x, y, w, h, {
+        corner: 'br', pin: false, lift: 0.8, radius: UI.R.md,
+        accent: opts.accent, line: opts.line === undefined ? UI.matTone().ink : opts.line
+      }));
+    } else {
+      var rg = keep(scene.add.graphics());
+      rg.__uiBtnGfx = true;
+      //  진영 띠는 **왼쪽 짧은 막대**로만 — 패널 전체를 칠하지 않는다.
+      if (opts.accent !== undefined && opts.accent !== null) {
+        rg.fillStyle(opts.accent, 0.95);
+        rg.fillRect(x, y + h * 0.22, 3, h * 0.56);
+      }
+      //  밑줄 — 줄과 줄을 가르는 유일한 선. 마지막 줄까지 같은 굵기로 둔다.
+      rg.fillStyle(opts.line === undefined ? COL.divider : opts.line, UI.IS_LIGHT ? 0.55 : 0.9);
+      rg.fillRect(x + 2, y + h - 1, w - 4, 1);
+    }
     // 진영 띠(accent)는 폭 4px 다. 라벨을 x+14 에 두면 띠 바로 옆에 붙어 갑갑했다
     // (결과 화면에서 'AI가 읽은 당신' 이 띠에 올라탄 것처럼 보였다) → 띠가 있으면 4px 더 민다.
     var lx = x + (opts.accent === undefined ? 14 : 18);

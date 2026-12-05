@@ -3,6 +3,9 @@
   --egg-font: "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "맑은 고딕", sans-serif;
 }
 
+/* ⚠ `html, body` 의 배경은 **건드리지 않는다.** 여기는 캔버스 둘레의 letterbox 로
+   보이는 자리인데, 테마가 네 벌(크림 A · 어두운 stock/B/C)이라 한 색으로 고정하면
+   어두운 테마에서 **밝은 액자**가 생긴다. 첫 화면 색은 아래 `#rotate` 가 맡는다. */
 html, body {
   margin: 0;
   padding: 0;
@@ -45,8 +48,8 @@ html, body {
   bottom: 8px;
   z-index: 10;
   font-size: 13px;
-  color: #a8a8c2;
-  background: rgba(16, 16, 24, 0.75);
+  color: #6E5C3B;
+  background: rgba(245, 230, 200, 0.82);
   padding: 2px 8px;
   border-radius: 6px;
   pointer-events: none;
@@ -59,9 +62,24 @@ html, body {
    `html.allow-portrait` 는 ?portrait=1 개발용 강제일 때 붙어 안내를 끈다. */
 #rotate, #small-screen { display: none; }
 
+/* ── 첫 화면은 이 게임의 색이어야 한다 (v4 재설계 D, 2026-12-05) ───────────────
+   폰을 세로로 들고 열면 사람이 **가장 먼저 보는 것**은 캔버스가 아니라 이 덧판이다.
+   그런데 여기만 슬레이트색(#101018)에 회색 글씨였다 — 게임은 크림 양피지에 잉크인데
+   문 앞이 다른 집이었다. 색은 `docs/proposals/2026-08-04-art-direction.md` 그대로.
+   ⚠ 이 판은 뷰포트를 통째로 덮으므로(아래 100vw/100dvh) body 색은 안 비친다 —
+     그래서 여기만 바꾸면 어두운 테마의 letterbox 는 그대로 어둡다. */
+#rotate, #small-screen { background: #FBF2DF; color: #33291B; }
+
 #rotate > div, #small-screen > div { max-width: 420px; }
-#rotate h1 { font-size: 22px; margin: 0 0 10px; }
-#rotate p { font-size: 14px; line-height: 1.7; color: #9a9ab0; margin: 0; }
+/* 제목은 캔버스의 제목급과 같은 무게로 — 잉크 글자 + 크림 후광(v3.11 의 결론:
+   밝은 판에는 진한 글자, 후광은 얇게). 두껍게 두르면 한글 속공간이 막힌다. */
+#rotate h1 {
+  font-size: 24px;
+  margin: 0 0 10px;
+  color: #33291B;
+  text-shadow: 0 2px 0 rgba(255, 252, 240, 0.9);
+}
+#rotate p { font-size: 15px; line-height: 1.7; color: #665338; margin: 0; }
 #rotate-icon {
   font-size: 56px;
   line-height: 1;
@@ -127,6 +145,6 @@ html.rot90 #ver { display: none; }
     box-sizing: border-box;
     text-align: center;
   }
-  #small-screen h1 { font-size: 20px; margin: 0 0 10px; }
-  #small-screen p { font-size: 14px; line-height: 1.6; color: #9a9ab0; margin: 0; }
+  #small-screen h1 { font-size: 20px; margin: 0 0 10px; color: #33291B; }
+  #small-screen p { font-size: 14px; line-height: 1.6; color: #665338; margin: 0; }
 }

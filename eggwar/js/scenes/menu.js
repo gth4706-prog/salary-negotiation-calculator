@@ -19,13 +19,18 @@ GAME.MenuScene.prototype.create = function () {
   if (!GAME.Account.current()) { this.scene.start('Login'); return; }
 
   //  메타(v3.0) — 보류된 일일 과제 골드 정산 + 못 띄운 업적 토스트를 여기서 흘린다.
-  if (GAME.Daily && GAME.Daily.settle) { try { GAME.Daily.settle(); } catch (e) {} }
-  if (GAME.Progress && GAME.Progress.settle) { try { GAME.Progress.settle(); } catch (e) {} }   //  출석·보류 보상
+  //  ⚠ v4 S 갈래 — 메타(업적·칭호·일일 과제·출석·레벨/XP)·시즌·클라우드 세이브는
+  //    `GAME.MODES` 로 꺼져 있다. **정산까지 막는다** — 토스트만 막으면 상태는 계속
+  //    움직여서, 나중에 켰을 때 「받은 적 없는 보상이 이미 받은 것」이 된다.
+  if (GAME.modeOn('meta')) {
+    if (GAME.Daily && GAME.Daily.settle) { try { GAME.Daily.settle(); } catch (e) {} }
+    if (GAME.Progress && GAME.Progress.settle) { try { GAME.Progress.settle(); } catch (e) {} }   //  출석·보류 보상
+  }
   //  시즌 2(js/season.js) — 탑 최고층으로 세계 정복을 맞추고 시즌 보상을 지급한다. 토스트는
   //  아래 delayedCall 의 Achievements.flush 가 함께 흘린다(같은 MetaToast 큐).
-  if (GAME.Season && GAME.Season.settle) { try { GAME.Season.settle(); } catch (e) {} }
-  if (GAME.CloudSave && GAME.CloudSave.push) { try { GAME.CloudSave.push(); } catch (e) {} }   //  진행 밀어 올리기(디바운스)
-  this.time.delayedCall(900, function () {
+  if (GAME.modeOn('season') && GAME.Season && GAME.Season.settle) { try { GAME.Season.settle(); } catch (e) {} }
+  if (GAME.modeOn('cloudSave') && GAME.CloudSave && GAME.CloudSave.push) { try { GAME.CloudSave.push(); } catch (e) {} }   //  진행 밀어 올리기(디바운스)
+  if (GAME.modeOn('meta')) this.time.delayedCall(900, function () {
     if (!self.scene.isActive()) return;
     if (GAME.Achievements && GAME.Achievements.flush) GAME.Achievements.flush(self);
     if (GAME.Progress && GAME.Progress.flush) GAME.Progress.flush(self);
@@ -33,8 +38,10 @@ GAME.MenuScene.prototype.create = function () {
 
   //  운영 지급(js/gift.js) — 다른 팝업(튜토리얼 등)이 열려 있으면 이번엔 건너뛰고
   //  다음 메뉴 진입에 다시 확인한다. 캐릭터가 없어도 마찬가지로 미룬다.
+  //  ⚠ v4 S — 운영 지급은 **통곡의 탑 골드**(TowerChar)로 들어간다(js/gift.js 머릿글).
+  //    탑이 꺼지면 쓸 데가 없는 돈이라 받는 팝업이 보상이 아니라 방해가 된다.
   this.time.delayedCall(600, function () {
-    if (GAME.Gift && self.scene.isActive()) GAME.Gift.claim(self);
+    if (GAME.modeOn('tower') && GAME.Gift && self.scene.isActive()) GAME.Gift.claim(self);
   });
 
   this.cameras.main.setBackgroundColor(C.bg);
@@ -89,9 +96,22 @@ GAME.MenuScene.prototype.create = function () {
   //  ── 이어하기를 **찾을 수 있게** 한다 (2026-08-05 사용자 지시) ────────────────
   //  기능을 만들어 두고 탑 허브 안쪽에만 두면 아무도 못 찾는다. 닉네임 바로 아래가
   //  "이 계정은 이 기기 것"이라는 사실을 읽는 자리라, 그 한계를 말할 자리도 여기다.
-  var carryLbl = GAME.UI.label(this, W / 2, u * 28,
-    '기기를 바꾸려면  통곡의 탑 → 이어하기', P ? 13 : 13, C.textFaint, 0.5);
-  this._carryNotice();
+  //  ⚠ v4 S — 이어하기는 **통곡의 탑 안**에 있다. 탑이 꺼지면 **가는 길이 없는 안내**가
+  //    되므로 줄도 안내창도 같이 접는다(없는 길을 가리키는 글은 없는 것보다 나쁘다).
+  //    그 자리는 ③ 「왜 계속하나」 한 줄이 받는다.
+  var carryLbl;
+  if (GAME.modeOn('tower')) {
+    carryLbl = GAME.UI.label(this, W / 2, u * 28,
+      '기기를 바꾸려면  통곡의 탑 → 이어하기', P ? 13 : 13, C.textFaint, 0.5);
+    this._carryNotice();
+  } else {
+    //  ③ 「왜 계속하나」 — 있는 것을 보이게 한다(RtScore 의 역할별 사다리·티어).
+    var pref = GAME.duelPref ? GAME.duelPref() : { role: 'controller' };
+    var goal = GAME.rtGoalLine ? GAME.rtGoalLine(pref.role) : '';
+    carryLbl = GAME.UI.label(this, W / 2, u * 28,
+      goal ? (GAME.DUEL_ROLE_LABEL[pref.role || 'controller'] + '  ·  ' + goal) : ' ',
+      P ? 14 : 15, C.warn, 0.5);
+  }
   this._dailyReward();
 
   var bw = Math.min(W - 60, 440);
@@ -100,10 +120,13 @@ GAME.MenuScene.prototype.create = function () {
   //  이어 내리고, 모드 버튼 흐름(by)은 그 바닥에서 시작한다. Season 이 없으면 by 는 예전 값
   //  그대로다(u*31). 아래 안내 두 줄은 바닥을 넘으면 버튼 줄 아래로만 당겨진다(기존 로직).
   //  (carryLbl 은 origin 0.5 — 바닥 = y + height/2)
-  var seasonBottom = this._seasonStrip(W / 2, carryLbl.y + carryLbl.height / 2 + u * 0.7, bw, { small: P });
+  var seasonBottom = GAME.modeOn('season')
+    ? this._seasonStrip(W / 2, carryLbl.y + carryLbl.height / 2 + u * 0.7, bw, { small: P })
+    : null;
 
-  var tower = GAME.Tower.get();
-  var dtower = GAME.DefendTower.get();
+  //  ⚠ v4 S — 탑 기록을 **여기서 읽지 않는다.** `GAME.Tower.get()`·`DefendTower.get()` 은
+  //    없으면 레코드를 만들어 저장한다 — 꺼진 모드의 상태를 로비가 움직이면 안 된다.
+  //    필요한 쪽(아래 각 모드 블록)이 자기 안에서 읽는다.
 
   // 두 탑(컨트롤러/전략가)이 나란히 서고 그 아래 자유 모드 둘.
   // 버튼이 4개로 늘어 고정 좌표(u*34/49/63)로는 아래 안내문과 겹친다
@@ -128,32 +151,77 @@ GAME.MenuScene.prototype.create = function () {
     }
     by += BH + SUB;
   }
+  //  작은 버튼 한 줄(설명 없음) — 흐름(by)을 같이 쓴다. 칸 수는 **배열에서 센다**
+  //  (이 저장소가 반복해 겪은 「칸 번호를 손으로 박기」 사고를 피한다).
+  function modeRow(items, h, fs) {
+    var cc = GAME.Layout.cols(items.length, { gap: 10, width: bw, left: (W - bw) / 2, pad: 0 });
+    items.forEach(function (it, i) {
+      GAME.UI.button(self, cc[i].cx, by, cc[i].w, h, it[0], it[1], { fontSize: fs });
+    });
+    by += h + u * 2.2;
+  }
 
-  modeButton('통곡의 탑  ' + tower.floor + '층',
-    'AI가 당신을 분석해 배치를 짠다 — ' + (GAME.Tower.EARLY_FLOORS + 1) + '층부터는 조작 없이 못 이긴다' +
-    (tower.best ? '   (최고 ' + tower.best + '층)' : ''),
-    // line 을 0xf0a86a 로 박아뒀더니 크림 배경에서 1.08:1 로 사라졌다 → focus 토큰(테마별 값)
-    { fill: GAME.UI.COL.panelAmber, line: GAME.UI.COL.focus, hover: GAME.UI.COL.panelAmberHi,
-      color: C.warn, fontSize: P ? 17 : 21 },
-    function () { self.scene.start('Tower'); }, 'tower');
+  // ── ⚔ 대전 — v4 S 갈래: **이 게임의 유일한 줄기** (2026-12-05) ──────────────
+  //  태현님: "무슨 게임인지 모르겠다 / 첫 3분이 지루하다". 원인은 모드가 많은 것과
+  //  켜서 첫 판까지 여섯 번을 눌러야 하는 것이었다. 그래서 **큰 버튼 하나**가
+  //  곧장 전투 준비로 들어간다(`GAME.duelStart` — 봇 전략가가 상대로 선다).
+  //  ⚠ 역할·난이도는 기본값으로 채워져 있다(첫 실행은 고를 것이 없다).
+  //    두 번째 판부터 아래 작은 줄에서 바꾼다 — `GAME.duelPref` 가 기억한다.
+  if (GAME.MODES.duel) {
+    var dp = GAME.duelPref();
+    var rl = GAME.DUEL_ROLE_LABEL[dp.role || 'controller'];
+    //  ⚠ 설명은 **반드시 한 줄**이고, 넘치면 `modeButton` 이 잘라 버린다(…). 세로
+    //    (420px)에서 긴 문구는 뜻이 날아가므로 프로필마다 다른 길이를 준다.
+    modeButton('⚔ 대전 시작',
+      P ? ((dp.plays ? ('역할 ' + rl + '  ·  ') : '') + '진형 vs 영웅  ·  3분 승부')
+        : ((dp.plays ? ('역할 ' + rl + '  ·  ') : '') +
+           '진형을 짜는 사람과 영웅을 모는 사람이 3분 안에 승부를 낸다'),
+      { fill: GAME.UI.COL.panelTeal, line: GAME.CONFIG.COLORS.controller,
+        hover: GAME.UI.COL.panelTealHi, color: C.accent, fontSize: P ? 20 : 26 },
+      function () { GAME.duelStart(self); }, 'spears');
+    //  ⚠ 첫 실행에는 **이 줄을 안 만든다** — 고를 것을 들이밀면 「첫 판까지 30초」가
+    //    다시 길어진다. 한 판을 해 본 사람에게만 선택지가 생긴다.
+    if (dp.plays) {
+      modeRow([
+        ['🎭 역할 · 난이도', function () { self._duelSetup(); }],
+        ['🌐 사람과 대전', function () { self.scene.start('RtLobby'); }]
+      ], GAME.UI.BTN_H_SM || 52, P ? 14 : 15);
+    }
+  }
+
+  //  ── 아래 셋은 **플래그 뒤**다(v4 S). 지우지 않았다 — `GAME.MODES` 한 줄이면 돌아온다.
+  if (GAME.modeOn('tower')) {
+    var tower = GAME.Tower.get();
+    modeButton('통곡의 탑  ' + tower.floor + '층',
+      'AI가 당신을 분석해 배치를 짠다 — ' + (GAME.Tower.EARLY_FLOORS + 1) + '층부터는 조작 없이 못 이긴다' +
+      (tower.best ? '   (최고 ' + tower.best + '층)' : ''),
+      // line 을 0xf0a86a 로 박아뒀더니 크림 배경에서 1.08:1 로 사라졌다 → focus 토큰(테마별 값)
+      { fill: GAME.UI.COL.panelAmber, line: GAME.UI.COL.focus, hover: GAME.UI.COL.panelAmberHi,
+        color: C.warn, fontSize: P ? 17 : 21 },
+      function () { GAME.goMode(self, 'tower', 'Tower'); }, 'tower');
+  }
 
   // 통곡의 탑 바로 아래 — 전략가판 거울 모드
-  modeButton('수성의 탑  ' + dtower.floor + '층',
-    '진형으로 영웅을 막아라 — 층이 오를수록 더 센 영웅이 온다' +
-    (dtower.best ? '   (최고 ' + dtower.best + '층)' : ''),
-    { fill: GAME.UI.COL.panelPurple, line: GAME.CONFIG.COLORS.strategist,
-      hover: GAME.UI.COL.panelPurpleHi, color: C.accentAlt, fontSize: P ? 17 : 21 },
-    function () { self.scene.start('DefendTower'); }, 'shield');
+  if (GAME.modeOn('defendTower')) {
+    var dtower = GAME.DefendTower.get();
+    modeButton('수성의 탑  ' + dtower.floor + '층',
+      '진형으로 영웅을 막아라 — 층이 오를수록 더 센 영웅이 온다' +
+      (dtower.best ? '   (최고 ' + dtower.best + '층)' : ''),
+      { fill: GAME.UI.COL.panelPurple, line: GAME.CONFIG.COLORS.strategist,
+        hover: GAME.UI.COL.panelPurpleHi, color: C.accentAlt, fontSize: P ? 17 : 21 },
+      function () { GAME.goMode(self, 'defendTower', 'DefendTower'); }, 'shield');
+  }
 
-  // 대전 — 이 게임의 본체. 솔로(탑)는 연습장이고 여기가 목적지다.
-  // 근거: 페르소나 리포트에서 "겨룰 상대가 없음"이 최대 이탈 사유(11/50)였다.
-  var arena = GAME.Arena ? GAME.Arena.get() : null;
-  var unseen = GAME.Arena ? GAME.Arena.unseenCount() : 0;
-  modeButton('대전' + (arena ? ('   ' + arena.trophy) : '') + (unseen ? ('   ● ' + unseen) : ''),
-    '내 진형을 기지로 두고 서로 공격 — 자리를 비운 사이에도 싸운다',
-    { fill: GAME.UI.COL.panelTeal, line: GAME.CONFIG.COLORS.controller,
-      hover: GAME.UI.COL.panelTealHi, color: C.accent, fontSize: P ? 17 : 21 },
-    function () { self.scene.start('Versus'); }, 'spears');
+  // 공성 — 비동기 PvP. 근거: 페르소나 리포트에서 "겨룰 상대가 없음"이 최대 이탈 사유(11/50)였다.
+  if (GAME.modeOn('siege')) {
+    var arena = GAME.Arena ? GAME.Arena.get() : null;
+    var unseen = GAME.Arena ? GAME.Arena.unseenCount() : 0;
+    modeButton('공성전' + (arena ? ('   ' + arena.trophy) : '') + (unseen ? ('   ● ' + unseen) : ''),
+      '내 진형을 기지로 두고 서로 공격 — 자리를 비운 사이에도 싸운다',
+      { fill: GAME.UI.COL.panelPurple, line: GAME.CONFIG.COLORS.strategist,
+        hover: GAME.UI.COL.panelPurpleHi, color: C.accentAlt, fontSize: P ? 17 : 21 },
+      function () { GAME.goMode(self, 'siege', 'Versus'); }, 'spears');
+  }
 
   // ── '컨트롤러로 도전' · '전략가로 방어전' 을 뺐다 (2026-07-29, 사용자 지시) ──
   // 다섯 개 모드가 나란히 서 있으니 **무엇부터 눌러야 하는지**가 안 보였다.
@@ -168,22 +236,26 @@ GAME.MenuScene.prototype.create = function () {
   //    버튼 밑에 이미 붙어 있는 말이다. 같은 말을 두 번 하면 화면이 설명서가 되고,
   //    글이 늘어날수록 **정작 눌러야 할 버튼이 안 보인다.**
   //    남긴 한 줄은 중복이 아니다 — 두 탑과 대전의 **관계**를 말하는 유일한 줄이다.
+  //  ⚠ v4 S — 탑이 꺼지면 「연습이 끝나면 대전에서」는 **거짓말**이 된다(연습장이 없다).
   var guideY = by + u * 0.6;
   GAME.UI.text(this, W / 2, guideY,
-    '연습이 끝나면 대전에서 사람과 싸운다',
+    GAME.modeOn('tower') ? '연습이 끝나면 대전에서 사람과 싸운다'
+                         : '상대가 없으면 봇이 대신 선다 — 언제든 바로 한 판',
     { size: P ? 'micro' : 'caption', color: C.textDim, origin: 0.5, originY: 0 });
   by = guideY + (P ? 30 : 36);
 
   //  왕좌 한 줄 (2026-08-21 태현님) — 각 모드의 전체 1위. 서버 응답이 오면 채워진다.
+  //  ⚠ v4 S — **켜진 모드만** 적는다. 꺼진 모드의 1위를 띄우면 「그 모드는 어디 있지」가 된다.
   var crownTxt = GAME.UI.text(this, W / 2, by - (P ? 8 : 10), '',
     { size: P ? 'micro' : 'caption', color: C.warn, origin: 0.5, originY: 0 });
   this._loadRankers(function (map) {
     if (!self.scene || !self.scene.isActive() || !crownTxt.scene) return;
     if (!map) return;
     var parts = [];
-    if (map.tower) parts.push('통곡 👑 ' + String(map.tower.id).slice(0, 7) + ' ' + map.tower.value + '층');
-    if (map.dtower) parts.push('수성 👑 ' + String(map.dtower.id).slice(0, 7) + ' ' + map.dtower.value + '회차');
-    if (map.arena) parts.push('공성 👑 ' + String(map.arena.id).slice(0, 7) + ' ' + map.arena.value + '점');
+    if (map.rt && GAME.MODES.duel) parts.push('대전 👑 ' + String(map.rt.id).slice(0, 7) + ' ' + map.rt.value + '점');
+    if (map.tower && GAME.modeOn('tower')) parts.push('통곡 👑 ' + String(map.tower.id).slice(0, 7) + ' ' + map.tower.value + '층');
+    if (map.dtower && GAME.modeOn('defendTower')) parts.push('수성 👑 ' + String(map.dtower.id).slice(0, 7) + ' ' + map.dtower.value + '회차');
+    if (map.arena && GAME.modeOn('siege')) parts.push('공성 👑 ' + String(map.arena.id).slice(0, 7) + ' ' + map.arena.value + '점');
     if (parts.length) crownTxt.setText(parts.join('   ·   '));
   });
   by += (P ? 22 : 26);
@@ -193,7 +265,11 @@ GAME.MenuScene.prototype.create = function () {
   //  **이 줄만** 560 까지 넓힌다(위 모드 버튼·아래 유틸 줄은 그대로).
   //  ⚠ 칸 번호를 손으로 박지 않고 순서 배열에서 뽑는다 — 예전엔 관리자 버튼이
   //    '❓ 안내'와 같은 칸(rc[2])에 겹쳐 그려졌다.
-  var rslots = ['rank', 'profile', 'nick', 'help'];
+  //  ⚠ v4 S — 👤 프로필은 메타(업적·칭호·일일 과제·출석·레벨)의 집이다. 메타가 꺼지면
+  //    칸도 뺀다(빈 화면으로 가는 버튼이 남으면 「무슨 게임인지 모르겠다」가 그대로다).
+  var rslots = ['rank'];
+  if (GAME.modeOn('meta')) rslots.push('profile');
+  rslots.push('nick', 'help');
   if (GAME.isAdmin) rslots.push('admin');
   var rbw = Math.min(W - 40, rslots.length >= 5 ? 680 : 560);
   var rc = GAME.Layout.cols(rslots.length, {
@@ -204,15 +280,19 @@ GAME.MenuScene.prototype.create = function () {
   var ry = by + smallH / 2 - u * 1.4;
   // 랭킹은 3분류(통곡의 탑 / 수성의 탑 / 대전) × 2기간이다.
   // 첫 화면은 **통곡의 탑 · 전체** — 이 게임에서 가장 많이 쌓이는 기록이다.
+  //  ⚠ v4 S — 첫 탭은 **켜진 모드의 보드**다(`GAME.rankKind()`). 탑이 꺼진 채로
+  //    'tower' 를 열면 없는 모드의 순위가 첫 화면이 된다.
   var rkb = GAME.UI.button(this, rAt('rank').cx, ry, rAt('rank').w, smallH, '랭킹', function () {
-    self.scene.start('Rank', { kind: 'tower', scope: 'all' });
+    self.scene.start('Rank', { kind: GAME.rankKind ? GAME.rankKind() : 'tower', scope: 'all' });
   }, { fontSize: P ? 15 : 15 });
   //  깃발 꽂힌 뼈 기둥 — 이긴 자가 꽂는 것이다(옛 🏅 을 대신한다).
   if (GAME.LobbyArt) GAME.LobbyArt.iconFor(self, rkb, 'iconFlag', 'banner');
   //  👤 프로필 — 업적·칭호·오늘의 과제·통계(js/scenes/profile.js).
-  GAME.UI.button(this, rAt('profile').cx, ry, rAt('profile').w, smallH, '👤 프로필', function () {
-    self.scene.start('Profile', { tab: 'main', page: 0 });
-  }, { fontSize: P ? 15 : 14 });
+  if (GAME.modeOn('meta')) {
+    GAME.UI.button(this, rAt('profile').cx, ry, rAt('profile').w, smallH, '👤 프로필', function () {
+      GAME.goMode(self, 'meta', 'Profile', { tab: 'main', page: 0 });
+    }, { fontSize: P ? 15 : 14 });
+  }
   //  세로(420)는 4칸이면 칸 폭 87 — '닉네임 변경'(6자)이 넘쳐 '닉네임'으로 줄인다.
   GAME.UI.button(this, rAt('nick').cx, ry, rAt('nick').w, smallH, P ? '닉네임' : '닉네임 변경', function () {
     if (GAME.CloudSave && GAME.CloudSave.end) GAME.CloudSave.end(); GAME.Account.logout();
@@ -402,7 +482,7 @@ GAME.MenuScene.prototype._buildPhone = function () {
   var me = GAME.Account.current();
   var rec = GAME.Score.of(me);
   var rank = GAME.Score.rankOf(me, 'all');
-  var arena = GAME.Arena ? GAME.Arena.get() : null;
+  var arena = (GAME.modeOn('siege') && GAME.Arena) ? GAME.Arena.get() : null;
   //  칩 한 줄 — 닉네임(강조) + 기록. 값이 길어질 수 있어 한 텍스트로 흘린다.
   var chipY = title.y + title.height + 6;
   UI.text(this, PAD + 8, chipY, me,
@@ -410,81 +490,122 @@ GAME.MenuScene.prototype._buildPhone = function () {
   UI.text(this, PAD + 8, chipY + 24,
     '누적 ' + rec.total.toLocaleString('ko-KR') + '점  ·  격파 ' + rec.rounds + '회' +
     (rank ? ('  ·  ' + rank + '위') : '') +
-    (arena ? ('  ·  🏅 ' + arena.trophy) : ''),
+    (arena && GAME.modeOn('siege') ? ('  ·  🏅 ' + arena.trophy) : ''),
     { size: 13, color: C.textDim, origin: 0, originY: 0 });
-  this._carryNotice();
+  //  ③ 「왜 계속하나」 — 칩 아래 한 줄(RtScore 의 역할별 사다리·티어. 새 시스템 아님).
+  if (GAME.MODES.duel && GAME.rtGoalLine) {
+    var dpP = GAME.duelPref();
+    var glP = GAME.rtGoalLine(dpP.role);
+    if (glP) UI.text(this, PAD + 8, chipY + 44,
+      GAME.DUEL_ROLE_LABEL[dpP.role || 'controller'] + '  ·  ' + glP,
+      { size: 14, color: C.warn, origin: 0, originY: 0 });
+  }
+  if (GAME.modeOn('tower')) this._carryNotice();
   this._dailyReward();
 
   // ── 우상단: 랭킹 · 설정 ──
+  //  ⚠ 칸을 손으로 박지 않는다 — 👤 프로필이 모드에 따라 사라지므로 **오른쪽 끝에서
+  //    왼쪽으로 쌓는다**(이 저장소의 「있는 버튼을 세어 배분한다」 규율).
   var topH = Math.max(UI.BTN_H_SM || 52, 48), topW = 108;
-  var rkb = UI.button(this, W - PAD - topW / 2, 14 + topH / 2, topW, topH, '랭킹', function () {
-    self.scene.start('Rank', { kind: 'tower', scope: 'all' });
-  }, { fontSize: 16 });
+  var topX = W - PAD, topY = 14 + topH / 2;
+  function topBtn(w, label, onTap, fs) {
+    var b = UI.button(self, topX - w / 2, topY, w, topH, label, onTap, { fontSize: fs || 16 });
+    topX -= w + 10;
+    return b;
+  }
+  var rkb = topBtn(topW, '랭킹', function () {
+    self.scene.start('Rank', { kind: GAME.rankKind ? GAME.rankKind() : 'tower', scope: 'all' });
+  });
   if (GAME.LobbyArt) GAME.LobbyArt.iconFor(self, rkb, 'iconFlag', 'banner');
   //  톱니 아이콘(A-2 시트) — 못 서면 옛 ⚙ 이모지 라벨로 되돌린다.
-  var stb = UI.button(this, W - PAD - topW - 10 - topW / 2, 14 + topH / 2, topW, topH, '설정', function () {
-    self._openSettings();
-  }, { fontSize: 16 });
+  var stb = topBtn(topW, '설정', function () { self._openSettings(); });
   if (!(GAME.LobbyArt && GAME.LobbyArt.iconFor(self, stb, 'iconGear'))) stb.setLabel('⚙ 설정');
   //  ❓ 게임 안내 다시 보기 (2026-08-21 태현님: "메인화면에 버튼 추가")
-  UI.button(this, W - PAD - topW * 2 - 20 - 30, 14 + topH / 2, 60, topH, '❓', function () {
+  topBtn(60, '❓', function () {
     if (GAME.Tutorial) GAME.Tutorial.openPicker(self);
-  }, { fontSize: 18 });
-  //  👤 프로필 (대격변 v3 · W2) — ❓ 왼쪽에 같은 높이로. 간판(좌상단, 폭 ≈ 240)과는
-  //  W=820 에서 왼쪽 끝이 ≈ 390 이라 겹치지 않는다.
-  UI.button(this, W - PAD - topW * 2 - 20 - 60 - 10 - topW / 2, 14 + topH / 2, topW, topH, '👤 프로필',
-    function () { self.scene.start('Profile', { tab: 'main', page: 0 }); }, { fontSize: 16 });
+  }, 18);
+  //  👤 프로필 (대격변 v3 · W2) — 메타가 꺼지면 칸째로 빠진다(v4 S).
+  if (GAME.modeOn('meta')) {
+    topBtn(topW, '👤 프로필',
+      function () { GAME.goMode(self, 'meta', 'Profile', { tab: 'main', page: 0 }); });
+  }
 
   //  🌋 시즌 배너 + 세계 진행 (시즌 2 · js/season.js) — 우측 레일의 빈 곳: 상단 버튼 줄
   //  (바닥 ≈ 66) 아래 ~ 왕좌 줄(≈ 258, 카드 위) 위. 폭 300 을 오른쪽 끝에 붙이면 W=820 에서
   //  x ∈ [504, 804] 라 왼쪽 간판(≈ 260 까지)·퍼레이드와 안 만난다. 높이 ≈ 44.
-  this._seasonStrip(W - PAD - 150, 14 + topH + 10, 300, { small: true });
+  if (GAME.modeOn('season')) this._seasonStrip(W - PAD - 150, 14 + topH + 10, 300, { small: true });
 
   // ── 하단 모드 카드 한 줄 — 대전이 가장 크다 ──
+  //  ⚠⚠ v4 S — 카드는 **목록에서 센다.** 예전엔 x1/x2/x3 를 손으로 박아 두어 모드가
+  //    하나만 남으면 좌표가 통째로 어긋났다(이 저장소가 반복해 겪은 계열).
+  //    목록이 하나면 그 하나가 화면 폭을 다 쓴다 — 그게 「한 줄기」의 모습이다.
   var cardH = 96, cy = H - PAD - cardH / 2;
   var gap = 10;
-  var wBig = Math.round((W - PAD * 2 - gap * 2) * 0.40);
-  var wSm = Math.round((W - PAD * 2 - gap * 2 - wBig) / 2);
-  var x1 = PAD + wSm / 2;
-  var x2 = PAD + wSm + gap + wSm / 2;
-  var x3 = PAD + wSm + gap + wSm + gap + wBig / 2;
+  var tower = GAME.modeOn('tower') ? GAME.Tower.get() : null;
+  var dtower = GAME.modeOn('defendTower') ? GAME.DefendTower.get() : null;
+  var unseen = (GAME.modeOn('siege') && GAME.Arena) ? GAME.Arena.unseenCount() : 0;
+  var dpc = GAME.duelPref ? GAME.duelPref() : { role: 'controller', plays: 0 };
 
-  var tower = GAME.Tower.get();
-  var dtower = GAME.DefendTower.get();
-  var unseen = GAME.Arena ? GAME.Arena.unseenCount() : 0;
+  var cards = [];
+  if (dtower) cards.push({ key: 'dtower', weight: 1, art: 'cardDefend', mark: 'shield',
+    label: '수성의 탑\n' + dtower.floor + '회차' + (dtower.best ? ('  ·  최고 ' + dtower.best) : ''),
+    style: { fill: UI.COL.panelPurple, line: GAME.CONFIG.COLORS.strategist,
+             hover: UI.COL.panelPurpleHi, color: C.accentAlt, fontSize: 18 },
+    tap: function () { GAME.goMode(self, 'defendTower', 'DefendTower'); } });
+  if (tower) cards.push({ key: 'tower', weight: 1, art: 'cardTower', mark: 'tower',
+    label: '통곡의 탑\n' + tower.floor + '층' + (tower.best ? ('  ·  최고 ' + tower.best) : ''),
+    style: { fill: UI.COL.panelAmber, line: UI.COL.focus, hover: UI.COL.panelAmberHi,
+             color: C.warn, fontSize: 18 },
+    tap: function () { GAME.goMode(self, 'tower', 'Tower'); } });
+  if (GAME.modeOn('siege')) cards.push({ key: 'arena', weight: 1, art: 'cardVersus', mark: 'spears',
+    label: '공성전' + (arena ? ('   ' + arena.trophy) : '') + (unseen ? ('   ● ' + unseen) : '') +
+           '\n기지를 깨고 지킨다',
+    style: { fill: UI.COL.panelPurple, line: GAME.CONFIG.COLORS.strategist,
+             hover: UI.COL.panelPurpleHi, color: C.accentAlt, fontSize: 18 },
+    tap: function () { GAME.goMode(self, 'siege', 'Versus'); } });
+  //  ⚔ 대전 — 가장 큰 칸. 혼자일 때 가장 크다(한 줄기니까).
+  if (GAME.MODES.duel) cards.push({ key: 'rt', weight: cards.length ? 1.6 : 3, art: 'cardVersus', mark: 'spears',
+    label: '⚔ 대전 시작\n' + (dpc.plays ? ('역할 ' + GAME.DUEL_ROLE_LABEL[dpc.role || 'controller'] +
+                                          '  ·  상대가 없으면 봇')
+                                       : '진형 vs 영웅 · 3분 안에 승부'),
+    style: { fill: UI.COL.panelTeal, line: GAME.CONFIG.COLORS.controller,
+             hover: UI.COL.panelTealHi, color: C.accent, fontSize: 22 },
+    tap: function () { GAME.duelStart(self); } });
 
-  var pbC = UI.button(this, x1, cy, wSm, cardH,
-    '수성의 탑\n' + dtower.floor + '회차' + (dtower.best ? ('  ·  최고 ' + dtower.best) : ''),
-    function () { self.scene.start('DefendTower'); },
-    { fill: UI.COL.panelPurple, line: GAME.CONFIG.COLORS.strategist,
-      hover: UI.COL.panelPurpleHi, color: C.accentAlt, fontSize: 18 });
-  if (GAME.LobbyArt) GAME.LobbyArt.markFor(self, pbC, 'shield', 1);
-
-  var pbB = UI.button(this, x2, cy, wSm, cardH,
-    '통곡의 탑\n' + tower.floor + '층' + (tower.best ? ('  ·  최고 ' + tower.best) : ''),
-    function () { self.scene.start('Tower'); },
-    { fill: UI.COL.panelAmber, line: UI.COL.focus, hover: UI.COL.panelAmberHi,
-      color: C.warn, fontSize: 18 });
-  if (GAME.LobbyArt) GAME.LobbyArt.markFor(self, pbB, 'tower', 1);
-
-  var pbA = UI.button(this, x3, cy, wBig, cardH,
-    '⚔ 대전' + (arena ? ('   ' + arena.trophy) : '') + (unseen ? ('   ● ' + unseen) : '') +
-    '\n실시간 대결 · 사람과 싸운다',
-    function () { self.scene.start('Versus'); },
-    { fill: UI.COL.panelTeal, line: GAME.CONFIG.COLORS.controller,
-      hover: UI.COL.panelTealHi, color: C.accent, fontSize: 20 });
-  if (GAME.LobbyArt) GAME.LobbyArt.markFor(self, pbA, 'spears', 1);
+  //  ── 폭을 가중치로 나눈다 ──
+  var totalW = W - PAD * 2 - gap * Math.max(0, cards.length - 1);
+  var wSum = cards.reduce(function (a, c) { return a + c.weight; }, 0) || 1;
+  var cx0 = PAD;
+  cards.forEach(function (c) {
+    c.w = Math.round(totalW * c.weight / wSum);
+    c.cx = cx0 + c.w / 2;
+    cx0 += c.w + gap;
+    c.btn = UI.button(self, c.cx, cy, c.w, cardH, c.label, c.tap, c.style);
+    if (GAME.LobbyArt && c.mark) GAME.LobbyArt.markFor(self, c.btn, c.mark, 1);
+  });
 
   //  생성 모드 카드 일러스트(도착 시 자동 활성 — uibank). 버튼 판 위·글자 아래에
   //  옅게 얹는다: 이미지는 버튼 뒤에 만들어져(생성 순서) 글자 depth 만 올리면 된다.
   if (GAME.UIBank) {
-    [[pbC, 'cardDefend', x1, wSm], [pbB, 'cardTower', x2, wSm], [pbA, 'cardVersus', x3, wBig]]
-      .forEach(function (p) {
-        //  cover — 세로형 카드 아트를 가로 버튼에 꽉 채워(중앙 밴드) 은은한 질감으로.
-        //  contain 은 우표처럼 좁게 떠서 폐기(실측 스크린샷).
-        var img = GAME.UIBank.cover(self, p[1], p[2], cy, p[3] - 8, cardH - 8, { alpha: 0.38 });
-        if (img && p[0].text) p[0].text.setDepth(1);
-      });
+    cards.forEach(function (c) {
+      //  cover — 세로형 카드 아트를 가로 버튼에 꽉 채워(중앙 밴드) 은은한 질감으로.
+      //  contain 은 우표처럼 좁게 떠서 폐기(실측 스크린샷).
+      var img = GAME.UIBank.cover(self, c.art, c.cx, cy, c.w - 8, cardH - 8, { alpha: 0.38 });
+      if (img && c.btn.text) c.btn.text.setDepth(1);
+    });
+  }
+
+  //  ── 역할·난이도 / 사람과 — 대전 카드 **위**에 작은 두 칸 (v4 S) ──────────────
+  //  ⚠ 첫 실행에는 안 만든다(고를 것을 들이밀면 「첫 판까지 30초」가 길어진다).
+  var subTop = cy - cardH / 2 - 8;      //  카드 윗변 위
+  if (GAME.MODES.duel && dpc.plays) {
+    var rtCard = cards[cards.length - 1];
+    var sh = 40, sw = (rtCard.w - 8) / 2;
+    UI.button(this, rtCard.cx - sw / 2 - 4, subTop - sh / 2, sw, sh, '🎭 역할',
+      function () { self._duelSetup(); }, { fontSize: 13 });
+    UI.button(this, rtCard.cx + sw / 2 + 4, subTop - sh / 2, sw, sh, '🌐 사람과',
+      function () { self.scene.start('RtLobby'); }, { fontSize: 13 });
+    subTop -= sh + 6;
   }
 
   //  조작 안내는 로비에서 뺐다(A안 — 온보딩·전투 화면이 이미 가르친다).
@@ -493,15 +614,15 @@ GAME.MenuScene.prototype._buildPhone = function () {
   //  ── 왕좌 줄 (2026-08-21 태현님: "각 랭커들을 보여줘서 점수 올리라는 자극") ──
   //  카드 바로 위에 그 모드의 **전체 1위**를 적는다. 서버 응답이 오면 채워진다 —
   //  화면은 기다리지 않는다(서버가 죽어 있으면 그냥 빈 줄이다).
-  var ry = cy - cardH / 2 - 6;
-  var mkCrown = function (x, w) {
-    return UI.text(self, x, ry, '', { size: 12, color: C.warn, origin: 0.5, originY: 1 });
-  };
-  var crowns = { dtower: mkCrown(x1, wSm), tower: mkCrown(x2, wSm), arena: mkCrown(x3, wBig) };
+  var ry = subTop;
+  var crowns = {};
+  cards.forEach(function (c) {
+    crowns[c.key] = UI.text(self, c.cx, ry, '', { size: 12, color: C.warn, origin: 0.5, originY: 1 });
+  });
   this._loadRankers(function (map) {
     if (!self.scene || !self.scene.isActive()) return;
-    var unitOf = { tower: '층', dtower: '회차', arena: '점' };
-    ['tower', 'dtower', 'arena'].forEach(function (k) {
+    var unitOf = { tower: '층', dtower: '회차', arena: '점', rt: '점' };
+    Object.keys(crowns).forEach(function (k) {
       var top = map && map[k];
       var t = crowns[k];
       if (!top || !t || !t.scene) return;
@@ -509,6 +630,72 @@ GAME.MenuScene.prototype._buildPhone = function () {
       t.setText('👑 ' + (top.id === me ? '나 — 왕좌 방어 중' : (nick + ' ' + top.value + unitOf[k])));
       if (top.id === me) t.setColor(C.accent);
     });
+  });
+};
+
+// ── 🎭 역할 · 난이도 (v4 S 갈래 ②) ──────────────────────────────────────────
+//  ⚠ 이 화면은 **두 번째 판부터** 나온다. 첫 실행은 기본값(컨트롤러 · 보통)으로
+//    곧장 들어간다 — 「켜고 30초 안에 첫 전투」가 그 값보다 비싸다.
+//  ⚠ 컨vs컨을 지우지 않는다(2026-08-21 태현님 "컨트롤러끼리도 싸울 수 있어야 한다").
+//  ⚠ 전략가는 **저장된 진형**이 전제다(`RtFlow.commitDefault`). 없으면 잠긴 줄로
+//    보여 주고 진형 만들기로 보낸다 — 숨기면 그 역할이 없는 것이 된다.
+GAME.MenuScene.prototype._duelSetup = function () {
+  var self = this;
+  if (!GAME.Modal) { GAME.duelStart(this); return; }
+  var p = GAME.duelPref();
+  var has = GAME.duelHasFormation();
+  var mark = function (k) { return (p.role || 'controller') === k ? '● ' : ''; };
+  GAME.Modal.open(this, {
+    title: '🎭 내 역할',
+    items: [
+      { key: 'controller', name: mark('controller') + '⚔ 컨트롤러 — 영웅 하나로 뚫는다',
+        note: '봇이 전략가 — 진형으로 막는다' },
+      { key: 'strategist', name: mark('strategist') + (has ? '' : '🔒 ') + '🛡 전략가 — 진형으로 막는다',
+        note: has ? '봇이 컨트롤러 — 내 진형으로 막는다' : '먼저 내 진형을 만들어야 합니다' },
+      { key: 'duel', name: mark('duel') + '⚔ 컨트롤러끼리 — 영웅 결투',
+        note: '둘 다 영웅 하나 · 조작만 겨룬다' },
+      { key: 'build', name: '🛡 내 진형 만들기 / 고치기',
+        note: '전략가로 싸울 진형을 짠다' },
+      { key: 'level', name: '🤖 난이도 — ' + self._levelName(p.level) ,
+        note: '비대칭이면 난이도가 곧 진형 예산이다' }
+    ],
+    onPick: function (it) {
+      GAME.Modal.close();
+      if (it.key === 'build') { self.scene.start('Build', { arena: true }); return; }
+      if (it.key === 'level') { self._duelLevel(); return; }
+      if (it.key === 'strategist' && !has) { self.scene.start('Build', { arena: true }); return; }
+      GAME.duelStart(self, { role: it.key });
+    }
+  });
+};
+
+GAME.MenuScene.prototype._levelName = function (k) {
+  var B = GAME.RtBot;
+  if (!B || !B.LEVELS) return k || GAME.DUEL_LEVEL;
+  var L = B.LEVELS[k || GAME.DUEL_LEVEL];
+  return (L && L.name) || (k || GAME.DUEL_LEVEL);
+};
+
+GAME.MenuScene.prototype._duelLevel = function () {
+  var self = this, B = GAME.RtBot;
+  if (!B || !GAME.Modal) return;
+  var p = GAME.duelPref();
+  GAME.Modal.open(this, {
+    title: '🤖 난이도',
+    items: B.ORDER.map(function (k) {
+      var L = B.LEVELS[k];
+      //  비대칭이면 난이도가 곧 **진형 예산**이다 — 무엇이 세지는지 화면이 말한다.
+      var note = ((p.role || 'controller') === 'controller')
+        ? ('진형 예산 ' + (B.STRAT_BUDGET[k] || '?') +
+           (k === 'hard' ? ' · 내 영웅의 카운터를 읽는다' : ''))
+        : L.note;
+      return { key: k, name: ((p.level || GAME.DUEL_LEVEL) === k ? '● ' : '') + L.name, note: note };
+    }),
+    onPick: function (it) {
+      GAME.Modal.close();
+      GAME.duelPref({ level: it.key });
+      GAME.duelStart(self, { level: it.key });
+    }
   });
 };
 
@@ -550,7 +737,7 @@ GAME.MenuScene.prototype._seasonStrip = function (cx, top, w, opts) {
   var bottom = y + ch;
   var hit = this.add.rectangle(cx, (top + bottom) / 2, w, bottom - top, 0x000000, 0)
     .setInteractive({ useHandCursor: true });
-  hit.on('pointerdown', function () { self.scene.start('Profile', { tab: 'main', page: 0 }); });
+  hit.on('pointerdown', function () { GAME.goMode(self, 'meta', 'Profile', { tab: 'main', page: 0 }); });
   return bottom;
 };
 
@@ -559,7 +746,11 @@ GAME.MenuScene.prototype._loadRankers = function (cb) {
   var cache = GAME.__rankers;
   if (cache && Date.now() - cache.t < 300e3) { cb(cache.map); return; }
   if (!GAME.Api || !GAME.Api.enabled || !GAME.Api.enabled()) { cb(null); return; }
-  var kinds = ['tower', 'dtower', 'arena'];
+  //  ⚠ v4 S — **켜진 모드의 보드만** 묻는다. 꺼진 모드를 물으면 요청 3개가 헛돈다.
+  var kinds = ['rt', 'tower', 'dtower', 'arena'].filter(function (k) {
+    return !GAME.rankKindOn || GAME.rankKindOn(k);
+  });
+  if (!kinds.length) { cb(null); return; }
   var map = {}, left = kinds.length;
   kinds.forEach(function (k) {
     GAME.Api.board(k, 'all').then(function (res) {
@@ -576,6 +767,9 @@ GAME.MenuScene.prototype._loadRankers = function (cb) {
 //  잔존 장치의 최소 단위다: 받는 행동(버튼)을 시켜야 보상이 몸에 남는다(구슬의 교훈).
 //  날짜는 기기 로컬 기준(KST 사용자 전제) · 계정별로 따로 센다.
 GAME.MenuScene.prototype._dailyReward = function () {
+  //  ⚠ v4 S — 보상이 들어갈 지갑이 **둘 다 꺼진 모드의 것**이다(통곡 TowerChar.gold ·
+  //    수성 DefendTower.gold). 쓸 데가 없는 골드를 주는 팝업은 보상이 아니라 방해다.
+  if (!GAME.modeOn('tower') && !GAME.modeOn('defendTower')) return;
   if (!GAME.TowerChar || !GAME.TowerChar.exists || !GAME.TowerChar.exists()) return;
   if (!GAME.Modal) return;
   var me = GAME.Account.current();
@@ -687,6 +881,8 @@ GAME.MenuScene.prototype._paradeStop = function () {
 //    올라가면 그때 이 문구에 덧붙인다.
 GAME.MenuScene.prototype._carryNotice = function () {
   var ID = 'carry-code-v1';
+  //  ⚠ v4 S — 이어하기는 통곡의 탑 안에 있다. 탑이 꺼지면 **갈 곳이 없는 안내**다.
+  if (!GAME.modeOn('tower')) return;
   if (!GAME.Onboard || !GAME.Modal) return;
   if (GAME.Onboard.seen().indexOf(ID) >= 0) return;
   var t = GAME.Tower && GAME.Tower.get ? GAME.Tower.get() : null;
@@ -707,7 +903,7 @@ GAME.MenuScene.prototype._carryNotice = function () {
           note: '골드·장비·능력치·층은 이 기기에만 저장됩니다' }
       ],
       onPick: function (it) {
-        if (it && it.key === 'go') self.scene.start('Tower', {});
+        if (it && it.key === 'go') GAME.goMode(self, 'tower', 'Tower', {});
       }
     });
   });

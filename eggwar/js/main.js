@@ -13,10 +13,193 @@ GAME.rtPath = function () {
     return m ? m[1] : 'auto';
   } catch (e) { return 'auto'; }
 };
-GAME.VERSION = 'v3.59';
+GAME.VERSION = 'v3.60';
 
 // 주소에 ?admin=1 을 붙이면 닉네임 관리 화면에 들어갈 수 있다
 GAME.isAdmin = /[?&]admin=1/.test(location.search || '');
+
+//  ──[ v4-S-BLOCK-BEGIN ]── 헤드리스 관문이 **이 사이를 그대로 읽어 돌린다**
+//  (`tools/mode-gate.js` · `tools/firstbattle-clock.js`). 베낀 사본을 두지 않기 위한
+//  표식이다 — 베끼면 제품과 관문이 조용히 갈라진다(이 저장소의 반복 교훈).
+//  ⚠ 이 사이에는 **Phaser·DOM 없이도 돌 수 있는 것만** 둔다(가로채기는 typeof 로 가린다).
+// ═══════════════════════════════════════════════════════════════════════════
+//  v4 S 갈래 — **게임을 한 줄기로 좁히는 스위치** (2026-12-05)
+//
+//  태현님: "게임 여전히 엉망이다. 이전에 내가 만들어둔 버젼과 다를게 없어. 아예
+//  재설계를 원했던거야." · 거슬리는 것 = 「무슨 게임인지 모르겠다」·「첫 3분이 지루하다」
+//  · 고른 형태 = **비대칭 1:1 대전만**.
+//
+//  ⚠⚠ **코드를 지우지 않는다.** 되돌리는 비용이 **한 줄**이어야 방향을 다시 틀 수 있다
+//    (설계서 `docs/superpowers/plans/2026-12-05-v4-redesign.md` 「화면에서 들어낼 것」).
+//    그래서 끈 모드의 씬·데이터·관문은 전부 그대로 있고, **화면에서만** 사라진다.
+//  ⚠ 한 줄로 되돌리는 법: 아래 표의 `false` 를 `true` 로. 주소로도 된다 —
+//    `?modes=tower,siege` (시험용. 켜면 `tools/mode-gate.js` 가 빨개진다 = 관문이 산다).
+//
+//  ⚠⚠ **버튼을 지우는 것만으로는 부족하다.** 이 저장소는 「규칙을 뒤집는 변경은 그
+//    규칙에 기대던 코드를 전수로 찾아라」를 규율로 적어 뒀다(`fail()` 의 뜻이 바뀌자
+//    버튼 두 개가 조용히 죽은 사고). 그래서 **씬 전이를 한 곳에서 가로챈다** —
+//    끈 모드의 화면을 부르면 조용히 죽는 대신 로비로 되돌리고 **세어서 알린다**.
+//    (`GAME.__modeBlocked` · `?diag=1` 의 `modes` 줄 · `GAME.MODES.strict` 면 throw)
+// ═══════════════════════════════════════════════════════════════════════════
+GAME.MODES = {
+  duel: true,           //  비대칭 1:1 대전 — **유일하게 켜진 모드**(이 게임의 한 줄기)
+  tower: false,         //  통곡의 탑(300층) + 특성 트리·스킬 진화·이어하기가 매달려 있다
+  defendTower: false,   //  수성의 탑
+  siege: false,         //  공성(비동기 PvP) — 전장 목록·기지 2슬롯
+  coop: false,          //  협동 보스전(2인)
+  meta: false,          //  업적 26·칭호·일일 과제·출석·플레이어 레벨/XP(프로필 씬)
+  cloudSave: false,     //  클라우드 세이브
+  season: false,        //  시즌/세계 포인트
+  strict: false         //  켜면 꺼진 화면 호출이 throw 한다(개발·관문용)
+};
+//  씬 → 그 씬이 속한 모드. **여기 없는 씬은 언제나 열린 씬**(= 대전 한 줄기의 일부).
+//  ⚠ `TowerShop` 은 **일부러 비워 둔다** — 탑 상점과 실시간 장비창이 같은 씬이고
+//    (`mode:'arena'`, 2026-08-01 「화면을 복제하지 않았다」) 대전 준비가 그것을 쓴다.
+//  ⚠ `Build` 도 비워 둔다 — 진형 짜기는 **전략가 역할 그 자체**지 공성 전용이 아니다.
+GAME.SCENE_MODE = {
+  Tower: 'tower', TowerLoading: 'tower',
+  DefendTower: 'defendTower', Defend: 'defendTower',
+  Versus: 'siege', Select: 'siege', Draft: 'siege',
+  Profile: 'meta'
+};
+//  꺼진 화면을 불렀을 때 **대신 갈 곳**. 전부 로비다(한 줄기니까).
+GAME.MODE_FALLBACK = {
+  Tower: 'Menu', TowerLoading: 'Menu', DefendTower: 'Menu', Defend: 'Menu',
+  Versus: 'Menu', Select: 'Menu', Draft: 'Menu', Profile: 'Menu'
+};
+GAME.modeOn = function (k) { return !k || GAME.MODES[k] !== false; };
+GAME.sceneOn = function (key) { return GAME.modeOn(GAME.SCENE_MODE[key]); };
+//  랭킹 보드 ↔ 모드. 꺼진 모드의 보드는 탭에서 빠진다(`js/scenes/rank.js` `_kinds`).
+GAME.RANK_MODE = { tower: 'tower', dtower: 'defendTower', arena: 'siege', rt: 'duel', season: 'season' };
+GAME.rankKindOn = function (k) { return GAME.modeOn(GAME.RANK_MODE[k]); };
+//  첫 탭 — 켜진 보드 중 첫 번째. 하나도 없으면 'rt'(대전은 늘 켜진 줄기다).
+GAME.rankKind = function () {
+  var order = ['rt', 'tower', 'dtower', 'arena'];
+  for (var i = 0; i < order.length; i++) if (GAME.rankKindOn(order[i])) return order[i];
+  return 'rt';
+};
+//  꺼진 모드로 가는 길을 **이 함수로만** 쓴다(끈 모드의 옛 입구). 관문이 이 호출을
+//  「플래그 뒤의 길」로 세고, 생짜 `scene.start('Tower')` 와 구별한다.
+GAME.goMode = function (sc, mode, key, data) {
+  if (!GAME.modeOn(mode)) return false;
+  sc.scene.start(key, data);
+  return true;
+};
+GAME.__modeBlocked = {};
+(function () {
+  try {
+    var m = /[?&]modes=([a-zA-Z,]+)/.exec(location.search || '');
+    if (m) m[1].split(',').forEach(function (k) {
+      k = k.trim(); if (k && GAME.MODES[k] !== undefined) GAME.MODES[k] = true;
+    });
+  } catch (e) {}
+  if (typeof Phaser === 'undefined' || !Phaser.Scenes || !Phaser.Scenes.ScenePlugin) return;
+  var P = Phaser.Scenes.ScenePlugin.prototype;
+  ['start', 'launch', 'run'].forEach(function (fn) {
+    var orig = P[fn];
+    if (typeof orig !== 'function' || orig.__modeWrapped) return;
+    var wrapped = function (key, data) {
+      if (typeof key === 'string' && !GAME.sceneOn(key)) {
+        var to = GAME.MODE_FALLBACK[key] || 'Menu';
+        var msg = '[MODES] 꺼진 모드의 화면 ' + key +
+                  ' (모드 ' + GAME.SCENE_MODE[key] + ') → ' + to;
+        GAME.__modeBlocked[key] = (GAME.__modeBlocked[key] || 0) + 1;
+        if (GAME.MODES.strict) throw new Error(msg);
+        if (window.console && console.warn) console.warn(msg);
+        key = to; data = undefined;
+      }
+      return orig.call(this, key, data);
+    };
+    wrapped.__modeWrapped = true;
+    P[fn] = wrapped;
+  });
+})();
+
+// ── 대전 한 판을 **곧장** 시작한다 (v4 S 갈래 ②) ────────────────────────────
+//  목표: 켜고 **30초 안에 첫 전투**. 옛 길은 로비 → 대전 → 실시간 → 연습 → 역할 →
+//  난이도 → 준비 → 룰렛 → 전투로 **여섯 번 눌러야** 닿았다.
+//  ⚠⚠ **새로 만들지 않는다.** 3단계가 넣은 `RtFlow.beginLocal(level, role)` +
+//    `RtBot.botStrategistSetup` 을 그대로 부른다(봇 전략가 = 상대 0명에도 성립).
+//  ⚠ 첫 실행은 **고를 것이 없다** — 역할·난이도를 기본값으로 채워 바로 들어간다.
+//    고르는 재미는 두 번째 판부터(`GAME.duelPref` 가 기억한다).
+//  ⚠⚠ **계산·기본값을 씬에 두지 않는다.** 씬에만 있으면 헤드리스 관문이 그 코드를
+//    못 타서 「실제 게임과 다른 것」을 재게 된다(v3.14 소환수 배수에서 겪은 그것).
+//    `tools/firstbattle-clock.js` 가 **이 함수들을** 부른다.
+GAME.DUEL_LEVEL = 'normal';
+//  준비 45초(설계서 기준선). 옛 값 60초. ⚠ `PREP_SHOP_MS`(사람 대 사람)는 **안 건드린다**
+//  — 그쪽은 `commitMine` 이 직결(NetRtc)을 최대 4초 기다리는 자리와 맞물려 있다.
+GAME.DUEL_PREP_MS = 45000;
+
+GAME.duelPref = function (patch) {
+  var id = (GAME.Account && GAME.Account.current && GAME.Account.current()) || 'guest';
+  var key = 'eggwar.duel.' + id;
+  var cur = null;
+  try { cur = GAME.Store.get(key, null); } catch (e) { cur = null; }
+  if (!cur || typeof cur !== 'object') cur = { role: null, level: null, plays: 0 };
+  if (cur.plays === undefined) cur.plays = 0;
+  if (!patch) return cur;
+  for (var k in patch) if (patch.hasOwnProperty(k)) cur[k] = patch[k];
+  try { GAME.Store.set(key, cur); } catch (e) {}
+  return cur;
+};
+//  저장된 진형이 있는가 — 전략가 역할의 유일한 전제(`RtFlow.commitDefault`).
+GAME.duelHasFormation = function () {
+  try { return !!(GAME.Formations && GAME.Formations.loadSaved().length); } catch (e) { return false; }
+};
+//  역할 결정 — **순수 함수**(관문이 이것을 직접 부른다).
+//  o = { role, pref, hasFormation }
+GAME.duelRoleFor = function (o) {
+  o = o || {};
+  var r = o.role || o.pref || 'controller';
+  if (r !== 'controller' && r !== 'strategist' && r !== 'duel') r = 'controller';
+  //  전략가는 진형이 없으면 흐름이 무른다(`commitDefault` 가 abort) → 컨트롤러로.
+  if (r === 'strategist' && !o.hasFormation) r = 'controller';
+  return r;
+};
+GAME.DUEL_ROLE_LABEL = { controller: '컨트롤러', strategist: '전략가', duel: '영웅 결투' };
+
+GAME.duelStart = function (sc, o) {
+  o = o || {};
+  var F = GAME.RtFlow;
+  if (!F || !GAME.RtBot) return false;
+  var p = GAME.duelPref();
+  var role = GAME.duelRoleFor({ role: o.role, pref: p.role,
+                                hasFormation: GAME.duelHasFormation() });
+  var level = o.level || p.level || GAME.DUEL_LEVEL;
+  GAME.duelPref({ role: role, level: level, plays: (p.plays || 0) + 1 });
+  F.PREP_MS = GAME.DUEL_PREP_MS;
+  F.beginLocal(level, role);
+  sc.scene.start('RtPrep');
+  return true;
+};
+
+// ── 「왜 계속하나」 한 줄 (v4 S 갈래 ③) ──────────────────────────────────────
+//  새 시스템을 만들지 않는다 — `RtScore`(역할별 사다리·티어)가 **이미 있다.**
+//  로비와 결과 화면이 **다음 목표**를 한 줄로 말하게만 한다.
+//  ⚠ 「다음 칸」은 다음 **단계**(실버 3 → 실버 2)다. 마지막 단계면 다음 **티어**.
+//  ⚠ 승수 환산은 `Arena.gainFor`(동급 상대 기준) — 같은 식을 베껴 두지 않는다.
+GAME.rtGoalLine = function (role) {
+  var RS = GAME.RtScore;
+  if (!RS || !RS.get || !RS.tierOf) return '';
+  role = role || (GAME.duelPref().role) || 'controller';
+  if (role === 'duel') role = 'controller';
+  var r, t;
+  try { r = RS.get(role); t = RS.tierOf(r.score); } catch (e) { return ''; }
+  var td = null, i;
+  for (i = 0; i < RS.TIERS.length; i++) if (RS.TIERS[i].key === t.key) td = RS.TIERS[i];
+  var need = null;
+  if (td && td.divs > 0 && t.span > 0 && t.div > 1) {
+    var step = t.span / td.divs;
+    need = Math.ceil((td.divs - t.div + 1) * step - t.into);
+  } else if (t.next !== null) {
+    need = t.next - Math.round(r.score);
+  }
+  var gain = 0;
+  try { gain = GAME.Arena.gainFor(r.score, r.score); } catch (e) { gain = 0; }
+  var wins = (need !== null && need > 0 && gain > 0) ? Math.ceil(need / gain) : null;
+  return t.label + (wins ? ('  —  다음 칸까지 ' + wins + '승') : '  —  최고 단계');
+};
+//  ──[ v4-S-BLOCK-END ]──
 
 // ── 전역 에러 복구 오버레이 (2026-09-02, C 갈래 — 안정성) ─────────────────────
 //  이 저장소는 "씬 update 예외 → Phaser 루프 사망 → 타이머 고정·화면 정지"를 여러 번
@@ -376,6 +559,17 @@ window.addEventListener('load', function () {
       //  «쌓이고 있는가» 를 폰에서 눈으로 확인한다 — 이 저장소가 반복해서 적어 둔
       //  «기제를 넣으면 먼저 발동 횟수를 세라» 의 이번 판이다.
       (GAME.RtLog ? (GAME.RtLog.diagLine() + String.fromCharCode(10)) : '') +
+      //  ── 모드 스위치 (v4 S 갈래, 2026-12-05) ──────────────────────────────
+      //  `on` = 켜진 모드 · `blocked` = **꺼진 화면을 부른 횟수**(= 조용히 죽을 뻔한
+      //  버튼). 평소에 0 이어야 한다 — 0 이 아니면 로비에 아직 옛 입구가 남아 있다.
+      'modes   on=' + (function () {
+        var on = []; for (var k in GAME.MODES)
+          if (k !== 'strict' && GAME.MODES[k]) on.push(k);
+        return on.join(',') || '-';
+      })() + '  blocked=' + (function () {
+        var b = [], n; for (n in GAME.__modeBlocked) b.push(n + 'x' + GAME.__modeBlocked[n]);
+        return b.join(',') || '0';
+      })() + '\n' +
       //  ── 입력 (2026-08-20) ────────────────────────────────────────────────
       //  "조이스틱은 움직이는데 캐릭터가 안 움직인다"(영상 신고)를 **그 기기에서**
       //  가르기 위한 줄. 스틱값·이동속도·묶임·히트스톱이 그 순간 무엇이었는지가

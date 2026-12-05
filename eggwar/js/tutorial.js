@@ -181,17 +181,23 @@ GAME.Tutorial = {
   openPicker: function (scene) {
     var self = this;
     if (!GAME.Modal) return;
+    //  ⚠ v4 S 갈래(2026-12-05) — **꺼진 모드의 안내는 빼야 한다.** 로비에서 모드를
+    //    들어냈는데 ❓ 안내가 「🗼 통곡의 탑」을 계속 열어 주면, 설명서가 없는 모드를
+    //    가르치는 셈이고 「무슨 게임인지 모르겠다」가 그대로다(버튼 하나라도 남으면 실패).
+    //    글·그림은 그대로 둔다 — 모드를 되살리면 한 줄로 돌아온다.
+    var items = [];
+    if (GAME.modeOn('tower')) items.push({ key: 'tower', name: '🗼 통곡의 탑' });
+    if (GAME.modeOn('defendTower')) items.push({ key: 'dtower', name: '🛡 수성의 탑' });
+    if (GAME.modeOn('siege')) items.push({ key: 'siege', name: '🏰 공성전' });
+    items.push({ key: 'rt', name: '⚡ 실시간 대전' });
+    //  가이드 전투(2026-09-02 갈래 B) — 기록을 지워 다음 탑 1층 전투에 다시 띄운다.
+    //  카드가 아니라 **전투 안에서** 행동으로 배우는 것이라 여기서 바로 열 수 없다.
+    //  ⚠ 그 전투가 **탑 1층**이라 탑이 꺼지면 다시 볼 길이 없다 → 같이 접는다.
+    if (GAME.modeOn('tower'))
+      items.push({ key: 'guide', name: '🎓 첫 전투 가이드 다시', note: GAME.Guide ? '다음 탑 1층 전투에서 다시 안내' : '', disabled: !GAME.Guide });
     GAME.Modal.open(scene, {
       title: '❓ 게임 안내',
-      items: [
-        { key: 'tower', name: '🗼 통곡의 탑' },
-        { key: 'dtower', name: '🛡 수성의 탑' },
-        { key: 'siege', name: '🏰 공성전' },
-        { key: 'rt', name: '⚡ 실시간 대전' },
-        //  가이드 전투(2026-09-02 갈래 B) — 기록을 지워 다음 탑 1층 전투에 다시 띄운다.
-        //  카드가 아니라 **전투 안에서** 행동으로 배우는 것이라 여기서 바로 열 수 없다.
-        { key: 'guide', name: '🎓 첫 전투 가이드 다시', note: GAME.Guide ? '다음 탑 1층 전투에서 다시 안내' : '', disabled: !GAME.Guide }
-      ],
+      items: items,
       onPick: function (it) {
         if (it.key === 'guide') { if (GAME.Guide) GAME.Guide.reset(); return; }
         self.show(scene, it.key, true);

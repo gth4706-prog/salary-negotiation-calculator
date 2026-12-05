@@ -57,11 +57,12 @@ GAME.ResultScene.prototype.init = function (data) {
 //  ⚠ 패배·무승부는 그대로 결과 화면을 거친다. 요약이 필요한 순간이다.
 //  ⚠ 다른 모드(일반 대전·방어전·수성의 탑·비동기 대전)는 이 분기에 들어오지 않는다.
 GAME.ResultScene.prototype._skipToNextFloor = function () {
+  if (!GAME.modeOn('tower')) return false;     //  v4 S — 꺼진 모드
   if (this._replay) return false;              // 연습 판은 층 클리어가 아니다
   if (!this.tower || this.winner !== 'controller') return false;
   // 결과 화면이 내던 승리음은 여기서 대신 낸다(연출이 통째로 사라지지 않게).
   if (GAME.Sound && GAME.Sound.play) { try { GAME.Sound.play('win'); } catch (e) {} }
-  this.scene.start('Tower', {
+  GAME.goMode(this, 'tower', 'Tower', {
     step: 'challenge',
     cleared: {
       floor: this.tower,
@@ -77,6 +78,14 @@ GAME.ResultScene.prototype._skipToNextFloor = function () {
     }
   });
   return true;
+};
+
+//  이 판에서 내가 맡은 역할 — 사다리가 둘이라 「다음 목표」가 어느 쪽인지 정해야 한다.
+//  ⚠ 정본은 **이 판의 세팅**이다(`rtLive.myRole` = `rt.my.role`). 방이 없는 연습·봇 판은
+//    로비가 기억한 값(`GAME.duelPref`)이 그 판의 역할이다.
+GAME.ResultScene.prototype._rtRole = function () {
+  if (this.rtLive && this.rtLive.myRole) return this.rtLive.myRole;
+  try { return GAME.duelPref().role || 'controller'; } catch (e) { return 'controller'; }
 };
 
 //  이 결과가 어느 보드의 것인가 — 랭킹 버튼이 맞는 탭을 열게 한다.
@@ -499,6 +508,7 @@ GAME.ResultScene.prototype.create = function () {
   else if (this.versus) b1 = '다음 상대';
   else if (this.defendMode) b1 = '배치 고쳐 다시';
   else b1 = '같은 진형에 다시 도전';
+  var hintTx = null;
   if (this.rtResult) {
     //  ── 한판 더 — **갈래가 둘이다** (2026-09-11 태현님 ②) ──────────────
     //  "이 설정그대로 한판더, 이 유저와 한판더로 나뉘어"
@@ -521,7 +531,7 @@ GAME.ResultScene.prototype.create = function () {
       //  ⚠ 두 버튼의 이름만으로는 **무엇이 유지되고 무엇이 새로 굴려지는지** 모른다
       //    (2026-09-13 태현님이 직접 풀어서 다시 말해 주셨다 — 그게 안 읽혔다는 뜻이다).
       //    한 줄로 좌·우 버튼에 각각 대응시킨다. 화살표가 어느 버튼 이야기인지 가리킨다.
-      GAME.UI.text(this, W / 2, btnTop + u * 4.6,
+      hintTx = GAME.UI.text(this, W / 2, btnTop + u * 4.6,
         '← 전장·영웅·장비·스킬 그대로     전부 새로 →',
         { size: 'micro', color: C.textDim, origin: 0.5, originY: 0 });
     } else if (b1) {
@@ -534,12 +544,21 @@ GAME.ResultScene.prototype.create = function () {
         this.rtResult.coop ? '(파트너가 방을 떠나 다시 할 수 없습니다)' : '(상대가 방을 떠나 재대결할 수 없습니다)',
         { size: 'caption', color: C.textDim, origin: 0.5 });
     }
-    GAME.UI.button(this, W / 2, btnTop + u * 9, bw, u * 6, '🚪 대전 나가기', function () {
+    //  ⚠ 2026-12-05: 힌트 줄과 **6px 겹쳐 있었다**(PC 실측). 고정 오프셋으로
+    //    쌓으면 글자가 두 줄로 접힐 때 다시 깨진다 — 이 저장소가 반복해서 겪은
+    //    것이다(「앞 줄의 height 를 읽는 것 말고 안전한 길이 없다」).
+    var exitY = btnTop + u * 9;
+    if (hintTx && hintTx.getBounds) {
+      var hb = hintTx.getBounds().bottom;
+      exitY = Math.max(exitY, hb + u * 3 + 10);   //  버튼 높이 u*6 의 절반 + 여백
+    }
+    GAME.UI.button(this, W / 2, exitY, bw, u * 6,
+      GAME.modeOn('siege') ? '🚪 대전 나가기' : '🚪 로비로', function () {
       self._rtGoing = false;
       GAME.NetRoom.leave(true);
-      self.scene.start('Versus');
+      if (!GAME.goMode(self, 'siege', 'Versus')) self.scene.start('Menu');
     }, { fontSize: P ? 14 : 15 });
-    GAME.UI.button(this, W / 2, btnTop + u * 16, bw, u * 5, '← 메뉴로', function () {
+    GAME.UI.button(this, W / 2, exitY + u * 7, bw, u * 5, '← 메뉴로', function () {
       GAME.NetRoom.leave(true);
       self.scene.start('Menu');
     }, { fontSize: P ? 13 : 14 });
@@ -549,20 +568,20 @@ GAME.ResultScene.prototype.create = function () {
     // 2026-07-31 — 이 화면의 `self.tower` 분기는 **패배했을 때만** 온다(승리는
     // `_skipToNextFloor` 가 이 화면 자체를 건너뛴다). 그래서 여기는 항상 "같은 층 재도전"
     // 이고, 허브를 한 번 더 거치지 않고 `instantRetry` 로 곧장 그 층 전투로 들어간다.
-    if (self.tower && self._replay) { self.scene.start('Tower', { step: 'challenge', instantRetry: true, replayFloor: self.tower }); return; }
-    if (self.tower) self.scene.start('Tower', { step: 'challenge', instantRetry: true });
+    if (self.tower && self._replay) { GAME.goMode(self, 'tower', 'Tower', { step: 'challenge', instantRetry: true, replayFloor: self.tower }); return; }
+    if (self.tower) GAME.goMode(self, 'tower', 'Tower', { step: 'challenge', instantRetry: true });
     else if (self.defendTower) {
       // 2026-08-07 — 졌으면 **배치를 그대로 들고 곧장 다시 붙는다**(허브를 안 거친다).
       //  막아냈으면 예전대로 허브로 가서 성장 화면부터 연다.
       if (self.winner === 'controller') {
         self.scene.start('Build', { defendTower: self.defendTower, instantStart: true });
       } else {
-        self.scene.start('DefendTower', { cleared: true });
+        GAME.goMode(self, 'defendTower', 'DefendTower', { cleared: true });
       }
     }
-    else if (self.versus) self.scene.start('Versus');
+    else if (self.versus) GAME.goMode(self, 'siege', 'Versus');
     else if (self.defendMode) self.scene.start('Build');
-    else self.scene.start('Draft', { formationId: self.formationId });
+    else GAME.goMode(self, 'siege', 'Draft', { formationId: self.formationId });
   }, { fill: GAME.UI.COL.panelTeal, line: GAME.CONFIG.COLORS.controller, hover: GAME.UI.COL.panelTealHi, color: C.accent, fontSize: P ? 17 : 18 });
 
   // ── 탑 패배 화면의 갈래는 넷이다 (2026-08-01 사용자 신고: "로비로 가는 버튼이 없어") ──
@@ -573,7 +592,7 @@ GAME.ResultScene.prototype.create = function () {
     var opts = [
       ['🛒 상점', function () { self.scene.start('TowerShop', { tab: 'item' }); }],
       ['⚒ 능력치', function () { self.scene.start('TowerShop', { tab: 'stats' }); }],
-      ['🏠 로비', function () { self.scene.start('Tower', { step: 'challenge' }); }]
+      ['🏠 로비', function () { GAME.goMode(self, 'tower', 'Tower', { step: 'challenge' }); }]
     ];
     opts.forEach(function (o, i) {
       GAME.UI.button(self, tc[i].cx, btnTop + u * 9, tc[i].w, u * 6, o[0], o[1],
@@ -596,8 +615,8 @@ GAME.ResultScene.prototype.create = function () {
           self.scene.start('Build', { defendTower: GAME.DefendTower.get().floor });
           return;
         }
-        if (self.versus) { self.scene.start('Versus'); return; }
-        self.scene.start('Select');
+        if (self.versus) { GAME.goMode(self, 'siege', 'Versus'); return; }
+        GAME.goMode(self, 'siege', 'Select');
       }, { fontSize: P ? 15 : 16 });
   }
 
@@ -663,7 +682,8 @@ GAME.ResultScene.prototype._rewards = function (bx, ry, bw, tierObj) {
     if (cr.won) {
       var rC3 = GAME.UI.rewardRow(this, bx, ry, bw, '보상',
         '세계 포인트 +' + (cr.points || 0) + (cr.gold > 0 ? '  ·  골드 +' + cr.gold : ''),
-        { accent: 0xffd166, valueSize: 'heading', valueColor: GAME.UI.TXT.crit });
+        { accent: 0xffd166, valueSize: 'heading', valueColor: GAME.UI.TXT.crit,
+          primary: true });   //  2026-12-05: 돌판을 깔아 「다음」이 결과 화면의 주인공이 되게 한다
       blocks.push(rC3); ry = rC3.bottom + 8;
     }
   } else if (this.tower) {
@@ -704,6 +724,17 @@ GAME.ResultScene.prototype._rewards = function (bx, ry, bw, tierObj) {
       + (this.rtResult.eggBroken ? '  ·  황금알이 깨졌다' : ''),
       { valueSize: 'body', valueColor: GAME.UI.TXT.text });
     blocks.push(rs2); ry = rs2.bottom + 8;
+    //  ── ③ 「왜 계속하나」 한 줄 (v4 S 갈래, 2026-12-05) ────────────────────
+    //  새 시스템을 만들지 않았다 — `RtScore` 의 역할별 사다리·티어가 **이미 있었고**
+    //  결과 화면이 그것을 말한 적이 없었다. 「다음 목표」를 한 줄로 보이게만 한다.
+    //  ⚠ 계산은 `GAME.rtGoalLine`(js/main.js) 한 곳이다 — 로비와 같은 식을 쓴다
+    //    (베껴 두면 두 화면이 서로 다른 목표를 말한다).
+    var goalLine = GAME.rtGoalLine ? GAME.rtGoalLine(this._rtRole()) : '';
+    if (goalLine) {
+      var rg = GAME.UI.rewardRow(this, bx, ry, bw, '다음 목표', goalLine,
+        { accent: 0xffd166, valueSize: 'heading', valueColor: GAME.UI.TXT.crit });
+      blocks.push(rg); ry = rg.bottom + 8;
+    }
   } else if (this.formationId) {
     var f = GAME.Formations.getById(this.formationId);
     var sum = GAME.Learn.summary(this.formationId);
@@ -795,7 +826,10 @@ GAME.ResultScene.prototype._buildPhone = function (title, sub, color, tierObj) {
         { size: 'caption', color: C.textDim, origin: 0.5 });
     }
     var bcR = GAME.Layout.cols(3, { gap: 10, width: rw, left: rx, pad: 0 });
-    [['🚪 나가기', function () { GAME.NetRoom.leave(true); self.scene.start('Versus'); }],
+    [['🚪 나가기', function () {
+       GAME.NetRoom.leave(true);
+       if (!GAME.goMode(self, 'siege', 'Versus')) self.scene.start('Menu');
+     }],
      ['🏆 랭킹', function () { self.scene.start('Rank', { kind: 'rt', scope: 'all' }); }],
      ['메뉴', function () { GAME.NetRoom.leave(true); self.scene.start('Menu'); }]
     ].forEach(function (o, i) {
@@ -815,25 +849,25 @@ GAME.ResultScene.prototype._buildPhone = function (title, sub, color, tierObj) {
 
   UI.button(this, rx + rw / 2, mainTop + mainH / 2, rw, mainH, b1, function () {
     if (self.tower && self._replay) {
-      self.scene.start('Tower', { step: 'challenge', instantRetry: true, replayFloor: self.tower });
+      GAME.goMode(self, 'tower', 'Tower', { step: 'challenge', instantRetry: true, replayFloor: self.tower });
       return;
     }
     // 2026-07-31 — 이 화면의 `self.tower` 분기는 **패배했을 때만** 온다(승리는
     // `_skipToNextFloor` 가 이 화면 자체를 건너뛴다). 그래서 여기는 항상 "같은 층 재도전"
     // 이고, 허브를 한 번 더 거치지 않고 `instantRetry` 로 곧장 그 층 전투로 들어간다.
-    if (self.tower) self.scene.start('Tower', { step: 'challenge', instantRetry: true });
+    if (self.tower) GAME.goMode(self, 'tower', 'Tower', { step: 'challenge', instantRetry: true });
     else if (self.defendTower) {
       // 2026-08-07 — 졌으면 **배치를 그대로 들고 곧장 다시 붙는다**(허브를 안 거친다).
       //  막아냈으면 예전대로 허브로 가서 성장 화면부터 연다.
       if (self.winner === 'controller') {
         self.scene.start('Build', { defendTower: self.defendTower, instantStart: true });
       } else {
-        self.scene.start('DefendTower', { cleared: true });
+        GAME.goMode(self, 'defendTower', 'DefendTower', { cleared: true });
       }
     }
-    else if (self.versus) self.scene.start('Versus');
+    else if (self.versus) GAME.goMode(self, 'siege', 'Versus');
     else if (self.defendMode) self.scene.start('Build');
-    else self.scene.start('Draft', { formationId: self.formationId });
+    else GAME.goMode(self, 'siege', 'Draft', { formationId: self.formationId });
   }, { fill: UI.COL.panelTeal, line: GAME.CONFIG.COLORS.controller,
        hover: UI.COL.panelTealHi, color: C.accent, fontSize: 19 });
 
@@ -843,7 +877,7 @@ GAME.ResultScene.prototype._buildPhone = function (title, sub, color, tierObj) {
   var row = this.tower
     ? [['🛒 상점', function () { self.scene.start('TowerShop', { tab: 'item' }); }],
        ['⚒ 능력치', function () { self.scene.start('TowerShop', { tab: 'stats' }); }],
-       ['🏠 로비', function () { self.scene.start('Tower', { step: 'challenge' }); }]]
+       ['🏠 로비', function () { GAME.goMode(self, 'tower', 'Tower', { step: 'challenge' }); }]]
     : [[(this.defendTower ? '🛠 배치 고치기' : (this.versus ? '메뉴로'
           : (this.defendMode ? '컨트롤러로 도전' : '다른 진형'))),
         function () {
@@ -853,7 +887,8 @@ GAME.ResultScene.prototype._buildPhone = function (title, sub, color, tierObj) {
             self.scene.start('Build', { defendTower: GAME.DefendTower.get().floor });
             return;
           }
-          self.scene.start(self.versus ? 'Menu' : 'Select');
+          if (self.versus) self.scene.start('Menu');
+          else GAME.goMode(self, 'siege', 'Select');
         }],
        ['🏆 랭킹', function () { self.scene.start('Rank', { kind: self._rankKind(), scope: 'all' }); }],
        ['메뉴', function () { self.scene.start('Menu'); }]];

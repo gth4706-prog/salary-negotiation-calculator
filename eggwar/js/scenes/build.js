@@ -1619,10 +1619,13 @@ GAME.BuildScene.prototype._defend = function () {
     this._warn('유닛을 최소 1기 배치해야 합니다.');
     return;
   }
-  this.scene.start('Defend', {
+  //  ⚠ v4 S 갈래(2026-12-05) — 방어전(Defend)은 수성의 탑 쪽 화면이고 `GAME.MODES` 로
+  //    꺼져 있다. 생짜 `scene.start` 로 두면 모드 가로채기가 로비로 되돌려 **버튼이
+  //    조용히 죽는다** — 여기서 명시로 막고 이유를 말한다.
+  if (!GAME.goMode(this, 'defendTower', 'Defend', {
     placed: this.placed.slice(), tier: this.tier, budget: this.budget,
     defendTower: this.defendTower
-  });
+  })) this._warn('방어전은 지금 꺼져 있습니다 — 진형을 저장해 대전에서 쓰세요.');
 };
 
 // ── 대전: 내 전장 저장 ──────────────────────────────────────────────────────
@@ -1699,7 +1702,9 @@ GAME.BuildScene.prototype._exitGuard = function (target) {
 };
 
 GAME.BuildScene.prototype._arenaExit = function () {
-  this._exitGuard('Versus');
+  //  ⚠ v4 S — 공성(Versus)이 꺼지면 돌아갈 곳은 **로비**다. 진형 만들기는 전략가 역할
+  //    그 자체라 공성과 함께 꺼지지 않는다(로비 → 🎭 역할 → 내 진형 만들기).
+  this._exitGuard(GAME.modeOn('siege') ? 'Versus' : 'Menu');
 };
 
 GAME.BuildScene.prototype._save = function () {
@@ -1753,8 +1758,7 @@ GAME.BuildScene.prototype._save = function () {
   // 저장만 하고 끝내면 유저가 기지를 지정하는 단계를 또 밟아야 한다.
   if (this.pickBase && GAME.Arena) {
     GAME.Arena.setBase(newId);
-    this.scene.start('Versus');
-    return;
+    if (GAME.goMode(this, 'siege', 'Versus')) return;     //  v4 S — 공성이 꺼지면 로비로
   }
   this.scene.start('Menu');
 };

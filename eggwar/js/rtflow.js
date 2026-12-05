@@ -296,7 +296,11 @@ GAME.RtFlow = {
   //    가 가능해져 «서로 보이는 구간» 이 늘어난다.
   PREP_HERO_MS: 10000,
   PREP_SHOP_MS: 60000,
-  PREP_MS: 60000,          //  협동·연습처럼 단계가 없는 흐름은 이 한 번으로 간다.
+  //  ⚠⚠ 2026-12-05 v4 재설계: 연습·봇 판은 **상점 35초**다(영웅 10 + 상점 35 = 45초).
+  //    계획서의 판 모양이 45초고, 봇 상대는 기다려 줄 사람이 없다.
+  //  ⚠ 사람 대 사람(`PREP_SHOP_MS` 60초)는 **안 건드렸다** — `commitMine` 의
+  //    직결 4초 대기와 맞물린 자리라 줄이면 입력 지연이 굳는다.
+  PREP_MS: 35000,          //  협동·연습 상점 단계(영웅 10초 뒤)
   phase: 'shop',           //  'hero' | 'shop'
   onPhase: null,           //  씨가 걸어 두는 훅 — 단계가 바뀌면 화면을 다시 짓는다
 
@@ -486,9 +490,12 @@ GAME.RtFlow = {
     this._started = false;
     this._rttFrozen = 0;
     this._p95Frozen = 0;
-    //  ⚠ 단계 없는 흐름 — 이전 판의 'hero' 가 남아 있으면 10초만 주고 넘어간다.
-    this.phase = 'shop';
-    this.deadline = Date.now() + this.PREP_MS;
+    //  ⚠⚠ 2026-12-05: 예전엔 곧바로 'shop' 이라 **연습 판에서 영웅을 아예 못 골랐다**
+    //    (카드가 흐려지고 탭이 안 먹고 준비 완료는 「영웅을 고르세요」만 냈다).
+    //    모드를 좁힌 지금은 이 경로가 **기본길**이라 치명적이다.
+    //  → 방 판과 같은 리듬을 준다: 영웅 10초 → 상점 35초.
+    this.phase = 'hero';
+    this.deadline = Date.now() + this.PREP_HERO_MS;
     var self = this;
     if (this._tickId) clearInterval(this._tickId);
     this._tickId = setInterval(function () { self._check(); }, 500);
@@ -526,7 +533,9 @@ GAME.RtFlow = {
   toShop: function () {
     if (this.phase === 'shop' || !this.active) return false;
     this.phase = 'shop';
-    this.deadline = Date.now() + this.PREP_SHOP_MS;
+    //  ⚠ 2026-12-05: 연습·봇 판은 짧은 시계를 쓴다(`PREP_MS` 35초) — 기다려 줄
+    //    사람이 없다. 사람 대 사람은 60초 그대로(입력 지연 얼리는 자리와 맞물린다).
+    this.deadline = Date.now() + (this.local ? this.PREP_MS : this.PREP_SHOP_MS);
     if (this.onPhase) this.onPhase();
     return true;
   },

@@ -124,9 +124,16 @@ GAME.ArenaBuild = {
 
   unitLvSpent: function (rec) {
     rec = rec || this.get();
+    return this.unitLvMapCost(rec.unitLv);
+  },
+
+  //  등급 맵({타입: 렙})의 값 — 레코드가 아니라 **맵**을 받는다.
+  //  실시간은 세팅 스냅샷으로 남의 등급 맵을 받으므로(레코드가 없다) 이 입구가 필요하다.
+  //  ⚠ 가격은 `unitLvCost`(= `UnitLevel.COST`) 한 곳에서만 나온다 — 복제 금지.
+  unitLvMapCost: function (map) {
     var t = 0;
-    for (var k in rec.unitLv) {
-      var lv = rec.unitLv[k] || 1;
+    for (var k in (map || {})) {
+      var lv = map[k] || 1;
       for (var l = 2; l <= lv; l++) t += this.unitLvCost(l);
     }
     return t;
@@ -200,10 +207,27 @@ GAME.ArenaBuild = {
     speed:  { name: '이동속도', add: 6,  cost: 40, max: 3, note: '+6 / 렙' },
     luck:   { name: '행운',     add: 1,  cost: 35, max: 5, note: '처치 시 구슬 +5% / 렙 (내 팀만 습득)' }
   },
+  //  ⚠⚠ **표시 가격과 차감액은 같은 함수에서 나와야 한다** (2026-12-05 · v4 3단계 E).
+  //    2026-09-11 ⑤ 「정가제」(구매해도 가격이 안 오른다)로 **청구**는
+  //    `RtStats.costOf`(정가 × FLAT_K, 계단 없음)로 바뀌었는데 **회계는 이 함수의
+  //    계단(cost + step×lv)에 그대로 남아 있었다.** 두 벌이 갈라진 결과(실측):
+  //      · damage 표시 14 고정 / 회계 증분 8·11·14·17·20·23… — 즉 **표시 ≠ 차감**
+  //      · 구매 루프는 `left()`(= 회계)로 잔액을 보고 `costOf`(= 정가)로 문턱을
+  //        넘으므로, 고렙에서 문턱(14)보다 차감(20+)이 커져 **마지막 구매가 예산을
+  //        13~16 넘긴다** → 화면의 「남은 예산」이 음수가 된다.
+  //        (`tools/rt-balance-audit.js` 가 15건 초과를 실패로 보고했다.)
+  //    → **회계를 정가로 맞춘다.** 태현님이 정한 것은 「가격이 오르지 않는다」이고,
+  //      오르는 가격표가 뒤에 하나 더 숨어 있는 상태는 그 지시와 어긋난다.
+  //    ⚠ 이 함수와 `RtStats.costOf` 는 **반드시 한 값을 내야 한다** —
+  //      `tools/rt-stat-economy.js` ①이 전 능력치·전 레벨에서 그것을 검사한다.
+  //      여기 식을 손대려면 `costOf` 를 같이 손대고 그 관문을 다시 돌릴 것.
   rtStatSpent: function (rec) {
     if (!rec || !rec.rtStats) return 0;
     var rs = rec.rtStats;
     //  옛 평면 형태({damage: 렙수})의 스냅샷 — 레거시 가격표로 계산(하위호환).
+    //  ⚠ 여기는 `RT_STATS`(2026-08-31 판, cost 35~45)라 **다른 경제**다. 지금 UI 는
+    //    이 형태를 만들지 않으므로(구매 경로가 아니다) 정가제와 무관하게 둔다 —
+    //    옛 스냅샷의 지출을 지금 가격표로 다시 매기면 그 판의 예산이 달라진다.
     if (!rs.lv) {
       var t0 = 0;
       for (var k0 in rs) {
@@ -212,13 +236,16 @@ GAME.ArenaBuild = {
       }
       return t0;
     }
-    //  탑 방식 — 계단 가격(cost + step×lv)의 누적합 + 되팔기 소각분.
+    //  정가제 — 레벨당 `costOf`(계단 없음) × 렙수 + 되팔기 소각분.
+    //  ⚠ `levelDown` 의 burn 도 `costOf` 로 계산하므로(paid − back) 환급 산수가
+    //    이 식과 정확히 맞는다: 한 렙 내리면 지출이 딱 `back` 만큼 줄어든다.
     var t = rs.burn || 0;
     for (var k in rs.lv) {
-      var d = this.RtStats.statDef(k);
-      if (!d) continue;
       var lv = rs.lv[k] || 0;
-      t += d.cost * lv + d.step * lv * (lv - 1) / 2;
+      if (lv <= 0) continue;
+      var c = this.RtStats.costOf(k);
+      if (!isFinite(c)) continue;            //  모르는 키(옛 스냅샷의 지워진 능력치)
+      t += c * lv;
     }
     return t;
   },
@@ -271,7 +298,34 @@ GAME.ArenaBuild = {
     //    전부 써도 **방어력 +11**(관문 상한 12)로 예전과 같다(실측).
     //  ⚠ 3.0 은 «예산 300을 방어에 몰아도 열한 번 남지» 에서 역산한 값이다 —
     //    옆 값(1.75·2.1·2.6)은 전부 방어력 +13 이 나왔다.
-    FLAT_K: 1.8,        //  2026-09-13 태현님 ④ — 3.0 의 60%("개성이 있을듯해")
+    //  ⚠⚠ **2026-12-05 (v4 3단계 E) — 1.8 → 3.5. 왜 태현님 값을 바꾸는가.**
+    //    1.8 은 2026-09-13 태현님 ④ 「3.0 의 60%」(“개성이 있을듯해” = 능력치를 더
+    //    많이 사게)다. 그런데 그 60% 는 **한 번도 효력이 없었다** — 같은 날부터
+    //    `rtStatSpent` 가 **계단 가격으로 회계**를 하고 있었고(표시 ≠ 차감, 위 그
+    //    함수의 머리말), 구매 루프는 회계로 잔액을 보기 때문에 **실제 구매력은
+    //    15렙에 묶여 있었다**(실측 `tools/rt-stat-economy.js sweep`).
+    //    즉 60% 로 내린 몫을 숨은 계단이 통째로 걷어가고 있었다.
+    //  ⚠ 그래서 회계를 정가로 바로잡는 순간 **같은 K 가 2.0배를 산다**(15렙 → 30렙).
+    //    그것은 「가격이 안 오른다」(태현님 ⑤)의 결과가 아니라 **덤**이고, 실측으로
+    //    밸런스를 무너뜨린다 — `rt-balance-audit` ② 초과 **30판 → 54판**, 최악 잔여
+    //    96% → **99%**, 하드 카운터 88% → 100%. RT 의 모든 손잡이
+    //    (`RT_HERO_MOD` 실시간 체력 ×1.62 · `RT_SKILL_MOD` · `RT_SUSTAIN` ·
+    //    `RT_ITEM_EFF` · `RT_TIER_MAX`)가 **15렙 구매력 위에서** 잡힌 값이다.
+    //  → **구매력을 보존하는 값으로 K 를 다시 잡는다.** 스윕(같은 도구):
+    //       K      1.8  2.2  2.6  3.0  3.4  **3.5**  3.6  3.9  4.3
+    //       단가    14   18   21   24   27   **28**   29   31   34
+    //       렙수    30   23   20   17   15   **15**   14   13   12
+    //    3.4·3.5 가 15렙이고 3.5 가 예산을 더 깨끗이 쓴다(498/500 vs 483/500).
+    //    실측 확인: 3.5 에서 ② 초과 **23판**(옛 상태 30판보다 오히려 적다 — 옛
+    //    빌드는 예산을 13 넘겨 **살 수 없는 세기**였다) · TTK 중앙값 34초(옛 34초와
+    //    동일) · 쌍 밖 6/10(옛 7/10). 즉 **경제만 고쳐지고 저울은 제자리다.**
+    //  ⚠ 비율 구조(`PRICE_MUL`)는 한 톨도 안 건드렸다 — 능력치끼리의 상대 가격,
+    //    즉 태현님이 말한 «개성» 의 축은 그대로다. 바뀐 것은 **절대 눈금**뿐이다.
+    //  ⚠⚠ **「능력치를 더 싸게」 를 다시 원하면 이제는 K 를 내리면 정말 싸진다**
+    //    (예전엔 안 됐다). 다만 내리는 만큼 TTK 가 짧아지므로 `RT_HERO_MOD` 의
+    //    실시간 체력을 같이 재야 한다 — 2026-09-11 3차가 정확히 그 작업이었다.
+    //    그 결정은 **밸런스 재구축(4단계) + 태현님 몫**이라 여기서 안 내린다.
+    FLAT_K: 3.5,
     PRICE_MUL: { armor: 1.55 },
     costOf: function (key, level) {
       var d = this.statDef(key);
@@ -378,6 +432,103 @@ GAME.ArenaBuild = {
       if (list[i].key === itemKey) return i < this.RT_TIER_MAX;
     }
     return false;
+  },
+
+  // ══════════════════════════════════════════════════════════════════════════
+  //  실시간 전략가의 지갑 — **계약으로 만든다** (2026-12-05 · v4 3단계 E)
+  //
+  //  1단계 진단이 실측으로 잡은 두 결함을 같이 푼다. 하나만 고치면 안 된다:
+  //   ② **유닛 등급을 돈만 내고 못 받았다.** 비동기 경로는 `UnitLevel.createUnitAt`
+  //      으로 구매 등급을 세우는데(js/scenes/battle.js 진형 루프) `_rtCompose` 는
+  //      `unitLv` 를 안 읽고 `buildStrategistSetup` 도 안 실었다. 그런데 구매는
+  //      같은 예산에서 나간다(js/scenes/build.js `BUDGET - unitLvSpent`) —
+  //      **강화를 사면 세울 유닛만 줄고 아무것도 안 세졌다.**
+  //   ③ **「예산 동일화」(CLAUDE.md)가 실시간에 구현돼 있지 않았다.** `_rtCompose`
+  //      가 비용을 검사하지 않아 저장된 배치를 그대로 썼다.
+  //  ⚠⚠ **②를 ③ 없이 고치면 그건 수리가 아니라 전략가 버프다** — 돈만 내던 등급이
+  //    갑자기 효력을 갖는데 상한이 없으면 총 전투력이 공짜로 오른다. 그래서 한 묶음이다.
+  //
+  //  무엇을 같게 하나 — **「같은 숫자」가 아니라 「한 숫자에서 나온다」**.
+  //   · 두 역할의 지갑은 **다른 통화**다(영웅+아이템+능력치 ↔ 유닛+등급). 1단계
+  //     실측에서 비대칭 판의 무게중심은 **전략가 예산 220** 근처였다
+  //     (120→99% · 220→53% · 500→2% 컨트롤러 승률). 즉 500 끼리 맞추는 것은
+  //     「같은 돈」이지 「같은 전투력」이 아니다.
+  //   · 그래서 **환율**을 하나 둔다(`ROLE_K`). 동일화의 뜻은 「두 상한이 같은
+  //     `Arena.BUDGET` 에서 나오고, 그 관계가 코드에 **한 곳으로** 적혀 있다」다.
+  //   · ⚠⚠ **그 환율의 값은 지금 정하지 않는다(1.00 = 오늘의 제품).** 220 을 낸
+  //     측정은 하네스 컨트롤러가 **손이 묶인 상태**에서 잰 것이다 — 1단계가
+  //     `order.type:'attack'` **수행 0회 / 버려짐 424회**(대칭 대조군 303/0)를
+  //     보고했다. 그 숫자로 0.44 를 박으면 **하네스의 무능을 제품 밸런스로 굳힌다.**
+  //     조종이 좋아지면 문턱이 통째로 밀린다는 것은 이 저장소가 2026-07-31 에
+  //     이미 규율로 정했다(「절대 승률로 합격을 안 매긴다」).
+  //   → 지금 들어가는 것은 **기제와 계약**이고, 숫자는 L 갈래가 봇 컨트롤러를 고친
+  //     뒤 **4단계(밸런스 재구축)** 가 교차 예산 실측으로 정한다. 그 자리를
+  //     `tools/rt-role-economy.js` 가 관문으로 못박아 둔다(1.00 이 아니게 되면 빨개진다).
+  // ══════════════════════════════════════════════════════════════════════════
+  RtStrategist: {
+    //  전략가 상한 = `Arena.BUDGET × ROLE_K`. 1.00 = 오늘의 제품(둘 다 500).
+    ROLE_K: 1.00,
+    cap: function () {
+      return Math.max(0, Math.round(GAME.Arena.BUDGET * this.ROLE_K));
+    },
+
+    //  진형에 놓인 유닛의 값 — `Formations.cost` 와 **같은 함수**를 쓴다(복제 금지).
+    unitCost: function (units) {
+      return GAME.Formations.cost({ units: units || [] });
+    },
+
+    //  전략가 총 지출 = 놓인 유닛 + 유닛 등급. `ArenaBuild.spent`(전략가 분기)와 같은 셈.
+    totalCost: function (units, unitLv) {
+      return this.unitCost(units) + GAME.ArenaBuild.unitLvMapCost(unitLv);
+    },
+
+    //  ── 상한 집행 — **순수 함수여야 한다** ────────────────────────────────────
+    //  ⚠⚠ 록스텝: 양쪽 클라이언트가 **같은 스냅샷으로 같은 결과**를 내야 한다.
+    //    그래서 난수·시각·저장소를 한 톨도 안 읽는다(정렬 tie-break 까지 결정적).
+    //  깎는 순서: **등급을 먼저 내리고 유닛은 마지막에 뺀다.**
+    //    등급은 숫자고 유닛은 사람이 화면에 놓은 물건이다 — 보이는 것을 지킨다.
+    //    (`BuildScene._trimToBudget` 이 「맨 뒤 유닛을 뽑는다」로 혼란을 낸 전례가 있다.)
+    enforce: function (units, unitLv, cap) {
+      var AB = GAME.ArenaBuild;
+      units = (units || []).slice();
+      var lv = {}, k;
+      for (k in (unitLv || {})) if (unitLv[k] > 1) lv[k] = Math.min(unitLv[k], (GAME.UnitLevel && GAME.UnitLevel.MAX) || 5);
+      if (!(cap > 0)) cap = this.cap();
+      var droppedLv = 0, droppedUnits = 0, guard = 0;
+
+      //  ① 등급부터 — 가장 높은 렙을 한 단 내린다(동값이면 타입 키 사전순).
+      while (this.totalCost(units, lv) > cap && guard++ < 400) {
+        var keys = Object.keys(lv).sort();
+        var top = null;
+        for (var i = 0; i < keys.length; i++) if (!top || lv[keys[i]] > lv[top]) top = keys[i];
+        if (!top) break;
+        lv[top] -= 1;
+        if (lv[top] <= 1) delete lv[top];
+        droppedLv++;
+      }
+      //  ② 그래도 넘치면 유닛을 맨 뒤부터 뺀다.
+      while (units.length && this.totalCost(units, lv) > cap && guard++ < 400) {
+        units.pop();
+        droppedUnits++;
+      }
+      return { units: units, unitLv: lv, cost: this.totalCost(units, lv), cap: cap,
+               droppedLv: droppedLv, droppedUnits: droppedUnits };
+    },
+
+    //  ── 세팅 스냅샷에 실을 경제 칸 ──────────────────────────────────────────
+    //  `{ unitLv, budget, cost }` 를 돌려준다. 셋 다 **상대에게 가야** 한다 —
+    //  unitLv 는 양쪽이 같은 등급으로 세우기 위해(록스텝), budget·cost 는 받는 쪽이
+    //  **검산**할 수 있게(스냅샷은 망에서 오는 값이라 믿을 수 없다).
+    //  f = 저장된 배치도. 자기 등급 맵은 레코드에서 읽고(내 구매), 배치도에 실려 온
+    //  등급(원격 행 `fromRemote` 가 싣는다)이 있으면 그것을 우선한다.
+    payload: function (f) {
+      var AB = GAME.ArenaBuild;
+      var units = (f && f.units) || [];
+      var src = (f && f.unitLv) || (AB.get() || {}).unitLv || {};
+      var e = this.enforce(units, src, this.cap());
+      return { unitLv: e.unitLv, budget: e.cap, cost: e.cost,
+               units: e.units, trimmed: !!(e.droppedLv || e.droppedUnits) };
+    }
   },
 
   //  ── 실시간 전용 영웅 보정표 (2026-09-02 · 대격변 v3 W3) ─────────────────────
@@ -775,3 +926,23 @@ GAME.ArenaBuild.RtStats.statDefsFor = function (heroKey) {
     return true;
   });
 };
+
+// ════════════════════════════════════════════════════════════════════════════
+//  전략가 세팅 스냅샷에 경제 칸을 싣는다 (2026-12-05 · v4 3단계 E)
+//
+//  ⚠⚠ **왜 여기서 감싸는가 — 파일 소유권 때문이다.** 실을 자리는
+//    `js/rtflow.js` 의 `buildStrategistSetup` 인데 그 파일은 **L 갈래 소유**라
+//    이 갈래가 못 고친다(v4 3단계 병렬 규약). `index.html` 이 rtflow 다음에
+//    arenabuild 를 싣으므로(106~119줄) 여기서 덧씌우는 것이 유일한 이음매다.
+//  ⚠ **통합자 몫**: 갈래를 합칠 때 이 세 줄을 `buildStrategistSetup` 본체로
+//    옮기는 것이 맞다. 덧씌우기는 이음매지 설계가 아니다.
+//  ⚠ **멱등이다** — 이미 실려 있는 칸은 안 건드리므로, L 갈래가 본체에서 같은
+//    칸을 싣게 되어도 두 번 적용되지 않는다(표식 `_v4rtEcon` 으로 이중 감싸기도 막는다).
+//  ⚠ `rtprep.js`(T 갈래)와 `commitDefault`(rtflow) 둘 다 이 함수를 지나므로
+//    자동 확정 경로도 같이 덮인다 — 한 곳만 고치면 둘이 갈라진다.
+//  ⚠ **함수로 꺼내 둔다** — 그러면 헤드리스 관문(`tools/rt-role-economy.js`)이
+//    rtflow.js 를 안 싣고도(그 파일은 NetRoom·씬에 매달려 있다) 이음매를 실제로
+//  ⚠ 2026-12-05: 전엔 여기서 `RtFlow.buildStrategistSetup` 을 **덮씩웠다**(갈래 소유
+//    경계 때문에). 통합하면서 그 세 줄을 `js/rtflow.js` 본체로 옮겨
+//    없앤다 — 덮씩기는 **로드 순서에 매달리고**, 순서가 뒤집히면 에러 없이
+//    조용히 전략가가 등급을 다시 잃는다. 이음매는 설계가 아니다.

@@ -25,6 +25,88 @@ GAME.RtBot = {
   },
   ORDER: ['easy', 'normal', 'hard'],
 
+  // ──────────────────────────────────────────────────────────────────────────
+  //  봇 **전략가** — 상대 없이 비대칭 판을 세운다 (v4 3단계, 2026-12-05)
+  //
+  //  왜 생겼나: 이 게임의 정체성은 「진형을 짜는 사람 vs 영웅 하나를 모는 사람」인데,
+  //  봇 세팅이 `role:'controller'` **하나뿐**이라 연습 대전이 구조적으로 컨vs컨이었다.
+  //  즉 상대가 없는 사람은 **이 게임의 본 모습을 한 번도 볼 수 없었다.**
+  //  1단계 실측(tools/asym-audit.js ⓕ)이 「사람 없이 비대칭 판이 끝까지 서고 판정이
+  //  난다」를 먼저 확인했고, 막는 것은 세팅 생성 하나뿐이었다.
+  //
+  //  ⚠⚠ 진형 **생성만** 빌리고 **스폰은 `_rtCompose` 경로**로 한다.
+  //    `RtCoop.spawn`(js/rtflow.js)은 `state.coop = true` 를 켜서 승패를 **협동 규칙**
+  //    (보스 전멸=승)으로 바꾼다 — 봇 전략가 1:1 은 `pvpRealtime` 규칙(영웅 사망 /
+  //    진형 전멸)이어야 한다. 그래서 여기서는 사람 전략가가 보내던 것과 **같은 모양의
+  //    세팅 스냅샷**(`{role:'strategist', formation:{units}}`)만 만든다 —
+  //    battle.js `_rtCompose` 는 그것이 사람인지 봇인지 모른다.
+  //  ⚠ 두뇌가 필요 없다. 진형 유닛은 `runAI`(stance·전술)로 스스로 싸우고,
+  //    `Brain.update` 의 첫 가드(`_hero()` 가 null 이면 그냥 돌아간다)가 전략가 자리를
+  //    조용히 지나간다. 그래서 `RtBot.create` 를 불러도 안 터진다.
+  //
+  //  난이도 = **진형 예산**이다(스탯 손질이 아니라 세기의 축). 1단계 실측
+  //  (tools/asym-audit.js, 컨트롤러 지갑 500 고정 · duelpilot 조종 · 550판):
+  //      예산 120 → 컨트롤러 승률 99% · 160 → 90% · **220 → 53%** · 320 → 15% · 500 → 2%
+  //  ⚠ 이 승률은 **합격 기준이 아니다**(「가상 컨트롤러로 판정하지 않는다」 2026-07-31).
+  //    쓰는 것은 **순서**다 — 조종이 좋아지면 문턱이 통째로 밀리지만 160<220<320 이라는
+  //    순서는 조종 편향에 강하다. 그래서 쉬움 160 · 보통 220(무게중심) · 어려움 320.
+  STRAT_BUDGET: { easy: 160, normal: 220, hard: 320 },
+
+  //  진형 — 시드 결정적(같은 시드 = 같은 진형 = 재대결 「다시」가 같은 상대).
+  //  ⚠ `AutoFormation.generate` 는 내부에서 `Math.random` 을 쓴다. 제품의 봇 진형 경로
+  //    (`RtCoop.formationFor`)가 그러듯 **시드 rng 로 갈아끼우고 finally 로 되돌린다** —
+  //    안 갈아끼우면 「다시」가 다른 진형을 내고, 안 되돌리면 그 뒤 모든 난수가 오염된다.
+  //  ⚠ 교리도 시드로 고른다(키를 정렬해서 뽑는다 — 객체 열거 순서에 기대면 조용히 갈린다).
+  //  ⚠⚠ xorshift 는 **비슷한 시드의 첫 출력이 서로 붙는다.** 인접 시드 40개로 교리를
+  //    뽑아 보니 **11종 중 3종**으로 굳었다(이 저장소가 `rt-hero-matrix` 에서 겪은
+  //    「주기 5」와 같은 계열의 결함이다). 두 번 버리고 쓰면 11종이 고르게 나온다 —
+  //    실측 warm 0 → 3종 · warm 1~3 → 11종. `tools/botstrat-audit.js` ② 가 이것을 센다.
+  _rngWarm: function (seed) {
+    var r = this._rng(seed);
+    r(); r();
+    return r;
+  },
+
+  botFormation: function (level, seed, heroKey) {
+    var AF = GAME.AutoFormation;
+    var L = this.LEVELS[level] || this.LEVELS.normal;
+    var budget = this.STRAT_BUDGET[level] || this.STRAT_BUDGET.normal;
+    var docs = Object.keys(AF.DOCTRINES || {}).sort();
+    var dr = this._rngWarm((seed ^ 0x5eed) >>> 0);
+    var doctrine = docs.length ? docs[Math.floor(dr() * docs.length) % docs.length] : undefined;
+    var orig = Math.random, f;
+    Math.random = this._rngWarm((seed ^ 0xa57a0) >>> 0);
+    try {
+      f = AF.generate(budget, null, {
+        id: 'botstrat-' + level + '-' + (seed >>> 0),
+        name: '봇 전략가 · ' + L.name, tier: '연습',
+        //  ⚠ **어려움만** 내 영웅을 읽는다(`counterFor` 가중치). 사람 전략가는 상대
+        //    영웅을 모르는 채로 배치를 저장하므로 그게 기본값이고, 「어려움」만
+        //    그 정보를 가진 상대가 된다 — 숫자가 아니라 **전략**으로 세진다.
+        heroKey: (level === 'hard' && heroKey) ? heroKey : null,
+        doctrine: doctrine
+      });
+    } finally { Math.random = orig; }
+    f.doctrine = doctrine;
+    f.budget = budget;
+    return f;
+  },
+
+  //  세팅 스냅샷 — 사람 전략가의 `RtFlow.buildStrategistSetup` 과 **같은 모양**.
+  botStrategistSetup: function (level, seed, heroKey) {
+    var f = this.botFormation(level, seed, heroKey);
+    //  ⚠ 사람 전략가 세팅과 **키 구성을 맞춘다**(2026-12-05 통합).
+    //    `_rtCompose` 는 둘을 구별하지 않아야 한다 — 사람 경로에만 있는 칸이
+    //    생기면 그 칸을 읽는 코드가 봇 판에서만 다른 길을 탄다.
+    //  ⚠ 봇은 등급을 안 산다(빈 객체 = Lv.1) — 난이도 축을 **예산 하나**로
+    //    유지한 결과다. 등급도 쓰게 하려면 `STRAT_BUDGET` 과 같이 다시 재야 한다.
+    return { role: 'strategist',
+             formation: { name: f.name || '봇 전략가', units: f.units },
+             doctrine: f.doctrine, budget: f.budget,
+             unitLv: {}, cost: f.budget,
+             rtt: 0, rtScore: 600, bot: level };
+  },
+
   //  ── 봇 세팅 — rtSetup 스냅샷과 같은 모양 ──────────────────────────────────
   botSetup: function (level, seed, avoidHero) {
     var L = this.LEVELS[level] || this.LEVELS.normal;
@@ -197,9 +279,17 @@ GAME.RtBot.Brain.prototype._safePoint = function (x, y, r) {
       else if (m === toT) y = R.y - pad; else y = R.y + R.h + pad;
     }
   }
+  //  ⚠⚠ `A.right`/`A.bottom` 을 **그대로 믿으면 안 된다.** 둘은 `js/config.js:283` 가
+  //    `CONFIG.ARENA` 에**만** 얹는데, 실시간은 `CONFIG.ARENA = CONFIG.RT_GEO.ARENA` 로
+  //    객체를 통째로 갈아끼운다(js/scenes/battle.js `create`, PROFILE!=='phone').
+  //    `RT_GEO.ARENA` 는 `{x,y,w,h}` 뿐이라 **PC·?tall 실시간에서는 undefined** 가 되고,
+  //    `Math.min(undefined, x)` = NaN → 봇의 이동 목표가 통째로 NaN 이 된다.
+  //    근본 고침은 config.js 몫이라 여기서는 **없으면 계산해서 쓴다**(폰은 값이 같다).
   var A = GAME.CONFIG.ARENA;
-  x = Math.max(A.x + r + 2, Math.min(A.right - r - 2, x));
-  y = Math.max(A.y + r + 2, Math.min(A.bottom - r - 2, y));
+  var ar = (A.right != null) ? A.right : (A.x + A.w);
+  var ab = (A.bottom != null) ? A.bottom : (A.y + A.h);
+  x = Math.max(A.x + r + 2, Math.min(ar - r - 2, x));
+  y = Math.max(A.y + r + 2, Math.min(ab - r - 2, y));
   return { x: x, y: y };
 };
 

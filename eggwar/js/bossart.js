@@ -902,6 +902,14 @@ window.GAME = window.GAME || {};
     var sc = g && g.scene;
     return (sc && sc._bossBackG) ? sc._bossBackG : g;
   };
+  //  ── 렌더 전용 계수 (v4 2단계 B) ────────────────────────────────────────────
+  //  `_sheetWaitFrames`  시트를 기다리며 **그림자만** 그린 프레임
+  //  `_vectorBossFrames` 시트가 있는 보스를 **옛 그림**으로 그린 프레임 (0 이어야 한다)
+  //  ⚠ 정수 증가뿐이다(할당 0) — v1.66 이 못박은 「계측이 쓰레기를 만들면 재려던 것을
+  //    망친다」를 지킨다. 시뮬에는 닿지 않는다.
+  BA._sheetWaitFrames = 0;
+  BA._vectorBossFrames = 0;
+
   BA._backDepth = function (g) {
     var sc = g && g.scene;
     if (sc && sc._bossBackG) return sc._bossBackG.depth;
@@ -935,7 +943,28 @@ window.GAME = window.GAME || {};
           return true;
       } else if (GAME.BossBank.metaOf(def)) {
         GAME.BossBank.ensure(g.scene, def);
+        // ── 시트가 오는 중이면 **그림자만** 그린다 (v4 2단계 B, 2026-12-05) ────────
+        //  1단계 실측: 처음 붙는 시트가 **21.9~61.9초(평균 35초)**다. 그동안 아래
+        //  벡터·래스터 폴백이 돌면 **옛 용이 그 시간 내내 서 있다** — 태현님이 신고한
+        //  그 화면이다. 이 파일 위쪽의 「화면이 비지 않는 것이 우선」은 폴백이
+        //  **같은 보스의 옛 그림**일 때 틀린 판단이 된다: 빈 화면보다 나쁜 것은
+        //  **틀린 그림**이다(이 폴더가 적어 둔 「기제 없이 이름만 뜨는 것은 없는 것보다
+        //  나쁘다」와 같은 계열). 그림자는 자리와 체급을 말해 주므로 화면이 비지도 않고,
+        //  시트가 붙는 순간 전투 씬이 매 프레임 다시 그리니 저절로 몸이 선다.
+        //  ⚠ **로드가 실패한 시트는 기다리지 않는다** — `pendingSheet` 가 `_missing`
+        //    을 보고 가른다. 파일이 없는 보스까지 그림자로 두면 영영 안 보인다.
+        if (GAME.BossBank.pendingSheet && GAME.BossBank.pendingSheet(g.scene, def)) {
+          BA._sheetWaitFrames++;
+          var wR = r0 * ((info && BA.SCALE[info.kind]) || 1.6);
+          var shW = BA._backLayer(g);
+          shW.fillStyle(0x000000, 0.30 * a);
+          shW.fillEllipse(sx, sy, wR * 1.6, wR * 1.6 * T, 14);
+          return true;
+        }
       }
+      //  시트가 **있는데** 여기까지 왔다 = 옛 그림으로 그린다. 세어 둔다(관문이
+      //  못 보는 자리라 도구가 읽을 계수가 필요하다 — `tools/boss-entry-latency.js`).
+      if (GAME.BossBank.metaOf(def)) BA._vectorBossFrames++;
     }
     //  시트가 없거나 아직 안 붙었고, 결도 못 읽으면 여기서 물러난다(계란 아트가 그린다).
     if (!info) return false;

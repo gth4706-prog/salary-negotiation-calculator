@@ -46,7 +46,8 @@ GAME.RtPrepScene.prototype.create = function () {
   var coopLbl = (F.coop && GAME.RtCoop) ? GAME.RtCoop.label(F.coop.world) : '';
   UI.text(this, W / 2, P ? 10 : 26,
     F.coop ? ('🤝 협동 보스전 — ' + coopLbl + (P ? '' : ' · 영웅과 무기를 고르세요'))
-           : (F.local ? '🤖 연습 대전 — 영웅과 무기를 고르세요'
+           : (F.local ? (isStrat ? '🛡 연습 대전 — 배치를 고르세요'
+                              : '🤖 연습 대전 — 영웅과 무기를 고르세요')
             : (isStrat ? '🛡 전투 준비 — 배치를 고르세요'
                        //  ⚠ 단계를 제목이 말한다 — 10초짜리 영웅 단계는 «서로 보이는» 구간이고
                        //    상점 단계는 «서로 모르는» 구간이다. 섞이면 사람이 손해를 본다.

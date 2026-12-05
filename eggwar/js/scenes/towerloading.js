@@ -255,6 +255,12 @@ GAME.TowerLoadingScene.DEBUT_EXTRA = 1600;
 // 전장 변화 예고(2026-09-03 태현님: "3초정도 카운트다운") — 데뷔/세계진입 연장(1.6초)과
 // 별개 값이다. 사용자가 명시적으로 3초를 요청했으므로 그 값을 그대로 쓴다.
 GAME.TowerLoadingScene.FIELD_EXTRA = 3000;
+// 보스 시트가 아직 안 붙었으면 **막대가 다 찬 뒤에도** 이만큼까지 더 기다린다
+// (v4 2단계 B). 상한이 본체다 — 없으면 망이 느린 기기에서 로딩이 영영 안 끝난다.
+// 4초의 근거: 시트 하나가 2~5MB 이고 이 화면은 이미 3초 이상 머문다. 합 7초면
+// 3G 급(≈1MB/s)에서도 들어오고, 그보다 느리면 기다리는 것이 **더 나쁜 선택**이다
+// (그때는 그림자만 서 있다가 전투 중에 몸이 선다 — `bossart` 의 그림자 폴백).
+GAME.TowerLoadingScene.BOSS_SHEET_WAIT = 4000;
 
 GAME.TowerLoadingScene.prototype.init = function (data) {
   this.formationId = data.formationId;
@@ -263,6 +269,11 @@ GAME.TowerLoadingScene.prototype.init = function (data) {
   this.replay = !!data.replay;      // 지난 층 다시(2026-08-31) — Battle 에 그대로 전달
   this._t = 0;
   this._meter = null;
+  //  ⚠ 씬 인스턴스는 **재사용된다** — 상태를 얹으면 `init` 에서 되돌린다(이 폴더가
+  //    세 번 겪은 사고: `_dropShown`·`_combo`·`_finishZoomMs`). 안 되돌리면 지난 층의
+  //    보스를 기다리느라 다음 층 로딩이 붙잡힌다.
+  this._bossDef = null;
+  this._sheetHeld = 0;
   var TC0 = GAME.TowerCurriculum;
 
   // ── 전장 변화 감지 (시즌2 S-W) ────────────────────────────────────────────
@@ -356,6 +367,19 @@ GAME.TowerLoadingScene.prototype.create = function () {
   var formation = GAME.Formations.getById(this.formationId);
   var hero = GAME.HEROES[this.heroKey];
   var bossDef = formation && formation.boss ? GAME.UNITS[formation.boss] : null;
+
+  // ── 보스 시트를 **이 화면의 첫 일로** 요청한다 (v4 2단계 B, 2026-12-05) ──────────
+  //  시트는 2~5MB PNG 라 붙는 데 시간이 걸린다(1단계 실측: 전투에 바로 들어가면
+  //  21.9~61.9초). 텍스처 관리자는 **씬 사이에 공유**되므로 이 화면에서 받아 두면
+  //  전투가 첫 프레임부터 시트로 그린다 — v3.17 이 이미 그 전례를 세웠다.
+  //  ⚠ 아래 실루엣 블록에서 부르던 것을 **여기로 올렸다.** 그 사이에 글·막대·배너를
+  //    짓는 동기 작업이 끼어 요청이 그만큼 늦게 나갔다. 요청은 공짜고 일찍 낼수록 좋다.
+  //  ⚠ `ensure` 는 멱등이다(`textures.exists`·`_missing` 검사 + Phaser 로더의 키 중복
+  //    거부) — 아래에서 한 번 더 불려도 같은 파일을 두 번 받지 않는다.
+  this._bossDef = bossDef || null;
+  if (bossDef && GAME.BossBank && GAME.BossBank.metaOf(bossDef)) {
+    try { GAME.BossBank.ensure(this, bossDef); } catch (e0) {}
+  }
 
   // 보스 층 강조(디자인 검토 #5) — 이 게임은 이미 어디서나 `bossDef ? 위험색 : 본문색`
   // 규칙을 쓴다(tower.js 의 여러 화면). 로딩 화면만 그 규칙이 빠져 있었다 — 전투가
@@ -686,6 +710,22 @@ GAME.TowerLoadingScene.prototype.update = function (time, delta) {
   var dur = this._dur || GAME.TowerLoadingScene.DURATION;
   if (this._meter) this._meter.set(Math.min(1, this._t / dur));
   if (this._t >= dur) {
+    // ── 보스 시트가 오는 중이면 **조금 더 기다린다** (v4 2단계 B) ────────────────
+    //  안 기다리면 전투 첫 몇 초가 「그림자만 서 있는 보스」가 된다(옛 판은 그 자리에
+    //  **옛 벡터 용**이 섰다 — 태현님 신고). 여기서 삼키는 시간은 어차피 전투에서
+    //  치를 시간이고, 로딩 화면은 기다리는 자리로 이미 설계돼 있다.
+    //  ⚠ **상한을 둔다**(`BOSS_SHEET_WAIT`). 상한 없이 신호만 기다리면 파일이 없는
+    //    보스나 느린 망에서 로딩이 안 끝난다.
+    //  ⚠ **「오는 중」일 때만** 기다린다 — `pendingSheet` 가 `_missing`·`pending`·`off`
+    //    를 걸러 「영영 안 오는」 시트에는 0ms 를 쓴다(그쪽은 벡터가 정답이다).
+    var BB = GAME.BossBank;
+    if (this._bossDef && BB && BB.pendingSheet &&
+        this._sheetHeld < GAME.TowerLoadingScene.BOSS_SHEET_WAIT &&
+        BB.pendingSheet(this, this._bossDef)) {
+      this._sheetHeld += delta;
+      if (this._meter) this._meter.set(1);
+      return;
+    }
     this._done = true;
     var Z = GAME.CONFIG.ZONE_CONTROLLER;
     var picks = (GAME.TowerChar && GAME.TowerChar.get() && GAME.TowerChar.get().picks) ||

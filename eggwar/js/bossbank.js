@@ -23,42 +23,44 @@ window.GAME = window.GAME || {};
 // ============================================================================
 GAME.BossBank = (function () {
   'use strict';
+  //  모션 시트 접미사. `B.MOTIONS` 가 이 배열을 그대로 내보낸다 — 아래 저울 맞추기가
+  //  DATA 보다 먼저 이것을 읽어야 해서 위로 올렸다(두 벌로 두면 조용히 갈라진다).
+  var MOTIONS = ['death', 'skill', 'attack', 'walk'];
+
   var DATA = {
     //  pivotY: 바닥 효과(먼지·흙판)를 시트에서 지우며 실측한 **새 접지선**(px).
     //  안 주면 타일 바닥 — 지운 시트는 바닥에 투명 띠가 남아 발이 떠 보인다.
     //  sizeMul 0.8 — 2026-08-23 태현님: "40층 재파수병 크기를 20% 정도 줄여줘".
-    "bossAshSentry": {"art":"beast:sentry:ash","tileW":1801,"tileH":1818,"cols":1,"rows":1,"phases":1,"loopMs":0,"play":"static","drawScale":10.5698,"pivotY":1818,"sizeMul":0.8},
-    "bossAshSentry-death": {"art":"beast:sentry:ash","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2600,"play":"once","drawScale":1.8605,"pivotY":320,"sizeMul":0.8,"headY":0.078},
-    "bossAshSentry-skill": {"art":"beast:sentry:ash","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1900,"play":"once","drawScale":1.8605,"pivotY":320,"sizeMul":0.8,"headY":0.078},
-    "bossAshSentry-attack": {"art":"beast:sentry:ash","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1400,"play":"once","drawScale":1.8605,"pivotY":320,"sizeMul":0.8,"headY":0.078},
-    "bossAshSentry-walk": {"art":"beast:sentry:ash","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2400,"play":"loop","drawScale":1.8605,"pivotY":320,"sizeMul":0.8,"headY":0.078},
-    "bossChief": {"art":"chieftain","tileW":1918,"tileH":1919,"cols":1,"rows":1,"phases":1,"loopMs":0,"play":"static","drawScale":11.157,"pivotY":1919},
-    "bossDragonAwakened": {"art":"beast:awakened:ember","tileW":1324,"tileH":711,"cols":1,"rows":1,"phases":1,"loopMs":0,"drawScale":4.1337},
-    "bossDragonClaw": {"art":"beast:claw:ember","tileW":1705,"tileH":1922,"cols":1,"rows":1,"phases":1,"loopMs":0,"play":"static","drawScale":11.1744,"pivotY":1922},
-    "bossDragonCrack": {"art":"beast:eggeye:ember","tileW":949,"tileH":801,"cols":1,"rows":1,"phases":1,"loopMs":0,"drawScale":4.657},
-    "bossDragonEgg": {"art":"beast:egg:ember","tileW":1390,"tileH":1852,"cols":1,"rows":1,"phases":1,"loopMs":0,"play":"static","drawScale":10.7674,"pivotY":1852},
-    "bossDragonEggCracked": {"art":"beast:eggcrack:ember","tileW":1096,"tileH":865,"cols":1,"rows":1,"phases":1,"loopMs":0,"drawScale":5.0291},
-    "bossDragonLord": {"art":"beast:dragon:ember","tileW":2048,"tileH":2017,"cols":1,"rows":1,"phases":1,"loopMs":0,"play":"static","drawScale":11.7267,"pivotY":2017,"sizeMul":1.4},
-    "bossDragonTail": {"art":"beast:tail:ember","tileW":1383,"tileH":481,"cols":1,"rows":1,"phases":1,"loopMs":0,"drawScale":2.7965},
-    "bossDrakeAsh": {"art":"beast:drake:ash","tileW":1978,"tileH":1831,"cols":1,"rows":1,"phases":1,"loopMs":0,"play":"static","drawScale":10.6453,"pivotY":1831},
-    "bossDrakeAsh-death": {"art":"beast:drake:ash","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2600,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0},
-    "bossDrakeAsh-skill": {"art":"beast:drake:ash","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1900,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0},
-    "bossDrakeAsh-attack": {"art":"beast:drake:ash","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1400,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0},
-    "bossDrakeAsh-walk": {"art":"beast:drake:ash","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2400,"play":"loop","drawScale":1.8605,"pivotY":320,"headY":0},
-    "bossDrakeFrost": {"art":"beast:drake:frost","tileW":1969,"tileH":1853,"cols":1,"rows":1,"phases":1,"loopMs":0,"play":"static","drawScale":10.7733,"pivotY":1853},
-    "bossDrakeFrost-death": {"art":"beast:drake:frost","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2600,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078},
-    "bossDrakeFrost-skill": {"art":"beast:drake:frost","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1900,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078},
-    "bossDrakeFrost-attack": {"art":"beast:drake:frost","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1400,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078},
-    "bossDrakeFrost-walk": {"art":"beast:drake:frost","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2400,"play":"loop","drawScale":1.8605,"pivotY":320,"headY":0.078},
-    "bossDrakeStorm": {"art":"beast:drake:storm","tileW":1849,"tileH":1606,"cols":1,"rows":1,"phases":1,"loopMs":0,"play":"static","drawScale":9.3372,"pivotY":1606},
+    "bossAshSentry": {"art":"beast:sentry:ash","tileW":341,"tileH":344,"cols":1,"rows":1,"phases":1,"loopMs":0,"play":"static","drawScale":1.9925,"pivotY":343,"sizeMul":0.8,"fitH":0.9971,"footY":0.9971},
+    "bossAshSentry-death": {"art":"beast:sentry:ash","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2600,"play":"once","drawScale":1.8605,"pivotY":320,"sizeMul":0.8,"headY":0.078,"fitH":0.8187,"footY":1},
+    "bossAshSentry-skill": {"art":"beast:sentry:ash","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1900,"play":"once","drawScale":1.8605,"pivotY":320,"sizeMul":0.8,"headY":0.078,"fitH":0.8781,"footY":0.9938},
+    "bossAshSentry-attack": {"art":"beast:sentry:ash","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1400,"play":"once","drawScale":1.8605,"pivotY":320,"sizeMul":0.8,"headY":0.078,"fitH":0.8656,"footY":1},
+    "bossAshSentry-walk": {"art":"beast:sentry:ash","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2400,"play":"loop","drawScale":1.8605,"pivotY":320,"sizeMul":0.8,"headY":0.078,"fitH":0.8156,"footY":0.9531},
+    "bossChief": {"art":"chieftain","tileW":429,"tileH":429,"cols":1,"rows":1,"phases":1,"loopMs":0,"play":"static","drawScale":2.4865,"pivotY":428,"fitH":1,"footY":1},
+    "bossDragonClaw": {"art":"beast:claw:ember","tileW":381,"tileH":429,"cols":1,"rows":1,"phases":1,"loopMs":0,"play":"static","drawScale":2.4865,"pivotY":428,"fitH":1,"footY":1},
+    "bossDragonCrack": {"art":"beast:eggeye:ember","tileW":507,"tileH":428,"cols":1,"rows":1,"phases":1,"loopMs":0,"drawScale":2.488,"pivotY":428,"fitH":1,"footY":1},
+    "bossDragonEgg": {"art":"beast:egg:ember","tileW":322,"tileH":429,"cols":1,"rows":1,"phases":1,"loopMs":0,"play":"static","drawScale":2.4848,"pivotY":428,"fitH":1,"footY":1},
+    "bossDragonEggCracked": {"art":"beast:eggcrack:ember","tileW":542,"tileH":428,"cols":1,"rows":1,"phases":1,"loopMs":0,"drawScale":2.487,"pivotY":428,"fitH":0.9977,"footY":0.9977},
+    "bossDragonLord": {"art":"beast:dragon:ember","tileW":732,"tileH":602,"cols":1,"rows":1,"phases":1,"loopMs":0,"play":"static","drawScale":3.486,"pivotY":601,"sizeMul":1.4,"fitH":0.9967,"footY":0.9983},
+    "bossDrakeAsh": {"art":"beast:drake:ash","tileW":463,"tileH":429,"cols":1,"rows":1,"phases":1,"loopMs":0,"play":"static","drawScale":2.4878,"pivotY":429,"fitH":1,"footY":1},
+    "bossDrakeAsh-death": {"art":"beast:drake:ash","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2600,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0,"fitH":0.825,"footY":0.9812},
+    "bossDrakeAsh-skill": {"art":"beast:drake:ash","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1900,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0,"fitH":0.8594,"footY":0.9812},
+    "bossDrakeAsh-attack": {"art":"beast:drake:ash","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1400,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0,"fitH":0.9063,"footY":0.9844},
+    "bossDrakeAsh-walk": {"art":"beast:drake:ash","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2400,"play":"loop","drawScale":1.8605,"pivotY":320,"headY":0,"fitH":0.8187,"footY":0.9938},
+    "bossDrakeFrost": {"art":"beast:drake:frost","tileW":457,"tileH":430,"cols":1,"rows":1,"phases":1,"loopMs":0,"play":"static","drawScale":2.4882,"pivotY":429,"fitH":0.9977,"footY":1},
+    "bossDrakeFrost-death": {"art":"beast:drake:frost","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2600,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078,"fitH":0.8313,"footY":0.9781},
+    "bossDrakeFrost-skill": {"art":"beast:drake:frost","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1900,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078,"fitH":0.8938,"footY":0.9719},
+    "bossDrakeFrost-attack": {"art":"beast:drake:frost","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1400,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078,"fitH":0.9219,"footY":1},
+    "bossDrakeFrost-walk": {"art":"beast:drake:frost","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2400,"play":"loop","drawScale":1.8605,"pivotY":320,"headY":0.078,"fitH":0.85,"footY":0.9812},
+    "bossDrakeStorm": {"art":"beast:drake:storm","tileW":495,"tileH":430,"cols":1,"rows":1,"phases":1,"loopMs":0,"play":"static","drawScale":2.4872,"pivotY":429,"fitH":0.9953,"footY":0.9977},
     //  ⚠ 둥지 포탑 — **일부러 끈다**(2026-09-05 태현님: "둥지에서 화살쏘는건 롤백해").
     //     벡터 발리스타로 돌아간다. 시트 파일(assets/boss/bossNest.png)과 실측값은 남긴다.
-    "bossNest": {"off":true,"art":"ballista","tileW":1298,"tileH":734,"cols":1,"rows":1,"phases":1,"loopMs":0,"drawScale":4.2674},
-    "bossShell": {"art":"guardian","tileW":1761,"tileH":1876,"cols":1,"rows":1,"phases":1,"loopMs":0,"play":"static","drawScale":10.907,"pivotY":1876},
-    "bossShell-death": {"art":"guardian","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2600,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078},
-    "bossShell-skill": {"art":"guardian","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1900,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078},
-    "bossShell-attack": {"art":"guardian","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1400,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078},
-    "bossShell-walk": {"art":"guardian","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2400,"play":"loop","drawScale":1.8605,"pivotY":320,"headY":0.078},
+    "bossNest": {"off":true,"art":"ballista","tileW":757,"tileH":428,"cols":1,"rows":1,"phases":1,"loopMs":0,"drawScale":2.4888,"pivotY":428,"fitH":1,"footY":1},
+    "bossShell": {"art":"guardian","tileW":403,"tileH":429,"cols":1,"rows":1,"phases":1,"loopMs":0,"play":"static","drawScale":2.4868,"pivotY":428,"fitH":1,"footY":1},
+    "bossShell-death": {"art":"guardian","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2600,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078,"fitH":0.8562,"footY":1},
+    "bossShell-skill": {"art":"guardian","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1900,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078,"fitH":0.8594,"footY":0.9875},
+    "bossShell-attack": {"art":"guardian","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1400,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078,"fitH":0.9,"footY":1},
+    "bossShell-walk": {"art":"guardian","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2400,"play":"loop","drawScale":1.8605,"pivotY":320,"headY":0.078,"fitH":0.8688,"footY":0.9969},
 
     //  ── 시즌2 「다섯 세계」 세계 보스 (2026-09-03 S-A) ─────────────────────────
     //  초원(1~30)은 현행 셋(bossChief·bossShell·bossNest)이 그대로 맡는다.
@@ -87,34 +89,34 @@ GAME.BossBank = (function () {
     //  `import-boss-art.ps1` 이 storm 만 제자리에 덮고 나머지 셋은 뒤에 새로 붙였는데,
     //  그 새 항목들의 art 가 `""` 였다 — 시트는 들어왔는데 **아무 보스도 그걸 못 찾는**
     //  상태였다(중복 키라 뒤엣것이 이겨서 조용히 그렇게 된다). 임포터를 쓸 때마다 확인할 것.
-    "w_mist_boss": {"art":"beast:bogmother:frost","tileW":1711,"tileH":1892,"cols":1,"rows":1,"phases":1,"loopMs":0,"play":"static","drawScale":11,"pivotY":1892},
-    "w_mist_boss-attack": {"art":"beast:bogmother:frost","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1400,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078},
-    "w_mist_boss-death": {"art":"beast:bogmother:frost","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2600,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078},
-    "w_mist_boss-skill": {"art":"beast:bogmother:frost","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1900,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078},
-    "w_mist_boss-walk": {"art":"beast:bogmother:frost","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2400,"play":"loop","drawScale":1.8605,"pivotY":320,"headY":0.078},
-    "w_ash_boss": {"art":"beast:ashlord:ember","tileW":1560,"tileH":1925,"cols":1,"rows":1,"phases":1,"loopMs":0,"play":"static","drawScale":11.1919,"pivotY":1925},
-    "w_ash_boss-death": {"art":"beast:ashlord:ember","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2600,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078},
-    "w_ash_boss-skill": {"art":"beast:ashlord:ember","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1900,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078},
-    "w_ash_boss-attack": {"art":"beast:ashlord:ember","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1400,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078},
-    "w_ash_boss-walk": {"art":"beast:ashlord:ember","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2400,"play":"loop","drawScale":1.8605,"pivotY":320,"headY":0.078},
-    "w_rift_boss": {"art":"beast:riftgiant:ash","tileW":1970,"tileH":1829,"cols":1,"rows":1,"phases":1,"loopMs":0,"play":"static","drawScale":10.6337,"pivotY":1829},
-    "w_rift_boss-death": {"art":"beast:riftgiant:ash","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2600,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078},
-    "w_rift_boss-skill": {"art":"beast:riftgiant:ash","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1900,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078},
-    "w_rift_boss-attack": {"art":"beast:riftgiant:ash","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1400,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078},
-    "w_rift_boss-walk": {"art":"beast:riftgiant:ash","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2400,"play":"loop","drawScale":1.8605,"pivotY":320,"headY":0.078},
-    "w_storm_boss": {"art":"beast:stormking:storm","tileW":1831,"tileH":1878,"cols":1,"rows":1,"phases":1,"loopMs":0,"play":"static","drawScale":10.9186,"pivotY":1878},
-    "w_storm_boss-death": {"art":"beast:stormking:storm","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2600,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078},
-    "w_storm_boss-skill": {"art":"beast:stormking:storm","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1900,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078},
-    "w_storm_boss-attack": {"art":"beast:stormking:storm","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1400,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078},
-    "w_storm_boss-walk": {"art":"beast:stormking:storm","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2400,"play":"loop","drawScale":1.8605,"pivotY":320,"headY":0.078},
+    "w_mist_boss": {"art":"beast:bogmother:frost","tileW":388,"tileH":429,"cols":1,"rows":1,"phases":1,"loopMs":0,"play":"static","drawScale":2.4852,"pivotY":428,"fitH":1,"footY":1},
+    "w_mist_boss-attack": {"art":"beast:bogmother:frost","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1400,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078,"fitH":0.9,"footY":0.9812},
+    "w_mist_boss-death": {"art":"beast:bogmother:frost","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2600,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078,"fitH":0.8562,"footY":1},
+    "w_mist_boss-skill": {"art":"beast:bogmother:frost","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1900,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078,"fitH":0.875,"footY":0.975},
+    "w_mist_boss-walk": {"art":"beast:bogmother:frost","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2400,"play":"loop","drawScale":1.8605,"pivotY":320,"headY":0.078,"fitH":0.8812,"footY":0.9938},
+    "w_ash_boss": {"art":"beast:ashlord:ember","tileW":348,"tileH":429,"cols":1,"rows":1,"phases":1,"loopMs":0,"play":"static","drawScale":2.4889,"pivotY":428,"fitH":1,"footY":1},
+    "w_ash_boss-death": {"art":"beast:ashlord:ember","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2600,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078,"fitH":0.8938,"footY":1},
+    "w_ash_boss-skill": {"art":"beast:ashlord:ember","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1900,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078,"fitH":0.875,"footY":0.9812},
+    "w_ash_boss-attack": {"art":"beast:ashlord:ember","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1400,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078,"fitH":0.9,"footY":1},
+    "w_ash_boss-walk": {"art":"beast:ashlord:ember","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2400,"play":"loop","drawScale":1.8605,"pivotY":320,"headY":0.078,"fitH":0.8875,"footY":0.9844},
+    "w_rift_boss": {"art":"beast:riftgiant:ash","tileW":463,"tileH":430,"cols":1,"rows":1,"phases":1,"loopMs":0,"play":"static","drawScale":2.4882,"pivotY":429,"fitH":1,"footY":1},
+    "w_rift_boss-death": {"art":"beast:riftgiant:ash","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2600,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078,"fitH":0.825,"footY":1},
+    "w_rift_boss-skill": {"art":"beast:riftgiant:ash","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1900,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078,"fitH":0.8906,"footY":0.9844},
+    "w_rift_boss-attack": {"art":"beast:riftgiant:ash","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1400,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078,"fitH":0.8875,"footY":1},
+    "w_rift_boss-walk": {"art":"beast:riftgiant:ash","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2400,"play":"loop","drawScale":1.8605,"pivotY":320,"headY":0.078,"fitH":0.8625,"footY":0.9781},
+    "w_storm_boss": {"art":"beast:stormking:storm","tileW":419,"tileH":430,"cols":1,"rows":1,"phases":1,"loopMs":0,"play":"static","drawScale":2.4906,"pivotY":429,"fitH":1,"footY":1},
+    "w_storm_boss-death": {"art":"beast:stormking:storm","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2600,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078,"fitH":0.8625,"footY":0.975},
+    "w_storm_boss-skill": {"art":"beast:stormking:storm","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1900,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078,"fitH":0.9187,"footY":1},
+    "w_storm_boss-attack": {"art":"beast:stormking:storm","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":1400,"play":"once","drawScale":1.8605,"pivotY":320,"headY":0.078,"fitH":0.9156,"footY":1},
+    "w_storm_boss-walk": {"art":"beast:stormking:storm","tileW":320,"tileH":320,"cols":12,"rows":1,"phases":12,"loopMs":2400,"play":"loop","drawScale":1.8605,"pivotY":320,"headY":0.078,"fitH":0.8594,"footY":0.975},
     //  용의 발·날개 (2026-09-09) — v1.07 에서 래스터를 접고 벡터로 되돌렸던 둘이다.
     //  이번에 제대로 된 그림이 나와 다시 시트로 돌아왔다(태현님: "동그라미 등 도형으로만
     //  만들어진 용, 이거 깔끔히 다 교체해"). 임포터가 `-Radius` 를 줘야 들어간다 —
     //  balance.json 에 이 둘의 유닛 키가 없어서 반경을 스스로 못 찾는다.
     //  ⚠ 임포터가 `art` 를 `""` 로 넣는다. 이 둘은 units 키와 표 키가 같아 키 조회로
     //    찾아지지만, 위 규약대로 손으로 채워 둔다(다음 사람이 규칙을 의심하지 않게).
-    "bossDragonFoot": {"art":"beast:foot:ember","tileW":1841,"tileH":1967,"cols":1,"rows":1,"phases":1,"loopMs":0,"play":"static","drawScale":11.436,"pivotY":1967},
-    "bossDragonWing": {"art":"beast:wingpart:ember","tileW":1969,"tileH":1948,"cols":1,"rows":1,"phases":1,"loopMs":0,"play":"static","drawScale":11.3256,"pivotY":1948}
+    "bossDragonFoot": {"art":"beast:foot:ember","tileW":401,"tileH":428,"cols":1,"rows":1,"phases":1,"loopMs":0,"play":"static","drawScale":2.4872,"pivotY":427,"fitH":0.9977,"footY":0.9977},
+    "bossDragonWing": {"art":"beast:wingpart:ember","tileW":434,"tileH":429,"cols":1,"rows":1,"phases":1,"loopMs":0,"play":"static","drawScale":2.4874,"pivotY":428,"fitH":0.9977,"footY":0.9977}
   };
 
   //  보스 인트로 대사 (2026-08-23 4차 — battle._setupBossIntro 가 읽는다).
@@ -162,6 +164,93 @@ GAME.BossBank = (function () {
     if (gi < 0 || ii < 0) return;
     if (ii > gi) wl.moveTo(img, gi);       // 유닛보다 위면 바로 아래로 내린다
   }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  //  저울 맞추기 — 배율은 **타일이 아니라 내용** 기준 (v4 2단계 B, 2026-12-05)
+  // ══════════════════════════════════════════════════════════════════════════
+  //  ## 무엇이 틀렸나 (`tools/asset-hygiene-audit.js gate=4` 가 체급 29/32 · 발바닥
+  //     16/32 로 잡아낸 것)
+  //  `drawScale` 은 「시트 px ÷ 게임 px」인데 그 분자가 **타일**이다. 정지 시트는 그림이
+  //  타일을 **1.000** 채우지만 모션 시트 36장은 **0.82~0.92** 만 채운다 → 같은 보스가
+  //  상태에 따라 **−17.4%~+5.9%** 로 체급이 흔들렸다(`bossAshSentry` −13.7% ·
+  //  `w_rift_boss-death` −17.4%). `pivotY` 도 같은 뿌리다 — 타일 바닥(320)에 박혀 있어
+  //  그림 아래 투명 띠만큼 **발이 떴다**(걷기 시트 최대 **6.4 그려지는px**).
+  //
+  //  ## 고침 — 분자를 **내용 bbox** 로 옮긴다
+  //      유효 drawScale = drawScale(타일 기준) × fitH    fitH  = 내용 세로 **최대** ÷ tileH
+  //      pivotY         = tileH × footY                 footY = **가장 낮은** 내용 바닥 ÷ tileH
+  //  이러면 그려지는 **몸** 높이가
+  //      fitH × tileH × k  =  tileH ÷ drawScale × sizeMul × (지금 반지름 ÷ 기본 반지름)
+  //  로 정리돼 **fitH 가 식에서 떨어져 나간다.** 임포터가 모든 시트를
+  //  `tileH ÷ drawScale = 172` 로 맞춰 놨으므로(정지 171.98~172.00 · 모션 172.00) 한 보스의
+  //  정지·모션이 **같은 몸 높이**를 갖는다 — 시트 해상도와 무관하게 성립하는 이유다.
+  //
+  //  ⚠⚠ **픽셀 절대값을 코드에 박지 않는다.** `fitH`·`footY` 는 **무차원 비율**이라
+  //    시트를 균등 리사이즈해도 그대로 맞고, px 환산은 **같은 표의 `tileH`** 가 한다
+  //    (= 임포터가 tileH·drawScale 을 고치면 pivotY 가 저절로 따라온다). 값은
+  //    `node tools/boss-fit-bake.js --write` 가 PNG 알파를 재서 적는다 — **내용을 다시
+  //    자르거나 재키잉하면 그 도구를 다시 돌린다.** 손으로 고치지 말 것.
+  //  ⚠ `fitH`/`footY` 가 없는 줄은 **한 톨도 안 바뀐다**(opt-in — 이 저장소의
+  //    `slowMul`·`knockback` 과 같은 패턴).
+  //  ⚠ 접지선을 「가장 낮은 칸」으로 잡는 근거는 `tools/boss-fit-bake.js` 머리 주석에
+  //    있다(가운데값은 절반의 칸을 땅 밑에 넣는다 — 관문을 통과시키려고 제품을 더
+  //    틀리게 만드는 쪽이라 쓰지 않았다).
+  //
+  //  ## 같은 수술의 나머지 절반 — 시트의 **임자 유닛**이 직접 조회되게 둔다
+  //  `draw` 의 `base` 는 `GAME.UNITS[시트키].radius` 다 — 「지금 반지름 ÷ 기본 반지름」의
+  //  분모이고 그 비가 프로필 축척(WORLD_SCALE·UNIT_DRAW_SCALE)을 그림에 옮긴다. 그런데
+  //  **모션 시트 36장과 세계 보스 정지 시트 4장은 시트 키가 유닛 키가 아니다**
+  //  (`bossAshSentry-walk` · `w_mist_boss` ↔ `bossSwampMother`) → 조회가 실패해
+  //  `base = rScaled` 로 떨어지고 비가 **1 로 무너진다** = 프로필 배율이 통째로 사라진다
+  //  (실측: PC·폰·세로 전부 172px. 정지 시트는 프로필마다 줄어드는데 모션은 안 줄었다).
+  //  체급 점프의 남은 5.8%p 가 바로 이것이라 **배율과 한 자리에서 같이 고친다.**
+  //  → 시트 키로도 임자 def 가 찾아지게 색인을 깐다. 찾는 규칙은 `metaOf` 와 **같다**:
+  //    모션은 기본 시트를 따르고, 키가 다른 세계 보스는 `art` 로 잇되 **보스끼리만**.
+  //  ⚠⚠ **열거되지 않게**(`enumerable: false`) 깐다. `GAME.UNITS` 를 `for..in` 으로 훑는
+  //    곳이 **시뮬에 있다**(`js/combat.js` 의 보스 무작위 뽑기) — 거기 걸리면 시트 키가
+  //    스폰 후보가 된다. 직접 조회(`UNITS[키]`)만 찾아지고 열거·`Object.keys`·
+  //    `JSON.stringify` 에는 안 보인다.
+  //  ⚠ 값은 **원본 def 를 그대로 가리킨다.** 사본을 두면 밸런스가 두 벌로 갈라진다.
+  //  ⚠ `def.radius` 는 **읽기만** 한다 — 사거리 판정(`range + 대상반지름`)이 그 값을
+  //    쓰므로 건드리면 밸런스가 조용히 움직인다(파수꾼 radius 실측이 그 증거다).
+  function _ownerDefOf(sheetKey) {
+    var U = GAME.UNITS;
+    if (!U) return null;
+    if (U[sheetKey]) return U[sheetKey];
+    var baseKey = sheetKey;
+    for (var i = 0; i < MOTIONS.length; i++) {
+      var suf = '-' + MOTIONS[i];
+      if (sheetKey.length > suf.length && sheetKey.slice(-suf.length) === suf) {
+        baseKey = sheetKey.slice(0, -suf.length);
+        break;
+      }
+    }
+    if (U[baseKey]) return U[baseKey];
+    var art = DATA[baseKey] && DATA[baseKey].art;
+    if (!art) return null;
+    for (var k in U) if (U[k] && U[k].isBoss && U[k].art === art) return U[k];
+    return null;
+  }
+
+  (function _calibrate() {
+    var U = GAME.UNITS;
+    for (var key in DATA) {
+      var m = DATA[key];
+      if (!m || m._fitted) continue;
+      m._fitted = 1;
+      //  비율이 0~1 밖이면 잘못 구운 값이다 — 쓰지 않는다(조용히 몸을 부풀리지 않게).
+      if (m.fitH > 0 && m.fitH <= 1) m.drawScale = m.drawScale * m.fitH;
+      if (m.footY > 0 && m.footY <= 1) m.pivotY = m.tileH * m.footY;
+      if (!U || U[key]) continue;
+      var own = _ownerDefOf(key);
+      if (!own || typeof own.radius !== 'number') continue;
+      try {
+        Object.defineProperty(U, key, {
+          value: own, enumerable: false, writable: false, configurable: true
+        });
+      } catch (e) {}
+    }
+  })();
 
   var B = {
     DATA: DATA,
@@ -372,7 +461,7 @@ GAME.BossBank = (function () {
     //    이동(moving)을 이미 계산한다. 새 상태를 만들지 않는다(두 벌이 갈라질 자리).
     //  ⚠ 사망은 **걸리면 안 풀린다**(latch). 그리고 `play:'once'` 는 시작 시각이
     //    필요하므로 모션이 바뀐 순간을 `_bbMo.at` 에 적어 두고 그걸 오프셋으로 쓴다.
-    MOTIONS: ['death', 'skill', 'attack', 'walk'],
+    MOTIONS: MOTIONS,
 
     _motionWant: function (unit, atk) {
       if (!unit) return '';
@@ -443,6 +532,22 @@ GAME.BossBank = (function () {
     ready: function (scene, def) {
       var e = this.metaOf(def);
       return !!(e && !e.m.pending && scene && scene.textures && scene.textures.exists('bossbank:' + e.key));
+    },
+
+    //  ── 「아직 안 붙었을 뿐」과 「영영 안 온다」를 가른다 (v4 2단계 B) ──────────
+    //  `ready` 가 거짓인 이유는 둘이고 **답이 반대다**:
+    //    ① 시트가 오는 중이다            → 기다린다(폴백으로 **옛 그림**을 세우면 안 된다)
+    //    ② 파일이 없거나 로드가 실패했다 → 벡터 폴백이 맞다(안 그러면 영영 안 보인다)
+    //  ②를 가르는 것이 `_missing`(loaderror 가 한 번만 세운다) 과 `pending`·`off` 다.
+    //  ⚠ 호출부(`bossart.draw`)는 이 값이 참일 때 **그림자만** 그린다. 1단계 실측에서
+    //    처음 붙는 시트가 21.9~61.9초(평균 35초)였고, 그동안 옛 벡터 용이 서 있었다.
+    pendingSheet: function (scene, def) {
+      if (!scene || !scene.textures) return false;
+      var e = this.metaOf(def);
+      if (!e || !e.m || e.m.pending || e.m.off) return false;
+      var texKey = 'bossbank:' + e.key;
+      if (scene.textures.exists(texKey)) return false;      // 이미 붙었다
+      return !this._missing[texKey];                        // 실패한 것은 기다리지 않는다
     },
 
     //  ── 다칸 시트의 칸을 텍스처 프레임으로 등록한다 (시즌2 S-A) ────────────────

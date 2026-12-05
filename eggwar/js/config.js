@@ -148,6 +148,17 @@ GAME.CONFIG = (function () {
     //  ⚠ 세로(PORTRAIT)도 같은 값을 쓴다 — 어느 프로필이든 실시간은 한 종류의 전장이어야 한다.
     RT_GEO: (function () {
       var a = { x: 6, y: 6, w: REF.w, h: REF.h };
+      //  ⚠⚠ 2026-12-05: `right`·`bottom` 을 **여기서** 같이 얹는다.
+      //    아래쪽에서 `GAME.CONFIG.ARENA.right/bottom` 을 더해 주는 줄은 **그 객체에만**
+      //    붙는데, 실시간은 `battle.js create` 가 `CF.ARENA` 를 이 객체로 **통째로**
+      //    갈아끼운다(`PROFILE !== 'phone'`). 그래서 PC·`?tall=1` 실시간에서 둘이
+      //    **undefined** 가 되고, `_rtCompose` 의 아래쪽 진형 거울(`A.y + A.bottom - w.y`)·
+      //    `Iso.toScreenY`·동전 흘뿌리기·봇 안전지점이 전부 **NaN** 을 받았다(실측).
+      //    폰(제품 프로필)은 기하를 안 갈아끼워 무사했다 — 1단계가 고친
+      //    「PC·?tall 기하 잔류」와 **같은 계열의 형제 결함**이다.
+      //  ⚠ 기하 객체를 새로 만들 때는 **파생값까지 같이** 넣어라.
+      a.right = a.x + a.w;
+      a.bottom = a.y + a.h;
       var zh = Math.round(a.h * 0.30);
       return {
         ARENA: a,

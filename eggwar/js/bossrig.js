@@ -24,194 +24,297 @@ window.GAME = window.GAME || {};
 //  · 공격 스타일(atk.style: breath/slam/spread) — 같은 젖힘→내리꽂기라도
 //    브레스형은 머리가 크게, 내리찍기형은 팔이 크게, 소환형은 날개가 크게.
 //  · 등장 연출(atk.intro 0→1) — 부위가 순차적으로 깨어난다(wake 게이트).
+//
+//  ## ⚠⚠ 좌표는 **비율**이다 (2026-12-05 · v4 2단계)
+//  2026-08 리깅은 좌표를 **원본 픽셀 절대값**으로 적었다. 그래서 2026-09-08/09 에
+//  보스 시트를 세로형으로 전면 교체했을 때 폴리곤이 8월 가로형 자리에 그대로 굳었고
+//  (폴리곤 최대 좌표가 그때 타일 폭과 한 픽셀도 안 틀렸다), 그 결과 **허공에 박힌
+//  관절 11개** · 껍질 골렘의 「다리」가 가슴 위 네모가 됐다. 그림을 바꿀 때 좌표가
+//  같이 안 움직이는 것이 그 사고의 뿌리다.
+//
+//  지금은 `RIG_SRC` 가 **내용 bbox 상대 비율(0~1)** 로만 적힌다:
+//    · poly·joint = box 안의 비율       · eraseR = box 기하평균 변(√(bw·bh)) 비율
+//    · box = 내용 bbox ÷ 시트 (x,y,w,h) — 지금 시트들은 여백이 없어 전부 [0,0,1,1]
+//  `bake()`·`draw()` 는 **그때 그 텍스처의 실제 크기**로 환산한다 → 시트를 리사이즈해도
+//  그림이 안 깨진다. 표(`RIGS`)가 내놓는 픽셀 좌표도 `bossbank.DATA` 의 선언 규격에서
+//  환산하므로 시트와 표를 같이 고치면 저절로 따라온다.
+//
+//  ⚠ **시트의 트리밍(여백·크롭)이 바뀌면 `box` 만 다시 잰다.** 재는 법·새 시트에 좌표를
+//    잡는 절차는 `tools/bossrig-grid.js` 파일 끝 주석에 있다. 관문은 둘이다:
+//      node tools/bossrig-grid.js scalecheck      (해상도 독립 — 축소 사본에서도 유지)
+//      node tools/asset-hygiene-audit.js gate=1   (R2 덮음 85% · R3 관절 50%)
 // ============================================================================
 GAME.BossRig = (function () {
   'use strict';
 
-  var RIGS = {
-    bossDragonLord: {
+  //  ── 리그 원본 — 전부 비율(0~1) ────────────────────────────────────────────
+  //  2026-12-05 재측정(`tools/bossrig-grid.js`). 부위는 **실제 그림의 팔다리**에
+  //  맞춰 다시 짰다 — 8월 리그의 이름(banner·club…)은 그때 그림에만 있던 것이라
+  //  지금 시트에 없으면 지웠다. 폴리곤끼리 **겹치지 않게** 잡는다: 같은 픽셀이 두
+  //  속도로 움직이면 이중상이 된다(옛 태초의 용 꼬리 주석과 같은 이유).
+  var RIG_SRC = {
+    //  껍질 골렘 — 정면. 돌 돔(머리) · 팔 둘 · 다리 둘.
+    bossShell: {
+      box: [0, 0, 1, 1],
       parts: [
-        { name: 'wingL', behind: true, joint: [565, 345], eraseR: 215, tipSplit: true,
-          anim: 'wing', phase: 0, amp: 0.10, speed: 2.1,
-          poly: [[0, 0], [600, 0], [600, 300], [555, 365], [430, 430], [300, 420], [110, 330], [0, 235]] },
-        { name: 'wingR', behind: true, joint: [830, 330], eraseR: 215, tipSplit: true,
-          anim: 'wing', phase: 2.7, amp: 0.085, speed: 2.1,
-          poly: [[598, 0], [1322, 0], [1322, 315], [1150, 340], [975, 315], [830, 355], [700, 335], [635, 300], [598, 195]] },
-        //  꼬리 밑변을 들어올렸다(556→540, 636→600) — 뒷다리 부위와 픽셀이 겹치면
-        //  같은 픽셀이 두 속도로 움직여 이중상이 된다.
-        { name: 'tail', behind: true, joint: [548, 492], eraseR: 150,
-          anim: 'tail', phase: 1.1, amp: 0.075, speed: 1.35,
-          poly: [[0, 375], [552, 400], [556, 520], [460, 540], [360, 600], [140, 655], [0, 555]] },
-        { name: 'legRear', behind: true, joint: [510, 590], eraseR: 80,
-          anim: 'leg', phase: 0, amp: 0.10, speed: 1,
-          poly: [[460, 555], [575, 565], [565, 713], [440, 713], [435, 645]] },
-        { name: 'legFront', behind: false, joint: [700, 580], eraseR: 90,
-          anim: 'leg', phase: 3.14, amp: 0.10, speed: 1,
-          poly: [[620, 540], [790, 555], [790, 713], [620, 713]] },
-        { name: 'head', behind: false, joint: [940, 462], eraseR: 150,
-          anim: 'head', phase: 0.4, amp: 0.035, speed: 1.7,
-          poly: [[858, 295], [1010, 268], [1130, 320], [1230, 396], [1258, 470], [1226, 575], [1090, 648], [948, 606], [872, 522], [856, 415]] },
-        //  아래턱 — 원본이 **벌린 그림**이라 평소 restClose 만큼 다물고, 스킬 때
-        //  원본+α 로 벌린다(입속은 원본 그림에 이미 있어 maw 층 불필요).
-        { name: 'jaw', behind: false, parent: 'head', jaw: true, restClose: 0.20,
-          joint: [1015, 545], eraseR: 0, anim: 'jaw', phase: 0, amp: 1, speed: 1,
-          poly: [[995, 520], [1065, 530], [1095, 555], [1085, 610], [1045, 655], [975, 645], [955, 570]] }
+        { name: 'head', behind: false, joint: [0.400, 0.258], eraseR: 0.078,
+          anim: 'head', phase: 0.3, amp: 0.030, speed: 1.5,
+          poly: [[0.175, 0.150], [0.215, 0.055], [0.315, 0.005], [0.450, 0.000], [0.560, 0.045],
+                 [0.610, 0.135], [0.605, 0.225], [0.525, 0.282], [0.355, 0.288], [0.235, 0.245]] },
+        { name: 'armL', behind: false, joint: [0.150, 0.345], eraseR: 0.072,
+          anim: 'arm', phase: 0.0, amp: 0.022, speed: 1.35,
+          poly: [[0.015, 0.325], [0.070, 0.265], [0.168, 0.270], [0.212, 0.340], [0.205, 0.520],
+                 [0.190, 0.690], [0.178, 0.800], [0.070, 0.818], [0.005, 0.740], [0.000, 0.470]] },
+        { name: 'armR', behind: false, joint: [0.850, 0.345], eraseR: 0.072,
+          anim: 'arm', phase: 2.1, amp: 0.020, speed: 1.30,
+          poly: [[0.795, 0.330], [0.845, 0.265], [0.940, 0.268], [0.990, 0.340], [1.000, 0.520],
+                 [0.995, 0.700], [0.975, 0.808], [0.870, 0.820], [0.805, 0.735], [0.792, 0.470]] },
+        { name: 'legL', behind: false, joint: [0.300, 0.700], eraseR: 0.048,
+          anim: 'leg', phase: 0, amp: 0.085, speed: 1,
+          poly: [[0.200, 0.690], [0.300, 0.668], [0.410, 0.690], [0.425, 0.830], [0.428, 0.982],
+                 [0.185, 0.985], [0.172, 0.840]] },
+        { name: 'legR', behind: false, joint: [0.660, 0.700], eraseR: 0.048,
+          anim: 'leg', phase: 3.14, amp: 0.085, speed: 1,
+          poly: [[0.555, 0.690], [0.650, 0.665], [0.760, 0.690], [0.786, 0.830], [0.790, 0.982],
+                 [0.555, 0.988], [0.545, 0.840]] }
       ]
     },
 
+    //  거대 족장 — 정면. 뿔투구(머리) · 가로로 쥔 두날 도끼 · 다리 둘.
+    //  ⚠ 도끼는 **몸 위를 지난다** → eraseR 를 겹침 전체로 키우고 진폭을 죽인다.
     bossChief: {
+      box: [0, 0, 1, 1],
       parts: [
-        { name: 'banner', behind: true, joint: [470, 320], eraseR: 150,
-          anim: 'sway', phase: 0.5, amp: 0.035, speed: 1.1,
-          poly: [[0, 0], [640, 0], [640, 110], [520, 180], [470, 300], [300, 350], [80, 340], [0, 300]] },
-        { name: 'club', behind: false, joint: [560, 590], eraseR: 285,
-          anim: 'arm', phase: 0, amp: 0.028, speed: 1.5,
-          poly: [[430, 510], [600, 530], [880, 460], [940, 425], [1096, 440], [1096, 660], [1000, 655], [820, 625], [620, 650], [560, 690], [450, 680], [415, 600]] },
-        //  다리 — 몽둥이 폴리곤 아랫변(y~690)과 안 겹치게 y700 부터.
-        { name: 'legL', behind: false, joint: [455, 720], eraseR: 70,
-          anim: 'leg', phase: 0, amp: 0.09, speed: 1,
-          poly: [[390, 700], [530, 700], [530, 861], [380, 861]] },
-        { name: 'legR', behind: false, joint: [740, 700], eraseR: 70,
-          anim: 'leg', phase: 3.14, amp: 0.09, speed: 1,
-          poly: [[670, 680], [815, 680], [820, 855], [680, 855]] }
+        { name: 'head', behind: false, joint: [0.450, 0.320], eraseR: 0.078,
+          anim: 'head', phase: 0.4, amp: 0.030, speed: 1.6,
+          poly: [[0.215, 0.105], [0.265, 0.012], [0.350, 0.060], [0.420, 0.030], [0.520, 0.030],
+                 [0.600, 0.050], [0.700, 0.010], [0.800, 0.050], [0.818, 0.160], [0.730, 0.215],
+                 [0.620, 0.195], [0.585, 0.300], [0.500, 0.372], [0.400, 0.372], [0.330, 0.300],
+                 [0.300, 0.200], [0.222, 0.190]] },
+        { name: 'club', behind: false, joint: [0.470, 0.712], eraseR: 0.145,
+          anim: 'arm', phase: 0.6, amp: 0.020, speed: 1.4,
+          poly: [[0.000, 0.700], [0.030, 0.620], [0.140, 0.600], [0.190, 0.660], [0.470, 0.655],
+                 [0.500, 0.555], [0.600, 0.545], [0.665, 0.630], [0.900, 0.675], [0.945, 0.705],
+                 [0.940, 0.765], [0.700, 0.772], [0.660, 0.775], [0.565, 0.782], [0.495, 0.740],
+                 [0.205, 0.752], [0.172, 0.860], [0.090, 0.930], [0.020, 0.900], [0.000, 0.800]] },
+        { name: 'legL', behind: false, joint: [0.295, 0.805], eraseR: 0.046,
+          anim: 'leg', phase: 0, amp: 0.080, speed: 1,
+          poly: [[0.208, 0.795], [0.300, 0.782], [0.395, 0.802], [0.405, 0.900], [0.400, 0.990],
+                 [0.200, 0.992], [0.192, 0.890]] },
+        { name: 'legR', behind: false, joint: [0.525, 0.805], eraseR: 0.046,
+          anim: 'leg', phase: 3.14, amp: 0.080, speed: 1,
+          poly: [[0.438, 0.800], [0.535, 0.790], [0.618, 0.806], [0.628, 0.900], [0.625, 0.992],
+                 [0.435, 0.995], [0.425, 0.880]] }
       ]
     },
-    bossShell: {
-      parts: [
-        { name: 'banner', behind: true, joint: [450, 310], eraseR: 150,
-          anim: 'sway', phase: 1.3, amp: 0.032, speed: 1.05,
-          poly: [[0, 0], [600, 0], [600, 110], [500, 180], [450, 300], [300, 340], [80, 330], [0, 300]] },
-        { name: 'club', behind: false, joint: [570, 600], eraseR: 285,
-          anim: 'arm', phase: 0.6, amp: 0.026, speed: 1.4,
-          poly: [[430, 510], [600, 530], [880, 450], [940, 415], [1055, 430], [1055, 660], [1000, 660], [820, 630], [620, 660], [560, 700], [450, 690], [415, 610]] },
-        { name: 'legL', behind: false, joint: [455, 730], eraseR: 70,
-          anim: 'leg', phase: 0, amp: 0.09, speed: 1,
-          poly: [[380, 710], [540, 710], [540, 856], [370, 856]] },
-        { name: 'legR', behind: false, joint: [770, 710], eraseR: 70,
-          anim: 'leg', phase: 3.14, amp: 0.09, speed: 1,
-          poly: [[690, 690], [850, 690], [850, 850], [690, 850]] }
-      ]
-    },
+
+    //  재 파수병 — 오른쪽을 보는 네발 바위 짐승. 얼굴(입)이 없어 **턱 부위를 안 둔다**
+    //  (없는 입을 벌리면 바위가 갈라진 것으로 읽힌다).
     bossAshSentry: {
+      box: [0, 0, 1, 1],
       parts: [
-        { name: 'tail', behind: true, joint: [330, 370], eraseR: 130,
-          anim: 'tail', phase: 0.8, amp: 0.07, speed: 1.2,
-          poly: [[0, 260], [160, 230], [330, 280], [320, 460], [140, 500], [0, 460]] },
-        { name: 'head', behind: false, joint: [990, 340], eraseR: 205,
-          anim: 'head', phase: 0.3, amp: 0.035, speed: 1.5,
-          poly: [[985, 145], [1090, 130], [1216, 190], [1216, 500], [1110, 522], [1046, 554], [998, 520], [978, 462], [935, 300]] },
-        //  아래턱(다문 그림) — 주둥이 아랫단. 벌리면 maw(입속) 층이 드러난다.
-        { name: 'jaw', behind: false, parent: 'head', jaw: true,
-          joint: [1012, 458], eraseR: 0, anim: 'jaw', phase: 0, amp: 1, speed: 1,
-          poly: [[1000, 438], [1082, 444], [1108, 474], [1090, 516], [1044, 548], [1000, 514], [986, 470]] },
-        //  다리 — 검은 사지가 회색 몸과 색으로 갈라져 상자 폴리곤이 안전하다.
-        { name: 'legFront', behind: false, joint: [400, 420], eraseR: 80,
-          anim: 'leg', phase: 0, amp: 0.16, speed: 1,
-          poly: [[330, 380], [475, 395], [475, 611], [330, 611]] },
-        { name: 'legRear', behind: false, joint: [900, 450], eraseR: 80,
-          anim: 'leg', phase: 3.14, amp: 0.145, speed: 1,
-          poly: [[820, 430], [1005, 445], [1010, 611], [820, 611]] }
+        { name: 'head', behind: false, joint: [0.790, 0.300], eraseR: 0.090,
+          anim: 'head', phase: 0.3, amp: 0.030, speed: 1.5,
+          poly: [[0.750, 0.230], [0.790, 0.120], [0.870, 0.095], [0.950, 0.150], [0.995, 0.260],
+                 [0.990, 0.390], [0.945, 0.462], [0.870, 0.478], [0.800, 0.430], [0.752, 0.340]] },
+        { name: 'legFrontR', behind: false, joint: [0.858, 0.528], eraseR: 0.060,
+          anim: 'leg', phase: 0, amp: 0.075, speed: 1,
+          poly: [[0.745, 0.530], [0.840, 0.495], [0.950, 0.510], [0.980, 0.640], [0.968, 0.800],
+                 [0.978, 0.962], [0.800, 0.966], [0.775, 0.800], [0.742, 0.650]] },
+        { name: 'legFrontL', behind: false, joint: [0.530, 0.556], eraseR: 0.060,
+          anim: 'leg', phase: 3.14, amp: 0.070, speed: 1,
+          poly: [[0.436, 0.560], [0.520, 0.505], [0.630, 0.540], [0.665, 0.700], [0.680, 0.860],
+                 [0.665, 0.980], [0.462, 0.982], [0.446, 0.800], [0.430, 0.670]] },
+        { name: 'legRearL', behind: false, joint: [0.150, 0.432], eraseR: 0.065,
+          anim: 'leg', phase: 1.6, amp: 0.062, speed: 1,
+          poly: [[0.030, 0.450], [0.130, 0.378], [0.240, 0.405], [0.258, 0.560], [0.220, 0.720],
+                 [0.190, 0.845], [0.180, 0.930], [0.035, 0.935], [0.004, 0.800], [0.000, 0.600]] },
+        { name: 'legRearR', behind: false, joint: [0.330, 0.602], eraseR: 0.055,
+          anim: 'leg', phase: 4.7, amp: 0.058, speed: 1,
+          poly: [[0.235, 0.610], [0.322, 0.558], [0.404, 0.602], [0.426, 0.732], [0.414, 0.862],
+                 [0.392, 0.930], [0.258, 0.925], [0.228, 0.800]] }
       ]
     },
-    bossDrakeAsh: {
-      parts: [
-        { name: 'wingL', behind: true, joint: [730, 300], eraseR: 150, tipSplit: true,
-          anim: 'wing', phase: 0, amp: 0.09, speed: 2.0,
-          poly: [[0, 0], [660, 0], [700, 120], [790, 270], [720, 340], [560, 400], [300, 380], [100, 340], [0, 240]] },
-        { name: 'wingR', behind: true, joint: [960, 290], eraseR: 160, tipSplit: true,
-          anim: 'wing', phase: 2.6, amp: 0.08, speed: 2.0,
-          poly: [[900, 0], [1438, 0], [1438, 340], [1120, 330], [1000, 300], [920, 280], [900, 260]] },
-        { name: 'tail', behind: true, joint: [540, 470], eraseR: 130,
-          anim: 'tail', phase: 1.0, amp: 0.06, speed: 1.3,
-          poly: [[50, 380], [540, 410], [560, 540], [380, 590], [140, 560], [40, 480]] },
-        { name: 'head', behind: false, joint: [990, 420], eraseR: 130,
-          anim: 'head', phase: 0.4, amp: 0.03, speed: 1.7,
-          poly: [[960, 350], [1100, 340], [1180, 400], [1160, 500], [1080, 540], [980, 520], [940, 440]] },
-        //  아래턱(다문 그림) — 벌리면 maw(입속) 층이 드러난다 (5.5차)
-        { name: 'jaw', behind: false, parent: 'head', jaw: true,
-          joint: [1042, 472], eraseR: 0, anim: 'jaw', phase: 0, amp: 1, speed: 1,
-          poly: [[1032, 462], [1146, 468], [1152, 500], [1082, 522], [1015, 498]] },
-        //  꼬리 폴리곤 오른변(x560)과 안 겹치게 x585 부터.
-        { name: 'legRear', behind: false, joint: [630, 480], eraseR: 70,
-          anim: 'leg', phase: 0, amp: 0.09, speed: 1,
-          poly: [[585, 450], [690, 460], [695, 612], [585, 612]] },
-        { name: 'legFront', behind: false, joint: [730, 480], eraseR: 70,
-          anim: 'leg', phase: 3.14, amp: 0.09, speed: 1,
-          poly: [[695, 455], [795, 465], [800, 612], [695, 612]] }
-      ]
-    },
+
+    //  서리 권속 — 정면으로 선 드레이크. 날개 둘(뒤) · 꼬리(뒤·오른쪽 말림) ·
+    //  머리 + 아래턱(원본이 **벌린 그림**이라 restClose 로 평소 다문다) · 다리 둘.
     bossDrakeFrost: {
+      box: [0, 0, 1, 1],
       parts: [
-        { name: 'wingL', behind: true, joint: [690, 260], eraseR: 160, tipSplit: true,
-          anim: 'wing', phase: 0, amp: 0.09, speed: 2.0,
-          poly: [[0, 0], [700, 0], [700, 330], [560, 380], [380, 340], [150, 300], [0, 220]] },
-        { name: 'wingR', behind: true, joint: [830, 230], eraseR: 150, tipSplit: true,
-          anim: 'wing', phase: 2.7, amp: 0.08, speed: 2.0,
-          poly: [[760, 0], [1412, 0], [1412, 330], [1250, 300], [1100, 260], [950, 270], [800, 250], [760, 180]] },
-        { name: 'tail', behind: true, joint: [620, 440], eraseR: 130,
-          anim: 'tail', phase: 1.1, amp: 0.06, speed: 1.3,
-          poly: [[0, 390], [600, 400], [620, 530], [380, 540], [100, 520], [0, 470]] },
-        { name: 'head', behind: false, joint: [1010, 410], eraseR: 130,
-          anim: 'head', phase: 0.5, amp: 0.03, speed: 1.6,
-          poly: [[970, 330], [1120, 320], [1290, 400], [1290, 520], [1150, 560], [1020, 520], [950, 430]] },
-        //  아래턱(다문 그림) — 벌리면 maw(입속) 층이 드러난다 (5.5차)
-        { name: 'jaw', behind: false, parent: 'head', jaw: true, restClose: 0.09,
-          joint: [1200, 492], eraseR: 0, anim: 'jaw', phase: 0, amp: 1, speed: 1,
-          poly: [[1190, 483], [1348, 468], [1352, 512], [1240, 527], [1180, 512]] },
-        { name: 'legRear', behind: false, joint: [690, 480], eraseR: 75,
-          anim: 'leg', phase: 0, amp: 0.09, speed: 1,
-          poly: [[628, 450], [770, 465], [770, 640], [628, 640]] },
-        { name: 'legFront', behind: false, joint: [880, 500], eraseR: 80,
-          anim: 'leg', phase: 3.14, amp: 0.09, speed: 1,
-          poly: [[790, 465], [1000, 485], [1000, 640], [790, 640]] }
+        { name: 'wingL', behind: true, joint: [0.322, 0.312], eraseR: 0.090, tipSplit: true,
+          anim: 'wing', phase: 0, amp: 0.055, speed: 2.0,
+          poly: [[0.165, 0.010], [0.228, 0.078], [0.292, 0.215], [0.332, 0.330], [0.300, 0.432],
+                 [0.245, 0.500], [0.185, 0.562], [0.130, 0.660], [0.098, 0.792], [0.055, 0.800],
+                 [0.040, 0.640], [0.010, 0.400], [0.000, 0.215], [0.075, 0.055]] },
+        //  ⚠ 오른 날개의 **안쪽 가장자리는 x≈0.64 의 거의 수직선**이다(목이 앞을 가린다).
+        //    관절을 목 쪽(0.54)에 두면 그 자리가 투명이라 날개가 허공을 축으로 돈다.
+        { name: 'wingR', behind: true, joint: [0.660, 0.300], eraseR: 0.090, tipSplit: true,
+          anim: 'wing', phase: 2.7, amp: 0.050, speed: 2.0,
+          poly: [[0.648, 0.150], [0.700, 0.045], [0.845, 0.008], [0.935, 0.060], [0.998, 0.220],
+                 [1.000, 0.400], [0.968, 0.600], [0.930, 0.700], [0.908, 0.660], [0.900, 0.580],
+                 [0.840, 0.545], [0.770, 0.522], [0.700, 0.470], [0.655, 0.400], [0.638, 0.300]] },
+        //  꼬리는 오른 다리 **뒤가 아니라 오른쪽**으로 말린다 — 다리 폴리곤(x≤0.712)과
+        //  겹치지 않게 x0.712 부터 잡는다(같은 픽셀이 두 속도로 움직이면 이중상).
+        { name: 'tail', behind: true, joint: [0.748, 0.800], eraseR: 0.065,
+          anim: 'tail', phase: 1.1, amp: 0.045, speed: 1.3,
+          poly: [[0.715, 0.748], [0.775, 0.778], [0.835, 0.787], [0.880, 0.748], [0.912, 0.762],
+                 [0.900, 0.832], [0.840, 0.886], [0.750, 0.903], [0.712, 0.868]] },
+        { name: 'head', behind: false, joint: [0.408, 0.272], eraseR: 0.068,
+          anim: 'head', phase: 0.5, amp: 0.030, speed: 1.6,
+          poly: [[0.300, 0.075], [0.345, 0.018], [0.405, 0.005], [0.462, 0.040], [0.490, 0.110],
+                 [0.482, 0.195], [0.440, 0.262], [0.360, 0.288], [0.300, 0.250], [0.282, 0.160]] },
+        //  ⚠ 턱 폴리곤은 **머리 폴리곤 안쪽**이어야 한다 — 삐져나온 부분은 base 에도
+        //    남고 턱 층에도 들어가 입을 벌리면 그 조각만 이중상이 된다.
+        { name: 'jaw', behind: false, parent: 'head', jaw: true, restClose: 0.10,
+          joint: [0.428, 0.236], eraseR: 0, anim: 'jaw', phase: 0, amp: 1, speed: 1,
+          poly: [[0.420, 0.218], [0.438, 0.238], [0.418, 0.266], [0.368, 0.278], [0.322, 0.262],
+                 [0.312, 0.238], [0.352, 0.228]] },
+        { name: 'legL', behind: false, joint: [0.418, 0.650], eraseR: 0.048,
+          anim: 'leg', phase: 0, amp: 0.072, speed: 1,
+          poly: [[0.352, 0.640], [0.425, 0.615], [0.492, 0.650], [0.500, 0.760], [0.478, 0.845],
+                 [0.482, 0.925], [0.330, 0.938], [0.322, 0.862], [0.345, 0.760]] },
+        { name: 'legR', behind: false, joint: [0.628, 0.645], eraseR: 0.048,
+          anim: 'leg', phase: 3.14, amp: 0.072, speed: 1,
+          poly: [[0.560, 0.630], [0.632, 0.608], [0.700, 0.645], [0.708, 0.762], [0.700, 0.855],
+                 [0.712, 0.942], [0.580, 0.950], [0.560, 0.862], [0.552, 0.758]] }
       ]
     },
+
+    //  폭풍 권속 — 왼쪽을 보는 드레이크(머리가 화면 왼쪽 아래). 날개 둘(뒤) ·
+    //  꼬리(뒤·오른쪽) · 머리 + 아래턱 · 앞다리 · 뒷다리.
+    //  ⚠ 오른쪽 구름은 **배경 장식**이라 어느 부위에도 안 넣는다(움직이면 구름이 따라온다).
     bossDrakeStorm: {
+      box: [0, 0, 1, 1],
       parts: [
-        { name: 'wingL', behind: true, joint: [670, 270], eraseR: 160, tipSplit: true,
-          anim: 'wing', phase: 0, amp: 0.09, speed: 2.1,
-          poly: [[0, 0], [680, 0], [700, 340], [560, 400], [350, 380], [120, 300], [0, 180]] },
-        { name: 'wingR', behind: true, joint: [860, 280], eraseR: 150, tipSplit: true,
-          anim: 'wing', phase: 2.5, amp: 0.08, speed: 2.1,
-          poly: [[780, 0], [1411, 0], [1411, 230], [1240, 230], [1100, 260], [980, 300], [880, 300], [790, 250]] },
-        { name: 'tail', behind: true, joint: [540, 470], eraseR: 130,
-          anim: 'tail', phase: 1.2, amp: 0.06, speed: 1.35,
-          poly: [[0, 390], [540, 410], [540, 540], [380, 560], [100, 530], [0, 470]] },
-        { name: 'head', behind: false, joint: [1020, 430], eraseR: 130,
-          anim: 'head', phase: 0.6, amp: 0.03, speed: 1.6,
-          poly: [[990, 340], [1140, 340], [1270, 430], [1260, 560], [1130, 590], [1020, 540], [970, 450]] },
-        //  아래턱(다문 그림) — 벌리면 maw(입속) 층이 드러난다 (5.5차)
-        { name: 'jaw', behind: false, parent: 'head', jaw: true, restClose: 0.16,
-          joint: [1100, 500], eraseR: 0, anim: 'jaw', phase: 0, amp: 1, speed: 1,
-          poly: [[1085, 492], [1232, 502], [1238, 548], [1150, 568], [1075, 532]] },
-        { name: 'legRear', behind: false, joint: [560, 510], eraseR: 75,
-          anim: 'leg', phase: 0, amp: 0.09, speed: 1,
-          poly: [[545, 470], [640, 485], [640, 660], [545, 660]] },
-        { name: 'legFront', behind: false, joint: [790, 510], eraseR: 80,
-          anim: 'leg', phase: 3.14, amp: 0.09, speed: 1,
-          poly: [[700, 475], [900, 495], [900, 660], [700, 660]] }
+        //  ⚠ 두 날개가 맞붙는 **등 마루(y≈0.17~0.20)만** 양쪽 다 불투명하다. 그 위·아래
+        //    가운데(x 0.42~0.47)는 날개 사이 틈이라 관절을 거기 두면 허공이 된다.
+        { name: 'wingL', behind: true, joint: [0.425, 0.185], eraseR: 0.085, tipSplit: true,
+          anim: 'wing', phase: 0, amp: 0.055, speed: 2.1,
+          poly: [[0.300, 0.005], [0.430, 0.012], [0.462, 0.120], [0.465, 0.265], [0.420, 0.345],
+                 [0.330, 0.372], [0.230, 0.330], [0.130, 0.252], [0.062, 0.200], [0.085, 0.145],
+                 [0.165, 0.060]] },
+        { name: 'wingR', behind: true, joint: [0.498, 0.188], eraseR: 0.085, tipSplit: true,
+          anim: 'wing', phase: 2.5, amp: 0.050, speed: 2.1,
+          poly: [[0.510, 0.008], [0.700, 0.005], [0.880, 0.055], [0.962, 0.115], [0.955, 0.190],
+                 [0.880, 0.240], [0.760, 0.282], [0.650, 0.330], [0.560, 0.372], [0.500, 0.330],
+                 [0.482, 0.180], [0.488, 0.055]] },
+        { name: 'tail', behind: true, joint: [0.640, 0.520], eraseR: 0.070,
+          anim: 'tail', phase: 1.2, amp: 0.048, speed: 1.35,
+          poly: [[0.618, 0.452], [0.700, 0.472], [0.772, 0.540], [0.800, 0.635], [0.770, 0.712],
+                 [0.690, 0.735], [0.628, 0.690], [0.605, 0.580]] },
+        //  ⚠ 머리가 **앞다리 바로 앞**이라 둘의 폴리곤이 쉽게 겹친다(겹치면 턱이
+        //    다리와 함께 두 번 그려진다). 턱선 x≤0.15, 다리 x≥0.155 로 갈라 둔다.
+        { name: 'head', behind: false, joint: [0.100, 0.665], eraseR: 0.068,
+          anim: 'head', phase: 0.6, amp: 0.030, speed: 1.6,
+          poly: [[0.150, 0.570], [0.185, 0.628], [0.178, 0.700], [0.150, 0.765], [0.115, 0.845],
+                 [0.058, 0.900], [0.015, 0.880], [0.000, 0.818], [0.015, 0.745], [0.022, 0.660],
+                 [0.075, 0.600]] },
+        { name: 'jaw', behind: false, parent: 'head', jaw: true, restClose: 0.10,
+          joint: [0.132, 0.800], eraseR: 0, anim: 'jaw', phase: 0, amp: 1, speed: 1,
+          poly: [[0.138, 0.785], [0.140, 0.812], [0.110, 0.852], [0.058, 0.893], [0.020, 0.872],
+                 [0.030, 0.842], [0.085, 0.818]] },
+        { name: 'legFront', behind: false, joint: [0.215, 0.762], eraseR: 0.048,
+          anim: 'leg', phase: 0, amp: 0.072, speed: 1,
+          poly: [[0.158, 0.742], [0.215, 0.730], [0.268, 0.768], [0.272, 0.848], [0.238, 0.900],
+                 [0.208, 0.948], [0.138, 0.950], [0.124, 0.888], [0.140, 0.808]] },
+        { name: 'legHind', behind: false, joint: [0.488, 0.690], eraseR: 0.052,
+          anim: 'leg', phase: 3.14, amp: 0.072, speed: 1,
+          poly: [[0.420, 0.655], [0.510, 0.625], [0.595, 0.665], [0.618, 0.742], [0.585, 0.795],
+                 [0.505, 0.802], [0.500, 0.880], [0.495, 0.932], [0.395, 0.938], [0.372, 0.860],
+                 [0.378, 0.760]] }
       ]
     },
+
+    //  용의 발톱 — 오른쪽 위에서 내려온 거대한 손. 앞팔 하나 + 손가락 넷 + 엄지.
+    //  ⚠ 앞팔은 **관절이 시트 밖(어깨)에 가깝다** → 진폭을 아주 작게 둔다. 손가락은
+    //    자식(parent)으로 만들지 않는다 — 자식은 덮음 계산에서 빠져 손이 통째로
+    //    덮음비 밖이 된다(R2). 대신 앞팔 진폭을 손끝 흔들림보다 작게 잡아 이음새를 죽인다.
     bossDragonClaw: {
+      box: [0, 0, 1, 1],
       parts: [
-        { name: 'finger1', behind: false, joint: [850, 120], eraseR: 90,
-          anim: 'finger', phase: 0, amp: 0.02, speed: 1.6,
-          poly: [[820, 60], [1000, 70], [1170, 110], [1170, 220], [1000, 190], [830, 180]] },
-        { name: 'finger2', behind: false, joint: [880, 230], eraseR: 90,
-          anim: 'finger', phase: 0.7, amp: 0.02, speed: 1.6,
-          poly: [[850, 190], [1050, 220], [1180, 250], [1180, 350], [1030, 330], [860, 290]] },
-        { name: 'finger3', behind: false, joint: [880, 320], eraseR: 90,
-          anim: 'finger', phase: 1.4, amp: 0.02, speed: 1.6,
-          poly: [[850, 300], [1000, 330], [1120, 350], [1110, 450], [990, 430], [860, 380]] },
-        { name: 'finger4', behind: false, joint: [860, 380], eraseR: 85,
-          anim: 'finger', phase: 2.1, amp: 0.02, speed: 1.6,
-          poly: [[840, 360], [960, 400], [1000, 470], [990, 540], [920, 540], [850, 450]] },
-        { name: 'thumb', behind: false, joint: [640, 390], eraseR: 80,
+        { name: 'arm', behind: false, joint: [0.800, 0.105], eraseR: 0.090,
+          anim: 'sway', phase: 0.2, amp: 0.010, speed: 1.1,
+          poly: [[0.515, 0.005], [0.930, 0.005], [0.995, 0.105], [0.985, 0.275], [0.930, 0.400],
+                 [0.860, 0.515], [0.760, 0.560], [0.600, 0.562], [0.470, 0.540], [0.380, 0.462],
+                 [0.425, 0.330], [0.465, 0.170]] },
+        { name: 'finger1', behind: false, joint: [0.232, 0.588], eraseR: 0.048,
+          anim: 'finger', phase: 0, amp: 0.020, speed: 1.6,
+          poly: [[0.205, 0.545], [0.265, 0.572], [0.258, 0.650], [0.190, 0.712], [0.108, 0.760],
+                 [0.042, 0.812], [0.000, 0.790], [0.010, 0.715], [0.090, 0.638], [0.158, 0.582]] },
+        { name: 'finger2', behind: false, joint: [0.332, 0.608], eraseR: 0.048,
+          anim: 'finger', phase: 0.7, amp: 0.020, speed: 1.6,
+          poly: [[0.300, 0.568], [0.370, 0.600], [0.352, 0.680], [0.288, 0.772], [0.215, 0.880],
+                 [0.155, 0.948], [0.102, 0.928], [0.130, 0.842], [0.192, 0.742], [0.252, 0.645]] },
+        { name: 'finger3', behind: false, joint: [0.470, 0.625], eraseR: 0.048,
+          anim: 'finger', phase: 1.4, amp: 0.020, speed: 1.6,
+          poly: [[0.440, 0.588], [0.512, 0.618], [0.500, 0.705], [0.472, 0.812], [0.448, 0.922],
+                 [0.412, 0.995], [0.352, 0.975], [0.372, 0.870], [0.398, 0.752], [0.418, 0.662]] },
+        //  ⚠ 넷째 손가락은 **접혀 있다** — 손등 쪽 마디만 보이고 발톱은 안 보인다.
+        //    아래로 길게 잡으면(옛 좌표가 그랬다) 폴리곤의 2/3 가 허공이 된다.
+        { name: 'finger4', behind: false, joint: [0.680, 0.630], eraseR: 0.048,
+          anim: 'finger', phase: 2.1, amp: 0.018, speed: 1.6,
+          poly: [[0.495, 0.595], [0.580, 0.600], [0.660, 0.604], [0.702, 0.624], [0.692, 0.664],
+                 [0.600, 0.672], [0.520, 0.660]] },
+        { name: 'thumb', behind: false, joint: [0.782, 0.618], eraseR: 0.048,
           anim: 'finger', phase: 2.8, amp: 0.018, speed: 1.6,
-          poly: [[520, 380], [700, 400], [700, 540], [580, 545], [510, 470]] }
+          poly: [[0.738, 0.578], [0.820, 0.592], [0.862, 0.650], [0.878, 0.742], [0.855, 0.845],
+                 [0.800, 0.890], [0.748, 0.862], [0.742, 0.760], [0.728, 0.665]] }
       ]
     }
   };
+
+  //  ── 시트 재생성 대기 — 좌표를 **일부러 안 잡는다** ─────────────────────────
+  //  `bossDrakeAsh` · `bossDragonLord` 은 2026-12-05 현재 정지 시트를 다시 뽑는
+  //  중이다(태현님). 옛 8월 좌표를 남겨 두면 **그 좌표대로 몸을 쪼개 그린다** —
+  //  지금 눈에 보이는 「보스가 망가졌다」가 정확히 그 상태다. 그래서 리그를 아예
+  //  내놓지 않는다: `has()` 가 false 면 `bossbank` 이 **시트 한 장을 통으로** 그려
+  //  관절 애니메이션만 없고 그림은 멀쩡하다(퇴행이 아니라 안전한 기본값).
+  //  ⚠ `bossDragonLord` 는 지금 시트 자체가 좌·우 변에 알파255 로 55.6%/50.2% 닿아
+  //    **날개 끝이 그림 밖**이다 — 어떤 좌표로도 R2 를 통과시킬 수 없다(재생성 선행).
+  //  새 시트가 오면: `tools/bossrig-grid.js` 파일 끝 「새 시트에 좌표를 잡는 절차」.
+  var RIG_PENDING = ['bossDrakeAsh', 'bossDragonLord'];
+
+  //  ── 세계 보스(`w_mist_boss` 등 4종)에 리그를 **일부러 안 만들었다** ───────────
+  //  옛 좌표가 없으니 고칠 것도 없고(이번 결함과 무관), 새로 만들면 그 순간부터
+  //  판정자의 R2(덮음 85%)가 그 시트를 재기 시작한다. 그런데 R2 의 전제는
+  //  「리그가 생물을 통째로 분해한다 = 땅을 딛는 다리와 양 끝까지 뻗는 날개가 있다」
+  //  인데, 늪의 어미는 **다리가 없는 덩어리**(두건·팔 둘뿐, 세로 덮음 ≈68%)라
+  //  멀쩡한 리그를 만들어도 관문이 빨개진다. 기준을 느슨하게 하는 대신 **안 만든다** —
+  //  세계 보스에 관절을 넣을지는 R2 의 전제를 같이 손봐야 하는 별개 결정이다.
+
+  //  ── 비율 → 픽셀 ───────────────────────────────────────────────────────────
+  //  어디서 크기를 얻는가가 이 파일의 핵심이다:
+  //    · `bake`/`draw` → **그 텍스처의 실제 크기**(리사이즈를 그 자리에서 따라간다)
+  //    · `RIGS`(표 보기) → `bossbank.DATA` 의 선언 규격(판정자·입 좌표가 쓴다)
+  //  둘은 R1(선언 규격 = 실물)이 같다고 보증한다.
+  function sheetSizeOf(key) {
+    var m = GAME.BossBank && GAME.BossBank.DATA && GAME.BossBank.DATA[key];
+    if (!m || !m.tileW || !m.tileH) return null;
+    return [m.tileW * (m.cols || 1), m.tileH * (m.rows || 1)];
+  }
+  function resolve(key, W, H) {
+    var src = RIG_SRC[key];
+    var bx = src.box[0] * W, by = src.box[1] * H;
+    var bw = src.box[2] * W, bh = src.box[3] * H;
+    var unit = Math.sqrt(bw * bh);     // eraseR 은 원이라 가로·세로 하나로는 못 적는다
+    var out = [];
+    for (var i = 0; i < src.parts.length; i++) {
+      var p = src.parts[i], o = {};
+      for (var k in p) if (k !== 'poly' && k !== 'joint' && k !== 'eraseR') o[k] = p[k];
+      o.poly = p.poly.map(function (q) { return [bx + q[0] * bw, by + q[1] * bh]; });
+      o.joint = [bx + p.joint[0] * bw, by + p.joint[1] * bh];
+      o.eraseR = (p.eraseR || 0) * unit;
+      out.push(o);
+    }
+    return out;
+  }
+  var _rootCache = {};
+  function rootsAt(key, W, H) {
+    if (!RIG_SRC[key] || !W || !H) return null;
+    var ck = key + '@' + W + 'x' + H;
+    if (!_rootCache[ck]) _rootCache[ck] = resolve(key, W, H);
+    return _rootCache[ck];
+  }
 
   function pathPoly(ctx, poly) {
     ctx.beginPath();
@@ -241,12 +344,16 @@ GAME.BossRig = (function () {
     };
   }
 
-  function partsOf(key) {
-    var rig = RIGS[key];
-    if (rig._exp) return rig._exp;
+  //  확장 부위(입속 maw · 손목 tip 포함) — **크기마다 따로** 푼다.
+  var _expCache = {};
+  function partsOf(key, W, H) {
+    var ck = key + '@' + W + 'x' + H;
+    if (_expCache[ck]) return _expCache[ck];
+    var roots = rootsAt(key, W, H);
+    if (!roots) return null;
     var out = [];
-    for (var i = 0; i < rig.parts.length; i++) {
-      var pp = rig.parts[i];
+    for (var i = 0; i < roots.length; i++) {
+      var pp = roots[i];
       //  입속(maw) — 다문 그림의 턱(restClose 없음)에만 깐다. 턱보다 먼저 그려져
       //  턱이 열릴 때 벌어진 자리에서 어두운 구강이 드러난다(배경 관통 방지).
       //  부모('head') 회전을 같이 물려받아 고개를 돌려도 이음새가 안 어긋난다.
@@ -265,16 +372,36 @@ GAME.BossRig = (function () {
       out.push(pp);
       if (pp.tipSplit) out.push(makeTip(pp));
     }
-    rig._exp = out;
+    _expCache[ck] = out;
     return out;
   }
 
+  //  ── 표 보기(RIGS) — **픽셀 좌표**로 내놓는다 ──────────────────────────────
+  //  판정자(`tools/asset-hygiene-audit.js`)와 `bossbank` 의 입 좌표 계산이 이 모양을
+  //  기대한다(`RIGS[key].parts[i].joint[0] / DATA.tileW`). 확장 전(루트+턱) 목록이다.
+  //  ⚠ 시트 표에 키가 없으면 `sheetSizeOf` 가 null 을 내고 여기서 **1000×1000 가정**
+  //    으로 푼다 — 그래야 좌표가 유한하고, 판정자가 「죽은 리그」로 크게 잡아낸다.
+  //    조용히 빼면 그 사실 자체가 안 보인다(「통과가 아니라 안 본 것이다」).
+  var _rigsView = null;
+  function rigsView() {
+    if (_rigsView) return _rigsView;
+    var v = {};
+    for (var key in RIG_SRC) {
+      var sz = sheetSizeOf(key) || [1000, 1000];
+      v[key] = { box: RIG_SRC[key].box, sheet: sz, parts: rootsAt(key, sz[0], sz[1]) };
+    }
+    if (GAME.BossBank && GAME.BossBank.DATA) _rigsView = v;   // 표가 아직이면 캐시 안 함
+    return v;
+  }
+
   var R = {
-    RIGS: RIGS,
+    SRC: RIG_SRC,
+    PENDING: RIG_PENDING,
+    partsAt: partsOf,          // 도구가 임의 크기로 풀어 볼 수 있게(해상도 독립 관문)
     _baked: {},
     _img: {},
 
-    has: function (key) { return !!RIGS[key]; },
+    has: function (key) { return !!RIG_SRC[key]; },
 
     bake: function (scene, key, texKey) {
       if (this._baked[key]) return true;
@@ -283,7 +410,10 @@ GAME.BossRig = (function () {
       var src = tex.getSourceImage();
       if (!src || !src.width) return false;
       var W = src.width, H = src.height;
-      var parts = partsOf(key);
+      //  ⚠ **실제 텍스처 크기로 환산한다** — 시트를 리사이즈해도 그림이 안 깨지는
+      //    유일한 이유가 이 한 줄이다(2026-09 사고의 재발 방지).
+      var parts = partsOf(key, W, H);
+      if (!parts) return false;
       var canvMap = {};
 
       for (var i = 0; i < parts.length; i++) {
@@ -515,10 +645,13 @@ GAME.BossRig = (function () {
 
     draw: function (scene, key, texKey, geom, atk) {
       if (!this.bake(scene, key, texKey)) return false;
-      var parts = partsOf(key);
       var t = scene.time.now / 1000;
       var W = scene.textures.get(texKey).getSourceImage().width;
       var H = scene.textures.get(texKey).getSourceImage().height;
+      //  ⚠ `bake` 와 **같은 크기**로 풀어야 한다 — 다른 크기로 풀면 구운 층과 관절
+      //    좌표가 어긋난다(캐시 키가 크기를 포함하는 이유).
+      var parts = partsOf(key, W, H);
+      if (!parts) return false;
 
       //  걸음 바운스 — 다리 위상과 같은 시계(atk.walk)를 쓰므로 발과 몸이 맞물린다.
       var gait = atk.moving || 0;
@@ -631,5 +764,8 @@ GAME.BossRig = (function () {
       this._img = {};
     }
   };
+  //  `RIGS` 는 **읽는 순간** 푼다 — 파일 로드 순서(bossbank 가 먼저여야 한다)에
+  //  기대지 않기 위해서다. 값은 옛 모양 그대로(픽셀 좌표)라 부르는 쪽은 안 바뀐다.
+  Object.defineProperty(R, 'RIGS', { get: rigsView, enumerable: true });
   return R;
 })();

@@ -450,19 +450,39 @@ GAME.RtFlow = {
   //  NetRoom 콜백을 **하나도 안 건다.** 상대 세팅은 commitMine 이 봇 세팅으로 채운다.
   local: false,
   botLevel: null,
-  beginLocal: function (level) {
+  //  연습 대전에서 마지막으로 고른 역할 — 결과 화면의 [다시]가 역할을 안 넘기므로
+  //  (js/scenes/result.js `beginLocal(this.rtResult.practice)`) 여기서 이어받는다.
+  //  ⚠ 협동은 이 기억을 건드리지 않는다(beginLocalCoop 이 저장·복원한다).
+  _localRole: null,
+  //  ⚠⚠ `myRole` — **기본값이 비대칭이다**(v4 3단계, 2026-12-05). 예전에는 두 역할을
+  //    `'controller'` 로 박아 두어, 상대가 없는 사람은 이 게임의 본 모습(진형 vs 영웅)을
+  //    **한 번도 볼 수 없었다.** 지금은 인자를 안 주면 「나=컨트롤러 · 봇=전략가」다.
+  //  ⚠ 받는 값 셋: `'controller'`(봇이 전략가) · `'strategist'`(봇이 컨트롤러 · 내가
+  //    배치로 막는다) · `'duel'`(둘 다 컨트롤러 — 영웅 결투).
+  //  ⚠ `'duel'` 을 **막지 않는다**: 2026-08-21 태현님 "컨트롤러끼리도, 전략가가
+  //    손님이어도 싸울 수 있어야 한다". 비대칭을 기본값으로 올리는 것이지 컨vs컨을
+  //    없애는 것이 아니다. 협동(beginLocalCoop)도 이 값으로 들어온다.
+  beginLocal: function (level, myRole) {
+    var role = myRole || this._localRole || 'controller';
+    this._localRole = role;
     this.active = true;
     this.local = true;
     this.coop = null;
     this.botLevel = level || 'normal';
-    this.myRole = 'controller';
-    this.theirRole = 'controller';
+    this.myRole = (role === 'strategist') ? 'strategist' : 'controller';
+    this.theirRole = (role === 'controller') ? 'strategist' : 'controller';
     this.startMsg = { seed: (Math.floor(Math.random() * 0xffffffff) >>> 0) };
     this.mySetup = null;
     this.theirSetup = null;
     this.myHeroPick = null;
     this.myRollFor = null; this.myPicks = null;
-    if (GAME.ArenaBuild) GAME.ArenaBuild.rtBegin();
+    //  ⚠ 전략가는 영웅 지갑(임시 빌드)을 쓰지 않는다 — `begin()`(네트워크 판)이
+    //    역할로 갈라 주는 것과 같은 규칙. 안 갈라 주면 전략가가 상점 레코드를 들고
+    //    들어가 일반 대전까지 오염된다.
+    if (GAME.ArenaBuild) {
+      if (this.myRole === 'controller') GAME.ArenaBuild.rtBegin();
+      else GAME.ArenaBuild.rtEnd();
+    }
     this._started = false;
     this._rttFrozen = 0;
     this._p95Frozen = 0;
@@ -488,7 +508,13 @@ GAME.RtFlow = {
     this.deadline = Date.now() + this.PREP_SHOP_MS;
   },
   beginLocalCoop: function (coop, level) {
-    this.beginLocal(level || GAME.RtCoop.BOT_LEVEL);
+    //  협동은 둘 다 컨트롤러다 — `'duel'` 을 **명시**한다(기본값이 비대칭이 된 뒤에는
+    //  인자를 비우면 봇이 전략가가 되어 협동이 통째로 깨진다).
+    //  ⚠ 연습 대전의 역할 기억은 건드리지 않는다 — 협동을 한 판 하고 나서 연습
+    //    [다시]를 누르면 「둘 다 컨트롤러」로 조용히 바뀌어 버린다.
+    var keepRole = this._localRole;
+    this.beginLocal(level || GAME.RtCoop.BOT_LEVEL, 'duel');
+    this._localRole = keepRole;
     this.coop = { world: coop.world, floor: coop.floor || GAME.RtCoop.floorOf(coop.world) };
   },
 
@@ -571,9 +597,24 @@ GAME.RtFlow = {
       stats: (rec && rec.rtStats) || {}      //  실시간 능력치(행운 포함) — 2026-08-31
     };
   },
+  //  전략가 세팅 — 진형 + **경제**(2026-12-05 v4 3단계).
+  //  ⚠⚠ 예전엔 진형 목록만 실었다 — `unitLv`·`budget`·`cost` 가 안 실려
+  //    **산 유닛 등급을 돈만 내고 못 받았고**(`_rtCompose` 가 읽을 값이 없었다),
+  //    「예산 동일화」도 실시간에서는 검사할 숫자 자체가 없었다.
+  //  ⚠ 진형 목록은 **집행된 것**으로 바꾼다 — 상한을 넘긴 배치가 그대로 가면
+  //    받는 쪽은 깎고 보내는 쪽은 안 깎아 화면이 갈라진다.
   buildStrategistSetup: function (f) {
-    return { role: 'strategist',
-             formation: { name: f.name || '', units: f.units } };
+    var su = { role: 'strategist',
+               formation: { name: f.name || '', units: f.units } };
+    var AB = GAME.ArenaBuild;
+    if (AB && AB.RtStrategist) {
+      var pay = AB.RtStrategist.payload(f);
+      su.formation.units = pay.units;
+      su.unitLv = pay.unitLv;
+      su.budget = pay.budget;
+      su.cost   = pay.cost;
+    }
+    return su;
   },
 
   commitMine: function (setup) {
@@ -618,8 +659,13 @@ GAME.RtFlow = {
     setup.rtScore = GAME.RtScore ? GAME.RtScore.get().score : 0;
     this.mySetup = setup;
     if (this.local) {
-      //  연습 대전 — 상대는 봇. 내 영웅과 다른 영웅을 우선 고른다(시드 결정적).
-      this.theirSetup = GAME.RtBot.botSetup(this.botLevel, this.startMsg.seed, setup.heroKey);
+      //  연습 대전 — 상대는 봇.
+      //  ⚠ 역할이 비대칭이면 **진형 세팅**을 만든다(`botStrategistSetup`). 스폰은
+      //    사람 전략가와 똑같이 `_rtCompose` 가 하므로 battle.js 는 한 줄도 안 바뀐다.
+      //    대칭(duel)이면 예전 그대로 영웅 세팅 — 내 영웅과 다른 영웅을 우선 고른다.
+      this.theirSetup = (this.theirRole === 'strategist')
+        ? GAME.RtBot.botStrategistSetup(this.botLevel, this.startMsg.seed, setup.heroKey)
+        : GAME.RtBot.botSetup(this.botLevel, this.startMsg.seed, setup.heroKey);
       this.maybeBattle();
       return;
     }

@@ -41,7 +41,14 @@ GAME.RtLobbyScene.prototype.init = function () {
   this._quickTxt = null;
   this._quickEv = null;
   this._coop = null;            // 협동 보스전(S-C) — { world, floor }. 방장이 만들거나 방 이름에서 읽는다
+  this._prefApplied = false;    // 방에 들어와서 희망 역할을 한 번 눌렀는가(손 선택을 덮지 않게)
+  this._quickRoleAt = null;     // 빠른 대전에서 역할 교환을 기다리기 시작한 시각
 };
+
+// ── 희망 역할 — **씬 밖에 둔다**(scene.restart 로 init 이 지워 버린다) ──────────
+//  null = 자동(상대와 다른 역할로 맞춘다) · 'controller' · 'strategist'.
+//  ⚠ 자동이 기본값이고, 자동이 곧 **비대칭**이다(아래 _quickAutoRole).
+GAME.RtLobbyScene.prefRole = null;
 
 GAME.RtLobbyScene.prototype.create = function () {
   var C = GAME.CONFIG.COLORS, UI = GAME.UI;
@@ -97,13 +104,13 @@ GAME.RtLobbyScene.prototype.create = function () {
   this._mkBtns = [];
   if (PH) {
     var bw2 = Math.min(340, (W - 60) / 2);
-    this._mkBtns.push(UI.button(this, W / 2 - bw2 / 2 - 8, H - 34, bw2, bh, '🏟 방 만들기',
+    this._mkBtns.push(UI.button(this, W / 2 - bw2 / 2 - 8, H - 34, bw2, bh, '🏟 방 만들기 · 역할 선택',
       function () { self._createRoom(); }, { fontSize: 14 }));
     this._mkBtns.push(UI.button(this, W / 2 + bw2 / 2 + 8, H - 34, bw2, bh, '🔑 코드로 입장',
       function () { if (!self._joined) self._askCode(); }, { fontSize: 14 }));
   } else {
     var bw = Math.min(W - 30, 380);
-    this._mkBtns.push(UI.button(this, W / 2, H - u * 26, bw, bh, '🏟 방 만들기',
+    this._mkBtns.push(UI.button(this, W / 2, H - u * 26, bw, bh, '🏟 방 만들기 · 역할 선택',
       function () { self._createRoom(); }));
     this._mkBtns.push(UI.button(this, W / 2, H - u * 26 + bh + 8, bw, bh, '🔑 코드로 입장',
       function () { if (!self._joined) self._askCode(); }));
@@ -115,15 +122,15 @@ GAME.RtLobbyScene.prototype.create = function () {
   var qy = PH ? (H - 34 - bh - 8) : (H - u * 26 - bh - 8);
   var qw = PH ? Math.min(340, (W - 60) / 2) : Math.min(W - 30, 380);
   if (PH) {
-    this._mkBtns.push(UI.button(this, W / 2 - qw / 2 - 8, qy, qw, bh, '⚡ 빠른 대전',
+    this._mkBtns.push(UI.button(this, W / 2 - qw / 2 - 8, qy, qw, bh, '⚡ 빠른 대전 · 비대칭',
       function () { self._quickMatch(); }, { fontSize: 14 }));
-    this._mkBtns.push(UI.button(this, W / 2 + qw / 2 + 8, qy, qw, bh, '🤖 연습 대전 (봇)',
+    this._mkBtns.push(UI.button(this, W / 2 + qw / 2 + 8, qy, qw, bh, '🤖 연습 대전 · 역할 선택',
       function () { self._practice(); }, { fontSize: 14 }));
   } else {
     var qw2 = (qw - 8) / 2;
     this._mkBtns.push(UI.button(this, W / 2 - qw2 / 2 - 4, qy, qw2, bh, '⚡ 빠른 대전',
       function () { self._quickMatch(); }));
-    this._mkBtns.push(UI.button(this, W / 2 + qw2 / 2 + 4, qy, qw2, bh, '🤖 연습 대전',
+    this._mkBtns.push(UI.button(this, W / 2 + qw2 / 2 + 4, qy, qw2, bh, '🤖 연습 · 역할',
       function () { self._practice(); }));
   }
   //  ── 협동 보스전 (시즌 2 S-C) — 세계 선택 → 봇 파트너로 바로 / 방 만들어 초대 ──
@@ -151,13 +158,51 @@ GAME.RtLobbyScene.prototype.create = function () {
   });
 };
 
+// ── 역할 고르기 — **로비 첫 화면에서 한 번 눌러 닿는다** (v4 3단계, 2026-12-05) ──
+//  예전에는 역할 버튼이 「방 만들기 → 상대 입장 → 그때 생성」 순서라 4단 깊이였고,
+//  큰 버튼 셋(빠른·연습·협동)은 전부 컨vs컨이었다. 이 게임의 정체성(진형 vs 영웅)이
+//  기본값에서 사라져 있었던 것이다.
+//  ⚠ 줄을 새로 만들지 않는다 — 폰 가로(H 390)는 215~390 이 목록·협동·빠른·만들기로
+//    꽉 차 있고(위 협동 줄 주석의 실측) 세로(420×900)는 머리띠 오른쪽이 제목과 겹친다.
+//    그래서 **모달**로 띄운다(이 저장소의 「세로에서 목록이 안 들어가면 팝업으로」 규율).
+//  ⚠ 기본값은 **자동 = 비대칭**이다. 컨vs컨은 지우지 않고 「⚔ 컨트롤러」를 양쪽이
+//    고르면 그대로 성립한다(2026-08-21 태현님: "컨트롤러끼리도 싸울 수 있어야 한다").
+GAME.RtLobbyScene.prototype._askRole = function (title, done) {
+  var self = this;
+  if (!GAME.Modal) { done(GAME.RtLobbyScene.prefRole); return; }
+  var haveSaved = !!(GAME.Formations.loadSaved().length);
+  GAME.Modal.open(this, {
+    title: title || '내 역할',
+    items: [
+      { key: 'auto', name: '🎲 자동 — 상대와 다른 역할로 (권함)',
+        note: '상대와 다른 역할로 맞춥니다 (권함)' },
+      { key: 'controller', name: '⚔ 컨트롤러 — 영웅 하나로 뚫는다',
+        note: '상대도 컨트롤러면 영웅 결투' },
+      { key: 'strategist', name: (haveSaved ? '' : '🔒 ') + '🛡 전략가 — 진형으로 막는다',
+        disabled: !haveSaved,
+        note: haveSaved ? '저장된 내 전장으로 막습니다'
+                        : '대전 → 내 전장 만들기가 먼저' }
+    ],
+    onPick: function (it) {
+      if (it.disabled) return;
+      GAME.Modal.close();
+      GAME.RtLobbyScene.prefRole = (it.key === 'auto') ? null : it.key;
+      self._prefApplied = false;
+      done(GAME.RtLobbyScene.prefRole);
+    }
+  });
+};
+
 GAME.RtLobbyScene.prototype._createRoom = function () {
   var self = this;
   if (this._joined) return;
-  this._setStatus('방을 만드는 중…');
-  GAME.NetRoom.createRoom({}, function (err, room) {
-    if (err) { self._setStatus('⚠ 방 만들기 실패: ' + err.message); return; }
-    GAME.NetRoom.join(room.code);
+  this._askRole('🏟 방 만들기 — 내 역할', function () {
+    if (self._joined) return;
+    self._setStatus('방을 만드는 중…');
+    GAME.NetRoom.createRoom({}, function (err, room) {
+      if (err) { self._setStatus('⚠ 방 만들기 실패: ' + err.message); return; }
+      GAME.NetRoom.join(room.code);
+    });
   });
 };
 
@@ -275,19 +320,16 @@ GAME.RtLobbyScene.prototype._onRoom = function () {
       [b.gfx, b.rect, b.text].forEach(function (e) { if (e && e.setVisible) e.setVisible(false); });
     });
   }
-  //  빠른 대전 — 상대가 들어오면 역할·준비를 자동으로 잡는다(사람이 누를 것이 없다).
-  //  방장=컨트롤러 · 손님=전략가(저장 배치가 있을 때만, 없으면 컨트롤러). 상대가
-  //  수동으로 들어온 사람이어도 내 쪽만 자동이면 충분하다.
-  if (this._quick && !this._ready && NR.peers.length >= 2) {
-    var iAmHost = NR.me === NR.host;
-    var wantRole = iAmHost ? 'controller'
-                 : (GAME.Formations.loadSaved().length ? 'strategist' : 'controller');
-    if (this._myRole !== wantRole) this._pickRole(wantRole);
-    var self3 = this;
-    this.time.delayedCall(600, function () {
-      if (self3.scene.isActive() && self3._quick && !self3._ready && !self3._roleOk()) self3._toggleReady();
-    });
+  //  로비 첫 화면에서 고른 희망 역할을 **한 번** 눌러 준다(v4 3단계). 방에 들어온
+  //  뒤의 손 선택을 덮지 않으려고 `_prefApplied` 로 한 번만 한다.
+  if (!this._coop && !this._quick && !this._prefApplied && !this._myRole) {
+    this._prefApplied = true;
+    var pr = GAME.RtLobbyScene.prefRole;
+    if (pr === 'controller' ||
+        (pr === 'strategist' && GAME.Formations.loadSaved().length)) this._pickRole(pr);
   }
+  //  빠른 대전 — 상대가 들어오면 역할·준비를 자동으로 잡는다(사람이 누를 것이 없다).
+  this._quickAutoRole();
   this._refreshRoleUi();
   //  방에 들어오면 상태 줄을 비운다 — 방 코드·참가자·지연을 전용 줄이 이미 말하고 있어
   //  같은 내용이 겹쳌 찍혔다(2026-09-01 태현님 캐처 실측).
@@ -299,6 +341,51 @@ GAME.RtLobbyScene.prototype._pickRole = function (role) {
   this._myRole = (this._myRole === role) ? null : role;
   GAME.NetRoom.relay({ type: 'rtRole', role: this._myRole });
   this._refreshRoleUi();
+};
+
+// ── 빠른 대전의 역할 배정 — **여기가 비대칭을 만드는 자리다** (v4 3단계, 2026-12-05) ──
+//  ⚠⚠ 계획서(`docs/superpowers/plans/2026-09-02-cataclysm-v3.md:64`)에 「손님이 배치가
+//    없으면 방장이 전략가」 폴백이 적혀 있었는데 **구현에 없었다.** 그래서 방장은 언제나
+//    컨트롤러로 굳고 손님은 저장 배치가 있을 때만 전략가였다 — 즉 **신규 유저는 구조적으로
+//    전략가가 배정될 수 없었고**, 신규 둘이 붙으면 빠른 대전은 100% 컨vs컨이었다.
+//    그 한 줄이 이 모드 절반의 비대칭을 정한다.
+//  ⚠ 폴백이 걸리려면 **상대 역할을 알아야 한다.** 예전 코드는 상대가 들어온 그 순간
+//    0.6초 뒤에 준비를 눌러 버려서, 상대 `rtRole` 이 도착하기 전에 컨트롤러로 확정됐다
+//    (`_pickRole` 은 준비 중에 역할을 못 바꾼다) — 폴백을 넣어도 발동할 틈이 없다.
+//    그래서 상대 역할이 올 때까지 최대 ROLE_WAIT_MS 자동 준비를 미룬다.
+//  ⚠ 희망 역할을 **명시한 사람은 덮지 않는다** — 양쪽이 ⚔ 컨트롤러를 골랐으면 컨vs컨
+//    그대로다(2026-08-21 태현님: "컨트롤러끼리도 싸울 수 있어야 한다"를 깨지 않는 자리).
+GAME.RtLobbyScene.ROLE_WAIT_MS = 2500;
+
+//  ⚠⚠ **배정 규칙을 씬 안에 두지 않는다.** 씬 안에만 있으면 헤드리스 도구가 그 코드를
+//    못 타서 「실제 게임과 다른 것」을 재게 된다(v3.14 에서 소환수 배수로 겪은 그것).
+//    순수 함수라 소켓·Phaser 에 안 닿고, `tools/botstrat-audit.js` 가 **이 함수를** 부른다.
+//  o = { host, haveSaved, theirRole: 'controller'|'strategist'|null, pref: null|'controller'|'strategist' }
+GAME.RtLobbyScene.roleFor = function (o) {
+  o = o || {};
+  if (o.pref === 'strategist' && o.haveSaved) return 'strategist';
+  if (o.pref === 'controller') return 'controller';
+  //  ← **누락됐던 폴백.** 손님이 (배치가 없어서) 컨트롤러로 왔으면 방장이 전략가다.
+  if (o.host) return (o.theirRole === 'controller' && o.haveSaved) ? 'strategist' : 'controller';
+  return o.haveSaved ? 'strategist' : 'controller';
+};
+
+GAME.RtLobbyScene.prototype._quickAutoRole = function () {
+  var NR = GAME.NetRoom, self = this;
+  if (!this._quick || this._ready || this._coop) return;
+  if (NR.peers.length < 2) { this._quickRoleAt = null; return; }
+  if (this._quickRoleAt == null) this._quickRoleAt = Date.now();
+  var want = GAME.RtLobbyScene.roleFor({
+    host: NR.me === NR.host,
+    haveSaved: !!(GAME.Formations.loadSaved().length),
+    theirRole: this._theirRole,
+    pref: GAME.RtLobbyScene.prefRole
+  });
+  if (this._myRole !== want) this._pickRole(want);
+  if (!this._theirRole && (Date.now() - this._quickRoleAt) < GAME.RtLobbyScene.ROLE_WAIT_MS) return;
+  this.time.delayedCall(600, function () {
+    if (self.scene.isActive() && self._quick && !self._ready && !self._roleOk()) self._toggleReady();
+  });
 };
 
 GAME.RtLobbyScene.prototype._roleOk = function () {
@@ -360,6 +447,10 @@ GAME.RtLobbyScene.prototype._onRelay = function (from, data) {
   if (!data) return;
   if (data.type === 'rtRole') {
     this._theirRole = data.role || null;
+    //  ⚠ 폴백은 **여기서** 걸린다 — 상대 역할을 알게 된 순간이 방장이 전략가로 돌아설
+    //    수 있는 유일한 자리다. `_onRoom` 만 보고 있으면(peers/rtt 이벤트) 상대가
+    //    역할을 고치는 것을 못 본다.
+    this._quickAutoRole();
     this._refreshRoleUi();
   } else if (data.type === 'rtCoop' && data.world) {
     //  협동 방(S-C) — 방장이 알린 세계로 굳는다(코드 입장이라 목록을 안 거친 손님도 안다).
@@ -441,18 +532,57 @@ GAME.RtLobbyScene.prototype._coopMode = function (w) {
   });
 };
 
-// ── 연습 대전(봇) — 난이도를 고르고 준비 화면으로 (v3.0, 2026-09-02) ──────────
+// ── 연습 대전(봇) — **역할**을 고르고 난이도를 고른다 (v3.0 → v4 3단계) ────────
+//  ⚠⚠ 2026-12-05 까지 이 화면은 **난이도만** 물었고 `beginLocal` 이 두 역할을
+//    컨트롤러로 박았다(js/rtflow.js) — 상대가 없는 사람은 이 게임의 본 모습을
+//    한 번도 볼 수 없었다. 지금은 역할이 먼저고 **기본값이 비대칭**이다.
+//  ⚠ 컨vs컨을 지우지 않는다(2026-08-21 태현님) — 셋째 줄로 남긴다.
+//  ⚠ 전략가는 저장된 배치가 필요하다(`RtFlow.commitDefault` 가 없으면 흐름을 무른다)
+//    → 없으면 **잠긴 줄로 보여 준다**. 숨기면 목표가 안 된다(해금 사다리와 같은 규율).
 GAME.RtLobbyScene.prototype._practice = function () {
   var self = this;
   if (this._joined) return;
   var B = GAME.RtBot;
   if (!B) { this._setStatus('⚠ 봇 모듈이 없습니다'); return; }
+  if (!GAME.Modal) { this._setStatus('⚠ 팝업 모듈이 없습니다'); return; }
+  var haveSaved = !!(GAME.Formations.loadSaved().length);
   GAME.Modal.open(this, {
-    title: '🤖 연습 대전 — 난이도',
-    items: B.ORDER.map(function (k) { return { key: k, name: B.LEVELS[k].name, note: B.LEVELS[k].note }; }),
+    title: '🤖 연습 대전 — 내 역할',
+    items: [
+      { key: 'controller', name: '⚔ 컨트롤러 — 영웅 하나로 뚫는다',
+        note: '봇이 전략가 — 진형으로 막는다' },
+      { key: 'strategist', name: (haveSaved ? '' : '🔒 ') + '🛡 전략가 — 진형으로 막는다',
+        disabled: !haveSaved,
+        note: haveSaved ? '봇이 컨트롤러 — 내 전장으로 막는다'
+                        : '대전 → 내 전장 만들기가 먼저' },
+      { key: 'duel', name: '⚔ 컨트롤러끼리 — 영웅 결투',
+        note: '둘 다 영웅 하나 · 조작만 겨룬다' }
+    ],
+    onPick: function (it) {
+      if (it.disabled) return;
+      GAME.Modal.close();
+      self._practiceLevel(it.key);
+    }
+  });
+};
+
+GAME.RtLobbyScene.prototype._practiceLevel = function (role) {
+  var self = this, B = GAME.RtBot;
+  var lab = role === 'strategist' ? '🛡 전략가' : (role === 'duel' ? '⚔ 영웅 결투' : '⚔ 컨트롤러');
+  GAME.Modal.open(this, {
+    title: '🤖 연습 대전 (' + lab + ') — 난이도',
+    items: B.ORDER.map(function (k) {
+      var L = B.LEVELS[k];
+      //  비대칭이면 난이도가 곧 **진형 예산**이다 — 무엇이 세지는지 화면이 말한다.
+      var note = (role === 'controller')
+        ? ('진형 예산 ' + (B.STRAT_BUDGET[k] || '?') +
+           (k === 'hard' ? ' · 내 영웅의 카운터를 읽는다' : ''))
+        : L.note;
+      return { key: k, name: L.name, note: note };
+    }),
     onPick: function (it) {
       GAME.Modal.close();
-      GAME.RtFlow.beginLocal(it.key);
+      GAME.RtFlow.beginLocal(it.key, role);
       self._started = true;             //  shutdown 이 방을 정리하지 않게(방 없음)
       self.scene.start('RtPrep');
     }

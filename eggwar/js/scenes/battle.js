@@ -933,15 +933,17 @@ GAME.BattleScene.prototype.create = function () {
   var PHONE = GAME.CONFIG.PHONE;
   var padMode0 = GAME.isTouch && (P || PHONE);
 
-  // 세로 터치: 전장을 화면 거의 전체로 키우고(HUD 위 · 버튼은 전장 위에 겹침),
-  // 손가락 두 개 이상을 동시에 받도록 포인터를 늘린다(이동+스킬 동시 입력).
-  // 씬을 나갈 때 반드시 되돌린다 — 배치 화면은 HUD 가 아레나 아래에 있어 이 모드면 깨진다.
-  // (아레나 시작 y 는 HUD 를 만든 뒤 **실측 바닥**으로 다시 잡는다 — 아래 참조)
-  GAME.Iso.setMode('default');
-  if (padMode0) {
-    this.events.once('shutdown', function () { GAME.Iso.setMode('default'); });
-  //  ⚠ 실시간 전용 기하를 쓰고 있었으면 **반드시 되돌린다** — 안 되돌리면
-  //    탑·수성·로비가 폰 크기로 굴러간다(씨를 떠나도 CONFIG 는 살아있다).
+  //  ⚠⚠ 실시간 전용 기하를 쓰고 있었으면 **반드시 되돌린다** — 안 되돌리면
+  //    탑·수성·로비가 폰 크기로 굴러간다(씬을 떠나도 CONFIG 는 살아 있다).
+  //  ⚠⚠ 2026-12-05: 이 등록이 `padMode0` 분기 **안에** 있었다. 기하를
+  //    바꾸는 조건은 `PROFILE !== 'phone'` 인데 되돌리는 조건은
+  //    `isTouch && (PORTRAIT || PHONE)` 이라, **PC 프로필과 `?tall=1` 강제에서는
+  //    핸들러가 등록조차 안 됐다** → 한 판을 돌린 뒤 ARENA·WORLD_SCALE·
+  //    ZONE_*·MAP_SPAN 이 808×378·0.556 에 영구 잔류한다.
+  //    폰 전용 라이브라 실사용자 영향은 0 이지만 **헤드리스 감사 숫자 전부**가
+  //    그 잔류 위에서 측정되고 있었다(한 프로세스에서 여러 판을 돌리면 즉시 어긋난다).
+  //    → 분기 **밖**으로 옮긴다. 핸들러 자신이 `_rtGeoSaved` 가 없으면 즉시 돌아가므로
+  //      실시간이 아닌 판에서는 아무 일도 하지 않는다.
   var _geoSelf = this;
   this.events.once('shutdown', function () {
     var g = _geoSelf._rtGeoSaved;
@@ -952,6 +954,14 @@ GAME.BattleScene.prototype.create = function () {
     CF.MAP_SPAN = g.MAP_SPAN;
     _geoSelf._rtGeoSaved = null;
   });
+
+  // 세로 터치: 전장을 화면 거의 전체로 키우고(HUD 위 · 버튼은 전장 위에 겹침),
+  // 손가락 두 개 이상을 동시에 받도록 포인터를 늘린다(이동+스킬 동시 입력).
+  // 씬을 나갈 때 반드시 되돌린다 — 배치 화면은 HUD 가 아레나 아래에 있어 이 모드면 깨진다.
+  // (아레나 시작 y 는 HUD 를 만든 뒤 **실측 바닥**으로 다시 잡는다 — 아래 참조)
+  GAME.Iso.setMode('default');
+  if (padMode0) {
+    this.events.once('shutdown', function () { GAME.Iso.setMode('default'); });
     this.input.addPointer(2);          // 기본 1개 + 2개 = 스틱 + 버튼 2개 동시
   }
 
@@ -2836,7 +2846,11 @@ var towerRec = null, runRec = null, goldGained = 0, bossDrop = null, bonusShown 
         rtResult = { invalid: true };
       } else {
         var rtWon = this.state.winner === this.rt.meTeam;
-        var rr = GAME.RtScore.record(rtWon, (this.rt.their && this.rt.their.rtScore) || 0);
+        //  ⚠ 역할을 **명시로** 넘긴다(2026-12-05) — 안 넘기면 `RtScore` 가
+        //    전역(`RtFlow.myRole`)을 보고 해석하는데, 이 판의 정본은 **세팅 스냅샷**이다.
+        //    둘이 갈라지면 엉뚱한 사다리가 움직인다(정본이 둘이면 갈라진다).
+        var rr = GAME.RtScore.record(rtWon, (this.rt.their && this.rt.their.rtScore) || 0,
+                                     (this.rt.my && this.rt.my.role) || undefined);
         //  ⚠ 전장 키를 실어 보낸다 — 결과 화면이 «어떤 판이었나» 를 말하려면 필요하다.
         //    알이 깨져 끝난 판인지도 같이 넣는다(그게 이 맵의 승패 규칙이다).
         //  ⚠ 티어·승급 판정은 **RtScore.record 가 돌려준 것**을 그대로 싣는다.
@@ -5233,6 +5247,9 @@ GAME.BattleScene.prototype._drawRtMap = function (g, M) {
 GAME.BattleScene.prototype._rtCompose = function () {
   var rt = this.rt;
   var A = GAME.CONFIG.ARENA;
+  //  ⚠ 씬 인스턴스는 재사용된다 — 얹는 상태는 **매 판 되돌린다**(이 저장소에서 같은
+  //    계열 사고가 네 번 났다: `_dropShown` · `_combo` · `_finishZoomMs` · `scoutSummary`).
+  this._rtEcon = null;
   var setups = {};
   setups[rt.meTeam] = rt.my;
   setups[rt.meTeam === 'controller' ? 'strategist' : 'controller'] = rt.their;
@@ -5242,13 +5259,47 @@ GAME.BattleScene.prototype._rtCompose = function () {
     var team = order[si], su = setups[team] || {};
     var top = team === 'strategist';              // strategist 팀 라벨 = 위쪽 진영
     if (su.role === 'strategist') {
+      //  ── 전략가 경제 (2026-12-05 · v4 3단계 E) ────────────────────────────
+      //  ⚠⚠ **스냅샷은 망에서 오는 값이라 믿지 않는다.** 보내는 쪽
+      //    (`ArenaBuild.RtStrategist.payload`, arenabuild.js)이 이미 상한을
+      //    집행하지만, 받는 쪽도 **같은 순수 함수**로 다시 집행한다 —
+      //    옛 클라이언트·손으로 고친 저장소·나중에 생길 봇 전략가가 모두 이 문을
+      //    지난다. 같은 함수라 결과가 같고(록스텝), 다르면 그건 상대가 보낸
+      //    스냅샷이 계약을 어긴 것이므로 **깎는 쪽이 맞다.**
+      //  ⚠ 「예산 동일화」(CLAUDE.md)의 실시간 구현 자리다 — 두 역할의 상한이
+      //    `Arena.BUDGET` **한 숫자**에서 나온다(환율 `RtStrategist.ROLE_K`).
+      //  ⚠ `su.budget` 은 참고만 한다(상대가 선언한 값). 집행 상한은 **내 쪽의
+      //    `cap()`** 과 둘 중 작은 값이다 — 상대가 큰 숫자를 적어 보내도 안 듣는다.
+      var RST = GAME.ArenaBuild && GAME.ArenaBuild.RtStrategist;
       var units = (su.formation && su.formation.units) || [];
+      var fLv = su.unitLv || null;
+      if (RST) {
+        var myCap = RST.cap();
+        var cap = (su.budget > 0) ? Math.min(myCap, Math.round(su.budget)) : myCap;
+        var en = RST.enforce(units, fLv, cap);
+        units = en.units; fLv = en.unitLv;
+        //  집행 결과를 남겨 둔다 — **지금 읽는 곳은 없다**(화면에 안 띄운다).
+        //  나중에 `?diag=1` 줄이나 `rtlog` 에 실을 때 쓸 자리이고, 그때까지는
+        //  디버거로 들여다보는 창이다. 쓰는 사람이 생기면 `init` 초기화를 같이 보라.
+        this._rtEcon = { team: team, cost: en.cost, cap: en.cap,
+                         droppedLv: en.droppedLv, droppedUnits: en.droppedUnits };
+      }
       for (var i = 0; i < units.length; i++) {
         var e = units[i];
         if (!GAME.UNITS[e.type]) continue;
         var w = GAME.Formations.toWorld(e);
         //  저장 배치는 위쪽 기준 — 아래 팀이면 세로로 거울.
         var wy = top ? w.y : (A.y + A.bottom - w.y);
+        //  ⚠⚠ **구매한 등급으로 세운다** — 비동기 대전 경로(위쪽 진형 루프)는
+        //    `UnitLevel.createUnitAt` 으로 이미 그렇게 했는데 실시간만 빠져 있어
+        //    전략가가 **등급을 돈만 내고 못 받고** 있었다(1단계 실측 ⓖ).
+        //  ⚠ 배수는 `UnitLevel.MODS` 한 곳에서 나온다(복제 금지). 층 강화(mods)는
+        //    실시간에 없으므로 안 넘긴다 — PACE 가 `!!this.tower` 로 꺼지는 것과 같다.
+        var ulv = (fLv && fLv[e.type]) || 1;
+        if (ulv > 1 && GAME.UnitLevel && GAME.UnitLevel.createUnitAt) {
+          this.state.units.push(GAME.UnitLevel.createUnitAt(e.type, w.x, wy, team, ulv, null));
+          continue;
+        }
         this.state.units.push(GAME.Combat.createUnit(e.type, w.x, wy, team));
       }
     } else {

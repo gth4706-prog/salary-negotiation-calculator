@@ -28,9 +28,52 @@ GAME.RtScore = {
   EPOCH: 20260914,
   START: 1000,
 
+  // ══════════════════════════════════════════════════════════════════════════
+  //  역할별 레이팅 분리 (2026-12-05 · v4 3단계 E)
+  //
+  //  왜: 이 게임은 **완전 비대칭**이다 — 승패 축조차 좌우로 다르다(전략가는 전멸,
+  //  컨트롤러는 영웅 사망, js/combat.js `pvpRealtime`). 그런데 `record` 가 역할을
+  //  **인자로 안 받아** 전략가로 이긴 판과 컨트롤러로 이긴 판이 **같은 사다리**를
+  //  움직였다(1단계 실측: 두 역할의 delta·점수가 완전히 같다).
+  //  그러면 한 역할을 잘하는 사람의 점수가 다른 역할의 실력을 **거짓으로 증명**한다.
+  //  선례: 비대칭 게임은 역할별 레이팅을 분리하고 역할 편중은 **보상으로** 푼다
+  //  (Dead by Daylight — 살인마/생존자 등급이 독립이다). v4 1단계 못박은 결정 4번.
+  //
+  //  ⚠⚠ **티어 사다리(EPOCH 20260914 · 전원 1000 시작)를 깨지 않는다.**
+  //    `EPOCH` 를 올리면 전원이 1000 으로 되돌아간다 — 그것은 이번 변경이 요구하는
+  //    일이 아니다. 그래서 **별도 도장**(`ROLE_EPOCH`)을 찍고 한 번만 이전한다.
+  //  이전 규칙 — **점수를 한 톨도 잃지 않는다**:
+  //    · `score`·`best` 는 **두 사다리에 그대로 복사**한다. 올라온 점수가 어느 역할
+  //      것인지 알 방법이 없으니, 어느 쪽도 잃지 않는 쪽을 택한다(한 사다리를
+  //      1000 으로 되돌리면 그건 벌이다).
+  //    · `wins`·`losses` 는 **controller 칸에 전부** 넣는다. 합을 보존해야 하므로
+  //      양쪽에 복사할 수 없고(두 배가 된다), 제품이 컨트롤러로 기울어 있었다
+  //      (`RtFlow.beginLocal` 이 양쪽을 controller 로 박고, 1단계 조사에서
+  //      하네스 역할 쌍 전부가 controller/controller 였다).
+  //    · `coop` 은 **안 건드린다** — 점수 사다리가 아니라 다른 축이다(세계별 승수).
+  ROLES: ['controller', 'strategist'],
+  ROLE_EPOCH: 20261205,
+
   _key: function () { return (GAME.Account && GAME.Account.current()) || 'guest'; },
 
-  get: function () {
+  //  지금 어느 사다리를 보고 있는가 — 역할을 **안 받은 호출**의 기본값.
+  //  ⚠ `record` 는 역할을 받는 것이 정식이고, 이 해석기는 **읽기 쪽 호환**을 위한
+  //    것이다(versus·profile·rank·score 가 `get().score` 를 역할 없이 읽는다).
+  //  ⚠ 전투 중·결과 화면에서는 `RtFlow.myRole` 이 그 판의 역할이다(`begin` 이 세우고
+  //    다음 `begin` 까지 안 지운다). 밖에서는 마지막으로 플레이한 역할을 쓴다.
+  viewRole: function (rec) {
+    var r = (GAME.RtFlow && GAME.RtFlow.myRole) || null;
+    if (r === 'strategist' || r === 'controller') return r;
+    //  판 밖(랭킹·프로필)에서는 **마지막으로 플레이한 역할**을 보여 준다.
+    r = rec && rec.lastRole;
+    if (r === 'strategist' || r === 'controller') return r;
+    return 'controller';
+  },
+  _normRole: function (role) {
+    return role === 'strategist' ? 'strategist' : 'controller';
+  },
+
+  get: function (role) {
     var all = GAME.Store.get(this.KEY, {});
     var rec = all[this._key()];
     if (!rec) rec = { score: this.START, best: this.START, wins: 0, losses: 0, epoch: this.EPOCH };
@@ -44,9 +87,62 @@ GAME.RtScore = {
       rec.best = this.START;
       rec.wins = 0;
       rec.losses = 0;
+      delete rec.roles;                    //  옛 사다리의 역할 칸도 같이 비운다
+      delete rec.roleEpoch;
       this._save(rec);
     }
+    //  역할 칸 이전 — **한 번만**(도장이 같으면 안 움직인다).
+    if (rec.roleEpoch !== this.ROLE_EPOCH || !rec.roles) {
+      rec.roles = {
+        controller: { score: rec.score, best: rec.best || rec.score,
+                      wins: rec.wins || 0, losses: rec.losses || 0 },
+        strategist: { score: rec.score, best: rec.best || rec.score, wins: 0, losses: 0 }
+      };
+      rec.roleEpoch = this.ROLE_EPOCH;
+      this._save(rec);
+    }
+    if (role) return this._roleRec(rec, role);
+    this._syncView(rec);
     return rec;
+  },
+
+  //  한 역할의 사다리 — 없으면 시작값으로 만든다(저장은 하지 않는다).
+  _roleRec: function (rec, role) {
+    role = this._normRole(role);
+    if (!rec.roles) rec.roles = {};
+    var r = rec.roles[role];
+    if (!r) r = rec.roles[role] = { score: this.START, best: this.START, wins: 0, losses: 0 };
+    if (r.score === undefined) r.score = this.START;
+    if (r.best === undefined) r.best = r.score;
+    return r;
+  },
+
+  //  ── 윗칸은 이제 **파생 뷰**다 ─────────────────────────────────────────────
+  //  `score/best/wins/losses` 를 읽는 곳이 여럿이다(versus·profile·rank·score·
+  //  heroes·towerchar·cloudsave·rtflow). 전부 고치는 대신 **뜻을 정하고 맞춰 둔다**:
+  //    score  = **지금 보고 있는 역할**의 사다리 점수(= 내 현재 랭크)
+  //    best   = 두 사다리 최고점 중 큰 값
+  //    wins/losses = 두 사다리 **합**(평생 전적 — 영웅 진화 조건 `rtWins` 가 이것을
+  //                  읽는다. 사다리를 쪼갰다고 진화가 멀어지면 그건 벌이다)
+  //  ⚠ 이 함수는 저장하지 않는다 — 파생값을 저장하면 어느 쪽이 정본인지 흐려진다.
+  _syncView: function (rec) {
+    var c = this._roleRec(rec, 'controller'), s = this._roleRec(rec, 'strategist');
+    rec.score = this._roleRec(rec, this.viewRole(rec)).score;
+    rec.best = Math.max(c.best || 0, s.best || 0);
+    rec.wins = (c.wins || 0) + (s.wins || 0);
+    rec.losses = (c.losses || 0) + (s.losses || 0);
+    return rec;
+  },
+
+  //  역할별 요약 — 프로필·랭킹이 「두 사다리」를 나란히 보여 줄 때 쓴다.
+  roleSummary: function () {
+    var rec = this.get(), out = {};
+    for (var i = 0; i < this.ROLES.length; i++) {
+      var k = this.ROLES[i], r = this._roleRec(rec, k);
+      out[k] = { score: r.score, best: r.best, wins: r.wins || 0, losses: r.losses || 0,
+                 tier: this.tierOf(r.score) };
+    }
+    return out;
   },
 
   // ── 티어 (2026-09-14 태현님: "티어시스템과 랭크점수… 모두 1000점에서 시작…
@@ -113,30 +209,49 @@ GAME.RtScore = {
   },
 
   //  판이 끝나면 한 번. oppScore 는 상대의 실시간 점수(rtSetup 교환값).
-  record: function (won, oppScore) {
+  //  ⚠⚠ role = 그 판에서 내가 맡은 역할('controller' | 'strategist'). **그 역할의
+  //    사다리만** 움직인다. 안 넘기면 `viewRole()`(= `RtFlow.myRole`)로 해석한다 —
+  //    `js/scenes/battle.js` 의 호출부는 다른 갈래 소유라 못 고쳤고, 역할의 정본은
+  //    어차피 `RtFlow` 가 들고 있다(세팅 스냅샷의 `role` 과 같은 값).
+  //  ⚠ **상대 점수도 상대의 역할 사다리 것이다** — `rtflow.js` 가 싣는
+  //    `setup.rtScore = RtScore.get().score` 가 `viewRole()` 을 지나므로 그렇다.
+  //    비대칭 판에서 두 사람은 서로 **다른 사다리**에 있고, 등락 공식은 「상대가
+  //    강하면 많이 얻는다」만 보므로 다른 사다리의 점수를 비교하는 것이 맞다.
+  record: function (won, oppScore, role) {
     var rec = this.get();
-    var before = rec.score;
+    role = this._normRole(role || this.viewRole());
+    var me = this._roleRec(rec, role);
+    var before = me.score;
     var opp = (oppScore > 0) ? oppScore : this.START;
-    var delta = won ? GAME.Arena.gainFor(rec.score, opp)
-                    : -GAME.Arena.lossFor(rec.score, opp);
-    rec.score = Math.max(0, rec.score + delta);
-    if (rec.score > rec.best) rec.best = rec.score;
-    if (won) rec.wins++; else rec.losses++;
+    var delta = won ? GAME.Arena.gainFor(me.score, opp)
+                    : -GAME.Arena.lossFor(me.score, opp);
+    me.score = Math.max(0, me.score + delta);
+    if (me.score > me.best) me.best = me.score;
+    if (won) me.wins = (me.wins || 0) + 1; else me.losses = (me.losses || 0) + 1;
+    rec.lastRole = role;
+    this._syncView(rec);
     this._save(rec);
     //  서버 랭킹 보고 — 실패해도 로컬은 이미 반영됐다(다음 판에 또 보고된다).
+    //  ⚠ 서버 `agg.rt` 칸은 **하나**다(역할 칸이 없다 — server/ 는 이 갈래 소유가
+    //    아니라 스키마를 못 늘린다). 그래서 **두 사다리 중 높은 쪽**을 보낸다:
+    //    단조롭게 자라므로 서버의 max 병합(js/cloudsave.js `rt`)과 어긋나지 않고,
+    //    랭킹판이 「이 사람의 가장 높은 사다리」를 보여 준다.
+    //    역할별 랭킹은 서버 칸이 생겨야 한다(5단계 서버 작업 몫).
     if (GAME.Api && GAME.Api.enabled && GAME.Api.enabled()) {
       var id = GAME.Account.current();
       if (id) {
+        var top = Math.max(this._roleRec(rec, 'controller').score,
+                           this._roleRec(rec, 'strategist').score);
         GAME.Api._fetch('/score', {
           method: 'POST',
-          body: JSON.stringify({ id: id, score: 0, won: false, rt: rec.score })
+          body: JSON.stringify({ id: id, score: 0, won: false, rt: top })
         })['catch'](function () { return null; });
       }
     }
     //  ⚠ **승급·강등을 여기서 판정해 돌려준다.** 화면이 점수만 받으면 «올랐다» 를
     //    말할 수 없고, 결과 화면이 스스로 티어를 다시 계산하면 판정이 두 벌이 된다.
-    var pv = this.tierOf(before), nw = this.tierOf(rec.score);
-    return { delta: delta, score: rec.score,
+    var pv = this.tierOf(before), nw = this.tierOf(me.score);
+    return { delta: delta, score: me.score, role: role,
              tier: nw, prevTier: pv,
              promoted: (nw.min > pv.min) || (nw.min === pv.min && nw.div < pv.div),
              demoted:  (nw.min < pv.min) || (nw.min === pv.min && nw.div > pv.div) };

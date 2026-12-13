@@ -186,10 +186,10 @@ GAME.RtLobbyScene.prototype._askRole = function (title, done) {
       { key: 'auto', name: '🎲 자동 — 상대와 다른 역할로 (권함)',
         note: '상대와 다른 역할로 맞춥니다 (권함)' },
       { key: 'controller', name: '⚔ 컨트롤러 — 영웅 하나로 뚫는다',
-        note: '상대도 컨트롤러면 영웅 결투' },
+        note: '황금알 두 개를 탈취하세요' },
       { key: 'strategist', name: (haveSaved ? '' : '🔒 ') + '🛡 전략가 — 진형으로 막는다',
         disabled: !haveSaved,
-        note: haveSaved ? '저장된 내 전장으로 막습니다'
+        note: haveSaved ? '부대에 이동 명령을 내려 55초를 버티세요'
                         : '로비 → 🎭 역할 에서 진형 만들기' }
     ],
     onPick: function (it) {
@@ -322,7 +322,7 @@ GAME.RtLobbyScene.prototype._onRoom = function () {
     this._readyBtn = UI.button(this, W / 2, y0 + bh / 2 + (PH ? 96 : 128), Math.min(W - 40, 520), bh,
       '⚔ 준비 완료', function () { self._toggleReady(); });
     UI.text(this, W / 2, y0 + bh / 2 + (PH ? 96 : 128) + bh / 2 + 8,
-      '둘 다 준비하면 60초 동안 배치·장비를 고르고 전투가 시작됩니다',
+      '두 사람이 준비하면 진형과 영웅을 고릅니다',
       { size: 'micro', color: C.textDim, origin: 0.5, originY: 0 });
   }
   this._codeTxt.setText('방 코드  ' + NR.code);
@@ -350,6 +350,7 @@ GAME.RtLobbyScene.prototype._onRoom = function () {
         (pr === 'strategist' && GAME.Formations.loadSaved().length)) this._pickRole(pr);
   }
   //  빠른 대전 — 상대가 들어오면 역할·준비를 자동으로 잡는다(사람이 누를 것이 없다).
+  if(NR.peers.length===2 && this._myRole) GAME.NetRoom.relay({type:'rtRole',role:this._myRole});
   this._quickAutoRole();
   this._refreshRoleUi();
   //  방에 들어오면 상태 줄을 비운다 — 방 코드·참가자·지연을 전용 줄이 이미 말하고 있어
@@ -415,6 +416,8 @@ GAME.RtLobbyScene.prototype._roleOk = function () {
   //  협동(S-C) — 역할 검사가 없다. 둘 다 컨트롤러.
   if (this._coop) return GAME.NetRoom.peers.length < 2 ? '파트너를 기다리는 중' : null;
   if (!this._myRole) return '역할을 고르세요';
+  if (!this._theirRole) return '상대의 역할 선택을 기다리는 중';
+  if (this._theirRole === 'controller' && this._myRole === 'controller')return '한 명은 전략가를 선택하세요';
   if (this._theirRole === 'strategist' && this._myRole === 'strategist')
     return '전략가끼리의 대전은 다음 업데이트에서 — 한쪽은 컨트롤러로';
   if (this._myRole === 'strategist' && !GAME.Formations.loadSaved().length)
@@ -450,8 +453,8 @@ GAME.RtLobbyScene.prototype._refreshRoleUi = function () {
 
 GAME.RtLobbyScene.prototype._toggleReady = function () {
   var why = this._roleOk();
-  if (why) { this._setStatus('⚠ ' + why); return; }
-  if (this._ready) {                              // 취소
+  if (!this._ready && why) { this._setStatus('⚠ ' + why); return; }
+  if (this._ready) {                              // 준비 해제
     this._ready = false;
     GAME.NetRoom.setReady(false);
     this._readyBtn.text.setText('⚔ 준비 완료');
@@ -467,7 +470,9 @@ GAME.RtLobbyScene.prototype._toggleReady = function () {
 GAME.RtLobbyScene.prototype._onRelay = function (from, data) {
   if (!data) return;
   if (data.type === 'rtRole') {
+    var changed=this._theirRole!==data.role;
     this._theirRole = data.role || null;
+    if(changed && this._myRole) GAME.NetRoom.relay({type:'rtRole',role:this._myRole});
     //  ⚠ 폴백은 **여기서** 걸린다 — 상대 역할을 알게 된 순간이 방장이 전략가로 돌아설
     //    수 있는 유일한 자리다. `_onRoom` 만 보고 있으면(peers/rtt 이벤트) 상대가
     //    역할을 고치는 것을 못 본다.

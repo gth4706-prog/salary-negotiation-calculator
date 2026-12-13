@@ -1,6 +1,6 @@
 :root {
   /* 게임 폰트 스택 — GAME.CONFIG.FONT 와 동일해야 한다 */
-  --egg-font: "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "맑은 고딕", sans-serif;
+  --egg-font: "DuelText", "Malgun Gothic", "Apple SD Gothic Neo", "맑은 고딕", sans-serif;
 }
 
 /* ⚠ `html, body` 의 배경은 **건드리지 않는다.** 여기는 캔버스 둘레의 letterbox 로

@@ -309,6 +309,15 @@ GAME.RtBot.Brain.prototype.update = function (dtMs) {
   this.reactT = this.L.react;
 
   var h = this._hero();
+  if(!h && this.state.nest && this.side===this.state.nest.side){
+    var n=this.state.nest;
+    if(n.ticks>30 && n.ticks>=(this.nextSignal||0)){
+      var goal=GAME.Nest.goal(this.state,n.hero);
+      if(goal)this._queue({kind:'signal',group:this.L.tier===1?1:0,x:Math.round(goal.x),y:Math.round(goal.y)});
+      this.nextSignal=n.ticks+125;
+    }
+    return;
+  }
   if (!h || !h.alive) return;
   var e = this._enemy(h);
   if (!e) return;
@@ -405,6 +414,7 @@ GAME.RtBot.Brain.prototype.update = function (dtMs) {
     if (d > range * 0.8) { tx = e.x - ux * (range * 0.6); ty = e.y - uy * (range * 0.6); }
     else { tx = h.x + uy * 30; ty = h.y - ux * 30; }
   }
+  if(this.state.nest){var target=GAME.Nest.goal(this.state,h);if(target){tx=target.x;ty=target.y;}}
   var p = this._safePoint(tx, ty, h.def.radius || 16);
   if (!this.lastMove || Math.abs(this.lastMove.x - p.x) > 12 || Math.abs(this.lastMove.y - p.y) > 12) {
     this.lastMove = { x: p.x, y: p.y };

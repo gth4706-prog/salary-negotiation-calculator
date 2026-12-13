@@ -19,7 +19,7 @@
 //
 // 비상 정지(전 사용자 즉시 원복): 이 파일을 아래 한 줄로 바꿔 배포한다.
 //   self.addEventListener('install', function () { self.registration.unregister(); });
-var CACHE = 'eggwar-v2';
+var CACHE = 'eggwar-v4.0.0';
 
 self.addEventListener('install', function (e) {
   self.skipWaiting();
@@ -29,7 +29,7 @@ self.addEventListener('activate', function (e) {
   e.waitUntil((async function () {
     var names = await caches.keys();
     await Promise.all(names.map(function (n) {
-      return n === CACHE ? Promise.resolve() : caches.delete(n);
+      return n !== 'eggwar-v2' && !/^eggwar-v[0-9.]+$/.test(n) || n === CACHE ? Promise.resolve() : caches.delete(n);
     }));
     await self.clients.claim();
   })());
@@ -41,7 +41,8 @@ function cacheable(req) {
   var u;
   try { u = new URL(req.url); } catch (e) { return false; }
   if (u.origin !== self.location.origin) return false;
-  if (u.pathname.indexOf('/api/') === 0) return false;
+  if (u.pathname.indexOf(new URL(self.registration.scope).pathname) !== 0) return false;
+  if (/\/(api|rooms?|ice|health|ws)(\/|$)/.test(u.pathname)) return false;
   return true;
 }
 
@@ -65,10 +66,9 @@ self.addEventListener('fetch', function (e) {
   if (req.mode === 'navigate') {
     e.respondWith((async function () {
       try {
-        var fresh = await fetch(req);
+        var fresh = await fetch(req,{cache:'no-cache'});
         if (fresh && fresh.ok) {
-          var c = await caches.open(CACHE);
-          await c.put(req, fresh.clone());
+          try { var c = await caches.open(CACHE); await c.put(req, fresh.clone()); } catch (ignore) {}
         }
         return fresh;
       } catch (err) {

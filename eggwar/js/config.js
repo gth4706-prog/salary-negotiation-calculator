@@ -70,7 +70,7 @@ GAME.CONFIG = (function () {
   var PROFILE;
   if (forced) PROFILE = forced[1] === '1' ? 'tall' : 'pc';
   else if (GAME.isTouch && coarse && maxDim < 1100) PROFILE = 'phone';
-  else PROFILE = 'pc';
+  else PROFILE = 'phone';
 
   var P = (PROFILE === 'tall');
 
@@ -268,7 +268,7 @@ GAME.CONFIG = (function () {
 
     // 게임 폰트 — 아래 GAME.Font 가 Jua(구글 폰트, 정확 서브셋 1파일)를 미리 받아둔다.
     // Jua 가 못 오면 이 스택의 다음 후보로 자동 폴백하므로 화면이 깨지지 않는다.
-    FONT: '"Jua", "Malgun Gothic", "Apple SD Gothic Neo", "맑은 고딕", sans-serif',
+    FONT: '"DuelText", "Malgun Gothic", "Apple SD Gothic Neo", "맑은 고딕", sans-serif',
 
     COLORS: {
       bg: 0x101018,
@@ -327,14 +327,14 @@ GAME.mirrorY = function (y) {
 //  — 깨지지 않는다. 재생성: scratchpad/dz2-mksubset.js
 // ═══════════════════════════════════════════════════════════════════════════
 GAME.Font = (function () {
-  var FAMILY = 'Jua';
+  var FAMILY = 'DuelText';
   // ── 2026-07-30 · **구글 폰트 → 자체 호스팅 서브셋으로 옮겼다** ────────────────
   // 여기 있던 `SUBSET` 문자열(고유 800자)은 삭제했다. 이유:
   //   구글 폰트 `text=` 는 **고유 800자까지만 파일 하나**로 준다(802자면 25개/491KB).
   //   문구가 늘어 실제로 쓰는 글자가 851자가 되자 넘친 51자가 폴백 폰트로 그려져
   //   **한 낱말 안에서 글꼴이 갈렸다** — 사용자 신고 "'레벨업'의 '벨업'이 다른 폰트"
   //   (실제로 벨·업 둘 다 서브셋 밖이었다). 서브셋에 빼도 되는 칸은 0자였다.
-  //   → `fonts/jua-subset.woff2` 를 직접 만들어 같은 도메인에서 준다.
+  //   → `fonts/Pretendard-Bold.woff2` 를 직접 만들어 같은 도메인에서 준다.
   //     900자를 담고도 **90KB** 다(구글 800자 판이 146KB 였다). 상한이 없어졌다.
   //   만드는 법: `node tools/font-build.js` · 빠진 글자 검사: `node tools/font-audit.js`
   //   라이선스: Jua 는 SIL OFL 1.1 — 서브셋·재배포 허용. `fonts/OFL.txt` 를 함께 배포한다.
@@ -363,15 +363,15 @@ GAME.Font = (function () {
   //  ⚠ 라이선스 문서(`fonts/OFL.txt`)를 **함께 배포해야 한다**(OFL 요건).
   //  ⚠ 글자를 더 넣으려면 `?text=` 로 다시 받아야 한다. 없는 글자는 폴백으로 떨어져
   //    배너만 다른 글씨체가 되어 어색해진다.
-  GAME.CONFIG.FONT_DISPLAY = 'Black Han Sans';
+  GAME.CONFIG.FONT_DISPLAY = 'DuelBlack';
   var style2 = d.createElement('style');
   style2.textContent =
-    '@font-face{font-family:"Black Han Sans";' +
-    'src:url("fonts/blackhansans-subset.woff2?v=3.00") format("woff2");' +
+    '@font-face{font-family:"DuelBlack";' +
+    'src:url("fonts/Pretendard-Black.woff2?v=3.00") format("woff2");' +
     'font-weight:400;font-style:normal;font-display:swap}';
   head.appendChild(style2);
 
-  var URL = 'fonts/jua-subset.woff2?v=0.65';
+  var URL = 'fonts/Pretendard-Bold.woff2?v=0.65';
   var style = d.createElement('style');
   style.textContent =
     '@font-face{font-family:"' + FAMILY + '";' +
@@ -390,7 +390,7 @@ GAME.Font = (function () {
     setTimeout(function () { done('timeout'); }, 2500);
     if (!d.fonts || !d.fonts.load) { done('no-font-api'); return; }
     // 파일이 하나라 글자 몇 개만 요청해도 통째로 받아진다.
-    d.fonts.load('16px "' + FAMILY + '"', '가나다ABC123')
+    Promise.all([d.fonts.load('16px DuelText','가나다ABC123'),d.fonts.load('16px DuelBlack','가나다ABC123')])
       .then(function () { done('ok'); })
       .catch(function () { done('load-failed'); });
   });

@@ -1,0 +1,44 @@
+#ver{display:none!important}
+#duelHome{container-type:size;position:absolute;inset:0;z-index:20;isolation:isolate;background:#101326;color:#faf7ed;font-family:DuelText,sans-serif;overflow:hidden;touch-action:manipulation}
+#duelHome *{box-sizing:border-box}
+#duelHome button{font-family:inherit;border:0;background:none;color:inherit;cursor:pointer;padding:0;touch-action:manipulation}
+#duelHome header,#duelHome footer{position:absolute;display:flex;align-items:center;gap:3cqw;padding:0 4cqw;left:0;right:0;height:15%;z-index:3}
+#duelHome header{top:0}
+#duelHome header strong{font:italic 8cqh/.95 DuelBlack;letter-spacing:-.065em;color:#ffdf56;transform:skew(-9deg)}
+#duelHome header span{font:4cqh DuelBlack;letter-spacing:-.055em;margin-left:-1.2cqw}
+#duelHome header button{margin-left:auto;font-size:3.5cqh;display:flex;align-items:center;gap:1cqw}
+#duelHome header button:before{content:'';width:2.4cqh;height:2.4cqh;border-radius:50%;background:#ffdf56}
+#duelHome header button.off:before{background:#777890}
+#duelHome main{position:absolute;inset:15% 0 17%;overflow:hidden;background:#111427}
+#duelHome main button{position:absolute;top:0;height:100%;width:54%;text-align:left;overflow:hidden;isolation:isolate;background:#254fd4;clip-path:polygon(0 0,100% 0,93% 39%,97% 38%,84% 100%,0 100%)}
+#duelHome main #army{right:0;background:#ea4931;clip-path:polygon(16% 0,100% 0,100% 100%,0 100%,13% 36%,9% 37%);text-align:right}
+#duelHome main button:before{content:'';position:absolute;inset:0;background:radial-gradient(#091228 21%,transparent 24%) 0 0/1.6cqh 1.6cqh;opacity:.3;mask-image:linear-gradient(-35deg,black,transparent 67%);z-index:-2}
+#duelHome #army:before{transform:scaleX(-1)}
+#duelHome .ink{position:absolute;width:31cqw;height:100%;right:1.5cqw;bottom:-1%;z-index:-1;transition:transform .2s ease-out}
+#duelHome #army .ink{left:1.5cqw;right:auto}
+#duelHome main button:hover .ink{transform:translateY(-1.6%) scale(1.035)}
+#duelHome main button:active{filter:brightness(1.18)}
+#duelHome main section{position:absolute;left:4cqw;top:13%;height:76%;display:flex;flex-direction:column;align-items:flex-start}
+#duelHome #army section{right:4cqw;left:auto;align-items:flex-end}
+#duelHome main small{font:italic 3.1cqh DuelBlack;letter-spacing:.12em;color:#ffed9c}
+#duelHome h1{font: min(9.8cqh,5cqw)/1.2 DuelBlack;letter-spacing:-.07em;margin:1cqh 0 2cqh}
+#duelHome p{font:min(3.9cqh,1.85cqw)/1.45 DuelText;letter-spacing:-.04em;margin:0;color:white}
+#duelHome main b{background:#101326;color:#fff9e4;display:block;padding:2cqh 2cqw;font: min(4.3cqh,2.2cqw) DuelBlack;letter-spacing:-.03em;transform:skew(-8deg);margin-top:auto}
+#duelHome main b i{font-style:normal;color:#ffdf56;margin-left:1cqw}
+#duelHome footer{bottom:0;height:17%;justify-content:space-between}
+#duelHome footer button{font-size:3.9cqh;letter-spacing:-.03em;min-height:11cqh;min-width:16cqw}
+#duelHome #level{text-align:left}
+#duelHome #build{text-align:right}
+#duelHome #room{padding:0 3.3cqw;color:#16182c;background:#ffdf56;transform:skew(-8deg);font:4.5cqh DuelBlack;min-width:32cqw}
+#duelHome #room small{font:3.2cqh DuelText;margin-left:1.5cqw}
+#duelHome button:focus-visible{outline:3px solid #fff;outline-offset:-4px}
+#duelHome footer button:active{opacity:.72}
+
+#duelHome header button{margin:0;min-height:11cqh;padding:0 1cqw}
+#duelHome header #rank{margin-left:auto}
+#duelHome header button:before{display:none}
+#duelHome main button{appearance:none}
+#duelHome main #hero{left:0}
+#duelHome main button:focus-visible{outline-offset:-6px}
+@media(max-aspect-ratio:3/2){#duelHome{height:65vw;top:50%;bottom:auto;transform:translateY(-50%)}}
+html.rot90 #duelHome{height:auto;top:0;bottom:0;transform:none}

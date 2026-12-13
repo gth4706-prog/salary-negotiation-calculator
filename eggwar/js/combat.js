@@ -1000,6 +1000,7 @@ GAME.Combat = {
       state.engagedAt = state.elapsed;
     }
 
+    if(state && state.nest && unit.isHero && state.nest.guard>0)eff=Math.round(eff*.45);
     unit.hp -= eff;
     unit.flash = 130;
 
@@ -4235,6 +4236,14 @@ GAME.Combat = {
     var tgt = null;
     //  실효 사거리(전장 규칙 fog) — 아래 교전 판정 전부가 이 값을 본다.
     var rngA = this.effRange(u, state);
+    if (u.march && state.elapsed < u.march.end && u.rootedFor<=0 && !def.immobile) {
+      if (this.dist(u,u.march)>5) {
+        this.moveToward(u,u.march.x,u.march.y,this.effSpeed(u)*dt);
+        return;
+      }
+      u.march=null;
+    }
+
 
     // 지원·설치 유닛은 교전하지 않으므로 진지 이탈/복귀(stance) 판정을 적용하지 않는다.
     // stance 를 먼저 돌리면 부상자를 따라가려는 이동을 매 프레임 되돌려 상쇄된다.
@@ -5290,6 +5299,7 @@ GAME.Combat = {
     //  그래서 승패 축을 영웅으로 못박는다 — 이 게임의 원래 약속(영웅 사망=패배)을
     //  양쪽에 대칭으로 적용한 것이다. 시간 초과는 남은 영웅 체력 비율로 가른다.
     if (state.pvpRealtime) {
+      if(state.nest){GAME.Nest.step(state);return;}
       var hC = null, hS = null;
       for (i = 0; i < state.units.length; i++) {
         var hh = state.units[i];

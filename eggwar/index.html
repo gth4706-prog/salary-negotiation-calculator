@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>계란들의 전쟁 — 계란 부족 비대칭 실시간 대전 게임 | 각잡살림</title>
-<meta name="description" content="계란 전사들의 부족 전쟁. 전략가는 진형을 짜고, 컨트롤러는 영웅 하나로 그 진형을 뚫는 비대칭 실시간 대전. 깰수록 AI가 학습해 어려워집니다. 설치 없이 브라우저에서 바로 플레이.">
+<meta name="description" content="황금알을 노리는 영웅과 부대를 지휘하는 전략가의 55초 공방전. 혼자 연습하거나 친구와 실시간으로 대결하세요.">
 <link rel="canonical" href="https://joeltool.com/eggwar/">
 <!-- ⚠️ 이 두 줄을 지우지 마세요. joeltool.com/eggwar/ 는 전체화면 캔버스라
      크롤러가 읽을 본문이 150자뿐입니다. 색인되면 사이트 평균 품질을 끌어내려
@@ -17,24 +17,25 @@
 <meta property="og:title" content="계란들의 전쟁 — 계란 부족 비대칭 실시간 대전">
 <meta property="og:description" content="계란 전사들의 전쟁. 진형을 짜는 사람과 영웅을 모는 사람이 같은 판에서 싸운다.">
 <meta property="og:type" content="website">
-<link rel="stylesheet" href="css/style.css?v=3.61">
+<link rel="stylesheet" href="css/style.css?v=4.0.0">
+<link rel="stylesheet" href="css/poster.css?v=4.0.0">
 
 <!-- 설치(PWA). 홈 화면에서 열면 주소창이 사라져 뷰포트가 흔들리지 않는다 —
      기종별 레이아웃 사고의 원인을 제거하는 것이 목적이다.
      viewport-fit=cover 는 일부러 넣지 않는다: 노치 아래로 캔버스가 파고들면
      letterbox 계산이 또 어긋난다. standalone 만으로 주소창 문제는 해결된다. -->
-<link rel="manifest" href="manifest.json?v=3.61">
-<meta name="theme-color" content="#123f96">
+<link rel="manifest" href="manifest.json?v=4.0.0">
+<meta name="theme-color" content="#101326">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="계란들의 전쟁">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=3.61">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=3.61">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=4.0.0">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4.0.0">
 </head>
 <body>
 <div id="game"></div>
-<div id="ver">v3.61</div>
+<div id="ver">v4.0.0</div>
 <div id="rotate">
   <div>
     <div id="rotate-icon">📱</div>
@@ -49,155 +50,150 @@
     <p>조금 더 큰 화면에서 열어주세요.</p>
   </div>
 </div>
-<!-- 무결성 검증(SRI). 이 파일만 남의 서버(CDN)에서 온다 — CDN 이 뚫리거나 중간에서
-     바뀌면 우리 게임 안에서 남의 코드가 그대로 돌고 localStorage(닉네임·기록)도 읽힌다.
-     해시가 1바이트라도 다르면 브라우저가 실행을 거부한다. 두 번 내려받아 동일함을 확인한 값이다.
-     ⚠ Phaser 버전을 올리면 해시도 반드시 다시 계산할 것 — 안 그러면 게임이 통째로 안 뜬다.
-     계산: curl -sL <url> | openssl dgst -sha384 -binary | openssl base64 -A -->
-<script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"
-        integrity="sha384-Fi7F0CYQBHYa+s2vvYJeiqvOQf3tuZ28vafRGXvMt7ijxNTVf3+eXPkNRIUi9JD2"
-        crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="vendor/phaser.min.js?v=4.0.0"></script>
 <!-- Phaser 의 타원 그리기가 호출마다 만들던 쓰레기를 없앤다(2026-08-05).
      ⚠ Phaser **바로 뒤**여야 한다 — 프로토타입을 갈아끼우므로 어떤 씬보다 먼저 돌아야 한다. -->
-<script src="js/gfxpool.js?v=3.61"></script>
+<script src="js/gfxpool.js?v=4.0.0"></script>
 <!-- 세로에서 게임을 90도 눕혀 가로로 — 잠금 API 없는 기기의 정답(js/rot90.js 주석) -->
-<script src="js/rot90.js?v=3.61"></script>
-<script src="js/config.js?v=3.61"></script>
-<script src="js/store.js?v=3.61"></script>
-<script src="js/pwa.js?v=3.61"></script>
-<script src="js/sound.js?v=3.61"></script>
-<script src="js/music.js?v=3.61"></script>
-<script src="js/api.js?v=3.61"></script>
-<script src="js/account.js?v=3.61"></script>
-<script src="js/score.js?v=3.61"></script>
-<script src="js/iso.js?v=3.61"></script>
-<script src="js/layout.js?v=3.61"></script>
-<script src="js/learn.js?v=3.61"></script>
-<script src="js/profile.js?v=3.61"></script>
-<script src="js/autoformation.js?v=3.61"></script>
-<script src="js/tower.js?v=3.61"></script>
-<script src="js/towerlearn.js?v=3.61"></script>
-<script src="js/defendtower.js?v=3.61"></script>
-<script src="js/towerrun.js?v=3.61"></script>
+<script src="js/rot90.js?v=4.0.0"></script>
+<script src="js/config.js?v=4.0.0"></script>
+<script src="js/store.js?v=4.0.0"></script>
+<script src="js/pwa.js?v=4.0.0"></script>
+<script src="js/sound.js?v=4.0.0"></script>
+<script src="js/music.js?v=4.0.0"></script>
+<script src="js/api.js?v=4.0.0"></script>
+<script src="js/account.js?v=4.0.0"></script>
+<script src="js/score.js?v=4.0.0"></script>
+<script src="js/iso.js?v=4.0.0"></script>
+<script src="js/layout.js?v=4.0.0"></script>
+<script src="js/learn.js?v=4.0.0"></script>
+<script src="js/profile.js?v=4.0.0"></script>
+<script src="js/autoformation.js?v=4.0.0"></script>
+<script src="js/tower.js?v=4.0.0"></script>
+<script src="js/towerlearn.js?v=4.0.0"></script>
+<script src="js/defendtower.js?v=4.0.0"></script>
+<script src="js/towerrun.js?v=4.0.0"></script>
 <!-- 영구 캐릭터(2026-08-01) — 탑이 더는 towerrun.js 의 도전(run) 개념을 안 쓴다.
      towerrun.js 는 대전(arenabuild.js)이 가격표를 빌려 쓰므로 그대로 둔다. -->
-<script src="js/towerchar.js?v=3.61"></script>
-<script src="js/droppopup.js?v=3.61"></script>
+<script src="js/towerchar.js?v=4.0.0"></script>
+<script src="js/droppopup.js?v=4.0.0"></script>
 <!-- 전장 말풍선(2026-08-22) — 적이 영웅을 발견하면 닉네임 부르며 도발한다. 순수 데이터. -->
-<script src="js/banter.js?v=3.61"></script>
-<script src="js/towershopitems.js?v=3.61"></script>
+<script src="js/banter.js?v=4.0.0"></script>
+<script src="js/towershopitems.js?v=4.0.0"></script>
 <!-- 통곡의 탑 대개편 — 층 배치 원형 / 층 조건.
      towerrun.js 뒤에 둔다: 둘 다 `TowerRun.get().seed` 를 읽어 원형·조건을 정한다. -->
-<script src="js/towercurriculum.js?v=3.61"></script>
-<script src="js/towerplan.js?v=3.61"></script>
-<script src="js/towerrule.js?v=3.61"></script>
+<script src="js/towercurriculum.js?v=4.0.0"></script>
+<script src="js/towerplan.js?v=4.0.0"></script>
+<script src="js/towerrule.js?v=4.0.0"></script>
 <!-- 대개편 2단계 — 구슬 효과표(내 쪽 행동) / 층 목표(이기는 길).
      두 갈래 문은 제거했다(2026-07-31). towerboon.js 는 이제 **효과 정의만** 담당하고,
      얻는 방법은 js/orb.js 가 쥔다. towerobjective 는 순서 자유이나 함께 둔다. -->
-<script src="js/towerboon.js?v=3.61"></script>
-<script src="js/traits.js?v=3.61"></script>
+<script src="js/towerboon.js?v=4.0.0"></script>
+<script src="js/traits.js?v=4.0.0"></script>
 <!-- 벡터 아이콘 — 원시함수(vecicon)가 먼저다. 특성·스킬 아이콘이 그걸 공유한다.
      복사본을 두면 두 화면의 화풍이 조용히 갈라진다(eggart.js 통합 때의 규율). -->
-<script src="js/vecicon.js?v=3.61"></script>
-<script src="js/traiticon.js?v=3.61"></script>
-<script src="js/skillicon.js?v=3.61"></script>
-<script src="js/tactics.js?v=3.61"></script>
-<script src="js/towerobjective.js?v=3.61"></script>
-<script src="js/unitlevel.js?v=3.61"></script>
-<script src="js/arena.js?v=3.61"></script>
-<script src="js/rtscore.js?v=3.61"></script>
-<script src="js/rtlog.js?v=3.61"></script>
+<script src="js/vecicon.js?v=4.0.0"></script>
+<script src="js/traiticon.js?v=4.0.0"></script>
+<script src="js/skillicon.js?v=4.0.0"></script>
+<script src="js/tactics.js?v=4.0.0"></script>
+<script src="js/towerobjective.js?v=4.0.0"></script>
+<script src="js/unitlevel.js?v=4.0.0"></script>
+<script src="js/arena.js?v=4.0.0"></script>
+<script src="js/rtscore.js?v=4.0.0"></script>
+<script src="js/rtlog.js?v=4.0.0"></script>
 <!-- 메타(v3.0): 업적·칭호·일일 과제 — 씬보다 먼저, 저장소만 만진다 -->
-<script src="js/achievements.js?v=3.61"></script>
-<script src="js/daily.js?v=3.61"></script>
-<script src="js/progress.js?v=3.61"></script>
-<script src="js/season.js?v=3.61"></script>
+<script src="js/achievements.js?v=4.0.0"></script>
+<script src="js/daily.js?v=4.0.0"></script>
+<script src="js/progress.js?v=4.0.0"></script>
+<script src="js/season.js?v=4.0.0"></script>
 <!-- 실시간 준비 흐름(2026-08-22) — 역할 확정 후 60초 준비 단계의 전역 상태 -->
-<script src="js/rtflow.js?v=3.61"></script>
-<script src="js/rtbot.js?v=3.61"></script>
-<script src="js/rtmaps.js?v=3.61"></script>
-<script src="js/arenabuild.js?v=3.61"></script>
-<script src="js/units.js?v=3.61"></script>
-<script src="js/heroes.js?v=3.61"></script>
-<script src="js/skillblurb.js?v=3.61"></script>
-<script src="js/items.js?v=3.61"></script>
-<script src="js/formations.js?v=3.61"></script>
+<script src="js/rtflow.js?v=4.0.0"></script>
+<script src="js/rtbot.js?v=4.0.0"></script>
+<script src="js/rtmaps.js?v=4.0.0"></script>
+<script src="js/arenabuild.js?v=4.0.0"></script>
+<script src="js/units.js?v=4.0.0"></script>
+<script src="js/heroes.js?v=4.0.0"></script>
+<script src="js/skillblurb.js?v=4.0.0"></script>
+<script src="js/items.js?v=4.0.0"></script>
+<script src="js/formations.js?v=4.0.0"></script>
 <!-- 실시간 대전 통신층(P3) — BASE 가 살아 있으면 켜진다. 호출부는 versus 계열 씬. -->
-<script src="js/netroom.js?v=3.61"></script>
-<script src="js/netrtc.js?v=3.61"></script>
-<script src="js/lockstep.js?v=3.61"></script>
-<script src="js/detmath.js?v=3.61"></script>
-<script src="js/combat.js?v=3.61"></script>
-<script src="js/input.js?v=3.61"></script>
-<script src="js/touchpad.js?v=3.61"></script>
-<script src="js/aihero.js?v=3.61"></script>
-<script src="js/ui.js?v=3.61"></script>
-<script src="js/ui-theme.js?v=3.61"></script>
-<script src="js/ui-hud.js?v=3.61"></script>
-<script src="js/theme-a.js?v=3.61"></script>
-<script src="js/theme-b.js?v=3.61"></script>
-<script src="js/theme-c.js?v=3.61"></script>
-<script src="js/theme-switch.js?v=3.61"></script>
-<script src="js/modal.js?v=3.61"></script>
-<script src="js/gift.js?v=3.61"></script>
-<script src="js/battlereport.js?v=3.61"></script>
-<script src="js/eggart.js?v=3.61"></script>
-<script src="js/lobbyart.js?v=3.61"></script>
-<script src="js/tutorial.js?v=3.61"></script>
-<script src="js/guide.js?v=3.61"></script>
-<script src="js/bossbank.js?v=3.61"></script>
+<script src="js/netroom.js?v=4.0.0"></script>
+<script src="js/netrtc.js?v=4.0.0"></script>
+<script src="js/lockstep.js?v=4.0.0"></script>
+<script src="js/detmath.js?v=4.0.0"></script>
+<script src="js/combat.js?v=4.0.0"></script>
+<script src="js/input.js?v=4.0.0"></script>
+<script src="js/touchpad.js?v=4.0.0"></script>
+<script src="js/aihero.js?v=4.0.0"></script>
+<script src="js/ui.js?v=4.0.0"></script>
+<script src="js/ui-theme.js?v=4.0.0"></script>
+<script src="js/ui-hud.js?v=4.0.0"></script>
+<script src="js/theme-a.js?v=4.0.0"></script>
+<script src="js/theme-b.js?v=4.0.0"></script>
+<script src="js/theme-c.js?v=4.0.0"></script>
+<script src="js/theme-switch.js?v=4.0.0"></script>
+<script src="js/modal.js?v=4.0.0"></script>
+<script src="js/gift.js?v=4.0.0"></script>
+<script src="js/battlereport.js?v=4.0.0"></script>
+<script src="js/eggart.js?v=4.0.0"></script>
+<script src="js/lobbyart.js?v=4.0.0"></script>
+<script src="js/tutorial.js?v=4.0.0"></script>
+<script src="js/guide.js?v=4.0.0"></script>
+<script src="js/bossbank.js?v=4.0.0"></script>
 <!-- 보스 관절 리깅(2026-08-22) — 부위 분할 애니메이션. bossbank 이 위임한다. -->
-<script src="js/bossrig.js?v=3.61"></script>
-<script src="js/gearbank.js?v=3.61"></script>
-<script src="js/uibank.js?v=3.61"></script>
-<script src="js/bossart.js?v=3.61"></script>
-<script src="js/dragonasset.js?v=3.61"></script>
-<script src="js/itemart.js?v=3.61"></script>
-<script src="js/coin.js?v=3.61"></script>
+<script src="js/bossrig.js?v=4.0.0"></script>
+<script src="js/gearbank.js?v=4.0.0"></script>
+<script src="js/uibank.js?v=4.0.0"></script>
+<script src="js/bossart.js?v=4.0.0"></script>
+<script src="js/dragonasset.js?v=4.0.0"></script>
+<script src="js/itemart.js?v=4.0.0"></script>
+<script src="js/coin.js?v=4.0.0"></script>
 <!-- 구슬 — 적을 잡으면 확률로 떨어지는 능력 구슬. coin.js 와 같은 문법이라 뒤에 둔다. -->
-<script src="js/orb.js?v=3.61"></script>
+<script src="js/orb.js?v=4.0.0"></script>
 <!-- 치유 구역(2026-08-01) — 물약을 대신한다. orb.js 와 같은 문법. -->
-<script src="js/healzone.js?v=3.61"></script>
+<script src="js/healzone.js?v=4.0.0"></script>
 <!-- 손맛 관측자(2026-12-05 v4 F) — Phaser 참조 0건. battle.js 보다 먼저면 된다. -->
-<script src="js/feel.js?v=3.61"></script>
+<script src="js/feel.js?v=4.0.0"></script>
 <!-- 타격 파티클(2026-08-04) — 텍스처를 런타임에 구워 자산 0KB 를 지킨다. -->
-<script src="js/hitfx.js?v=3.61"></script>
-<script src="js/skillfx.js?v=3.61"></script>
-<script src="js/fxsheet.js?v=3.61"></script>
-<script src="js/scenes/loading.js?v=3.61"></script>
-<script src="js/scenes/login.js?v=3.61"></script>
-<script src="js/scenes/menu.js?v=3.61"></script>
-<script src="js/scenes/select.js?v=3.61"></script>
-<script src="js/scenes/build.js?v=3.61"></script>
-<script src="js/scenes/draft.js?v=3.61"></script>
-<script src="js/scenes/draft-mobile.js?v=3.61"></script>
-<script src="js/scenes/battle.js?v=3.61"></script>
-<script src="js/scenes/guide.js?v=3.61"></script>
-<script src="js/scenes/defend.js?v=3.61"></script>
-<script src="js/scenes/defend-tower.js?v=3.61"></script>
-<script src="js/scenes/versus.js?v=3.61"></script>
-<script src="js/scenes/rtlobby.js?v=3.61"></script>
-<script src="js/scenes/rtprep.js?v=3.61"></script>
-<script src="js/scenes/rtspin.js?v=3.61"></script>
-<script src="js/scenes/result.js?v=3.61"></script>
+<script src="js/hitfx.js?v=4.0.0"></script>
+<script src="js/skillfx.js?v=4.0.0"></script>
+<script src="js/fxsheet.js?v=4.0.0"></script>
+<script src="js/scenes/loading.js?v=4.0.0"></script>
+<script src="js/scenes/login.js?v=4.0.0"></script>
+<script src="js/scenes/menu.js?v=4.0.0"></script>
+<script src="js/scenes/select.js?v=4.0.0"></script>
+<script src="js/scenes/build.js?v=4.0.0"></script>
+<script src="js/scenes/draft.js?v=4.0.0"></script>
+<script src="js/scenes/draft-mobile.js?v=4.0.0"></script>
+<script src="js/scenes/battle.js?v=4.0.0"></script>
+<script src="js/scenes/guide.js?v=4.0.0"></script>
+<script src="js/scenes/defend.js?v=4.0.0"></script>
+<script src="js/scenes/defend-tower.js?v=4.0.0"></script>
+<script src="js/scenes/versus.js?v=4.0.0"></script>
+<script src="js/scenes/rtlobby.js?v=4.0.0"></script>
+<script src="js/scenes/rtprep.js?v=4.0.0"></script>
+<script src="js/scenes/rtspin.js?v=4.0.0"></script>
+<script src="js/scenes/result.js?v=4.0.0"></script>
 <!-- 이어하기(2026-08-05) — 계정이 없어 캐릭터가 기기에 갇히는 구멍을 메운다.
      Store/Account 뒤, 씬보다 앞. -->
 <!-- 닉네임+PIN(2026-08-05). ⚠ 서버(/auth/*)가 아직 없을 수 있다 —
      js/auth.js 가 404 를 만나면 예전처럼 PIN 없이 동작한다. -->
-<script src="js/auth.js?v=3.61"></script>
-<script src="js/pinui.js?v=3.61"></script>
-<script src="js/cloudsave.js?v=3.61"></script>
-<script src="js/transfer.js?v=3.61"></script>
-<script src="js/transferui.js?v=3.61"></script>
-<script src="js/scenes/tower.js?v=3.61"></script>
+<script src="js/auth.js?v=4.0.0"></script>
+<script src="js/pinui.js?v=4.0.0"></script>
+<script src="js/cloudsave.js?v=4.0.0"></script>
+<script src="js/transfer.js?v=4.0.0"></script>
+<script src="js/transferui.js?v=4.0.0"></script>
+<script src="js/scenes/tower.js?v=4.0.0"></script>
 <!-- 영구 캐릭터 대개편(2026-08-01) — 상점(아이템/스킬/능력치 탭) + 도전 진입 로딩. -->
-<script src="js/scenes/towershop.js?v=3.61"></script>
-<script src="js/scenes/towerloading.js?v=3.61"></script>
-<script src="js/onboard.js?v=3.61"></script>
-<script src="js/scenes/rank.js?v=3.61"></script>
-<script src="js/scenes/profile.js?v=3.61"></script>
-<script src="js/scenes/fitscene.js?v=3.61"></script>
-<script src="js/scenes/admin.js?v=3.61"></script>
-<script src="js/main.js?v=3.61"></script>
+<script src="js/scenes/towershop.js?v=4.0.0"></script>
+<script src="js/scenes/towerloading.js?v=4.0.0"></script>
+<script src="js/onboard.js?v=4.0.0"></script>
+<script src="js/scenes/rank.js?v=4.0.0"></script>
+<script src="js/scenes/profile.js?v=4.0.0"></script>
+<script src="js/scenes/fitscene.js?v=4.0.0"></script>
+<script src="js/scenes/admin.js?v=4.0.0"></script>
+<script src="js/nest.js?v=4.0.0"></script>
+<script src="js/duel.js?v=4.0.0"></script>
+<script src="js/main.js?v=4.0.0"></script>
 </body>
 </html>

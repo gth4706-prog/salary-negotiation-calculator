@@ -294,7 +294,7 @@ GAME.RtFlow = {
   //  "유닛선택 10초, 서로 뭐고르는지 보이게하고 상점 60초 이건 서로 모르게"
   //  ⚠ 두 시계를 따로 둔다 — 70초 하나로 두면 «영웅을 55초 고르고 상점을 15초»
   //    가 가능해져 «서로 보이는 구간» 이 늘어난다.
-  PREP_HERO_MS: 10000,
+  PREP_HERO_MS: 15000,
   PREP_SHOP_MS: 60000,
   //  ⚠⚠ 2026-12-05 v4 재설계: 연습·봇 판은 **상점 35초**다(영웅 10 + 상점 35 = 45초).
   //    계획서의 판 모양이 45초고, 봇 상대는 기다려 줄 사람이 없다.
@@ -360,6 +360,8 @@ GAME.RtFlow = {
     this.myRole = myRole;
     this.theirRole = theirRole;
     this.startMsg = startMsg;
+    this._seat=GAME.NetRoom.me===GAME.NetRoom.host?'controller':'strategist';
+    this._rttWaiting=false; this._rttWaitDone=false;
     this.mySetup = null;
     this.theirSetup = null;
     this.myHeroPick = null;     //  지난 판의 영웅 선택이 새 판에 새지 않게
@@ -414,13 +416,12 @@ GAME.RtFlow = {
         //    (폰이 깜빡였다 붙으면서 재전송되는 경로가 실제로 있다) 그 자리에서
         //    «상대는 준비됐다» 가 되고, 내가 누르는 순간 전투가 시작된다 —
         //    상대는 아직 상점에 있으므로 그 판은 시작부터 어긋나 있다.
-        //  ⚠ 판 도장(seed)은 **적혀 있을 때만** 본다 — 도장 없는 옛 메시지까지
-        //    버리면 구버전 클라이언트와 못 붙는다.
         var _sd = self.startMsg && self.startMsg.seed;
         if (!self.active || self._started) return;
         if (from === GAME.NetRoom.me) return;
-        if (data.seed !== undefined && _sd !== undefined &&
+        if (data.seed === undefined || _sd === undefined ||
             (data.seed >>> 0) !== (_sd >>> 0)) return;
+        if(!data.setup.roundToken || (self.theirSetup && self.theirSetup.roundToken!==data.setup.roundToken)) return;
         self.theirSetup = data.setup;
         self.maybeBattle();
       } else if (data && data.type === 'rtPick') {
@@ -469,6 +470,8 @@ GAME.RtFlow = {
   beginLocal: function (level, myRole) {
     var role = myRole || this._localRole || 'controller';
     this._localRole = role;
+    this._sameMap=false;this.lastFormation=null;this.skillCardSeen=false;
+    this._rttWaiting=false; this._rttWaitDone=false;
     this.active = true;
     this.local = true;
     this.coop = null;
@@ -545,6 +548,7 @@ GAME.RtFlow = {
     //  시간이 다 되면 내 세팅을 자동 확정한다 — 상대만 기다리는 상태로는 안 넘어간다.
     //  영웅 단계가 끝나면 상점 단계로 — 안 고른 사람은 기본값으로 들어간다.
     if (this.phase === 'hero' && this.remainMs() <= 0) {
+      if(!this.coop){if(!this.mySetup)this.commitDefault();return;}
       if (!this.myHeroPick && this.myRole !== 'strategist') {
         var hks = GAME.HERO_ORDER || ['vanguard'];
         this.setHeroPick(hks[0]);
@@ -565,7 +569,8 @@ GAME.RtFlow = {
     if (this.mySetup || !this.active) return;
     if (this.myRole === 'strategist') {
       var list = GAME.Formations.loadSaved();
-      var f = list && list[0];
+      var wanted=this.lastFormation;
+      var f = list && (list.filter(function(v){return v.id===wanted;})[0]||list[0]);
       if (!f) { this.abort('저장된 배치가 없습니다'); return; }
       this.commitMine(this.buildStrategistSetup(f));
     } else {
@@ -627,7 +632,7 @@ GAME.RtFlow = {
   },
 
   commitMine: function (setup) {
-    if (!this.active || this.mySetup) return;
+    if (!this.active || this.mySetup || this._rttWaiting) return;
     //  입력 지연은 여기서 얼리는 rtt 로 정해진다. P2P 직결이 아직 안 붙었으면 서버
     //  경유 rtt(수백 ms)가 판 내내 굳는다 — "렉" 신고의 한 축(2026-09-02). 직결이
     //  붙을 때까지 **최대 1.5초**만 기다렸다가 얼린다(양쪽 같은 규칙이라 안전하고,
@@ -638,15 +643,16 @@ GAME.RtFlow = {
     //  것이다. ICE 협상은 흔히 2~3초가 걸리므로 1.5초는 거의 언제나 짧다. 그 한 번의
     //  이른 확정이 판 전체의 입력 지연을 정한다(얼린 값은 결정론 때문에 못 바꾼다).
     //  준비 화면은 60초라 4초를 더 기다려도 사람에게 비용이 없다.
-    if (!this.local && this._rttFrozen == null && GAME.NetRtc && !GAME.NetRtc.ready() &&
-        GAME.NetRoom.peers && GAME.NetRoom.peers.length >= 2 && !this._rttWaiting) {
-      var selfW = this, waited = 0;
+    if (!this.local && this._rttFrozen == null && GAME.NetRtc && GAME.NetRtc.measurementReady && !GAME.NetRtc.measurementReady() && !GAME.NetRtc._dead &&
+        GAME.NetRoom.peers && GAME.NetRoom.peers.length >= 2 && !this._rttWaitDone && (!GAME.NetRtc.supported || GAME.NetRtc.supported())) {
+      var selfW = this, waited = 0, match=this.startMsg;
       this._rttWaiting = true;
       var iv = setInterval(function () {
+        if(selfW.startMsg!==match){clearInterval(iv);return;}
         waited += 100;
-        if (GAME.NetRtc.ready() || waited >= 4000 || !selfW.active) {
+        if (GAME.NetRtc.measurementReady() || GAME.NetRtc._dead || waited >= 4000 || !selfW.active) {
           clearInterval(iv);
-          selfW._rttWaiting = false;
+          selfW._rttWaiting = false; selfW._rttWaitDone=true;
           if (selfW.active) selfW.commitMine(setup);
         }
       }, 100);
@@ -655,8 +661,9 @@ GAME.RtFlow = {
     //  rtt 는 한 번만 얼린다 — 양쪽이 (내 rtt, 상대 rtt)의 같은 쌍으로 같은 지연을
     //  계산해야 한다. 재전송 때 값이 바뀌면 세션 지연이 갈라져 desync 다.
     if (this._rttFrozen == null)
-      this._rttFrozen = Math.round(GAME.NetRoom.bestRtt() || 180);
+      this._rttFrozen = Math.max(1,Math.round(GAME.NetRoom.bestRtt()==null?180:GAME.NetRoom.bestRtt()));
     setup.rtt = this._rttFrozen;
+    setup.dcMeasured=!!(GAME.NetRtc && GAME.NetRtc.measurementReady && GAME.NetRtc.measurementReady());
     //  ⚠ 지터 계산용 p95 도 **같이 얼려서 싣는다.** 안 실으면 `RT_DELAY_V2` 의
     //    지터가 늘 최소값(8ms)이 되어 «지터를 본다»는 말만 남는다.
     //  ⚠ 양쪽이 같은 값을 봐야 하므로 스냅샷에 실어 보낸다(런타임 참조 금지).
@@ -666,6 +673,7 @@ GAME.RtFlow = {
     }
     setup.rttP95 = this._p95Frozen;
     setup.rtScore = GAME.RtScore ? GAME.RtScore.get().score : 0;
+    if(!this.local)setup.roundToken=Date.now().toString(36)+'-'+Math.floor(Math.random()*0x1000000).toString(36);
     this.mySetup = setup;
     if (this.local) {
       //  연습 대전 — 상대는 봇.
@@ -725,7 +733,7 @@ GAME.RtFlow = {
     var NR = GAME.NetRoom;
     //  팀 라벨: 방장 = 'controller' 팀 · 손님 = 'strategist' 팀 (역할과 무관한 자리 이름).
     //  연습 대전은 언제나 내가 'controller' 팀 · 지연 2틱(네트워크 없음).
-    var meTeam = this.local ? 'controller' : ((NR.me === NR.host) ? 'controller' : 'strategist');
+    var meTeam = this.local ? 'controller' : this._seat;
     //  ⚠⚠ **2026-09-09 되돌림 — 여기를 다시 키우지 말 것.**
     //    오전에 "지터를 버퍼가 삼키게" 하려고 세 가지를 한꺼번에 키웠다:
     //      ① rtt 를 중앙값 → p95   ② 두 사람 평균 → **최댓값**   ③ 계수 1.15 → 1.25
@@ -745,13 +753,14 @@ GAME.RtFlow = {
     var rttAvg = ((this.mySetup.rtt || 180) + (this.theirSetup.rtt || 180)) / 2;
     var delay;
     if (this.local) delay = 2;
+    else if (rttAvg<=24 && this.mySetup.dcMeasured && this.theirSetup.dcMeasured) delay=2;
     else if (GAME.RT_DELAY_V2) {
       //  ── 새 식 (플래그 뒤) ────────────────────────────────────────────────
       //    편도(rtt/2) + 지터 여유. 상한을 8틱(267ms)으로 낮게 잡는다 — 그보다 큰
       //    지연은 «느린 게임»이지 «안정된 게임»이 아니다(9/10 신고에서 배운 것).
       //  ⚠ 지터는 p95−p50 의 절반으로 잡되 최소 8ms — 0 이면 표본이 모자란 것이지
       //    지터가 없는 것이 아니다.
-      var jit = Math.max(8, ((this.mySetup.rttP95 || rttAvg) - rttAvg) / 2);
+      var jit = Math.max(8, (Math.max(this.mySetup.rttP95 || rttAvg,this.theirSetup.rttP95 || rttAvg) - rttAvg) / 2);
       delay = Math.max(2, Math.min(8, Math.ceil((rttAvg / 2 + jit) / 33.4) + 1));
     } else {
       //  옛 식 — 되돌릴 자리를 남겨 둔다(A/B 비교용).
@@ -760,6 +769,7 @@ GAME.RtFlow = {
     var heroKey = this.mySetup.heroKey || this.theirSetup.heroKey || 'vanguard';
     var rt = {
       seed: this.startMsg.seed >>> 0,
+      matchId:this.local?'local':(meTeam==='controller'?this.mySetup.roundToken+'-'+this.theirSetup.roundToken:this.theirSetup.roundToken+'-'+this.mySetup.roundToken),
       meTeam: meTeam,
       delay: delay,
       my: this.mySetup,

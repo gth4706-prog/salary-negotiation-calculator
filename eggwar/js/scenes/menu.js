@@ -45,6 +45,7 @@ GAME.MenuScene.prototype.create = function () {
   });
 
   this.cameras.main.setBackgroundColor(C.bg);
+  if(GAME.Duel){ GAME.Duel.home(this); this._tail(); return; }
 
   // ── 로비 배경: 계란들이 걸어다닌다 (2026-08-01) ─────────────────────────────
   //  이 게임의 아트를 첫 화면이 하나도 안 보여 주고 있었다. 순수 렌더라 다른 데는
@@ -832,7 +833,7 @@ GAME.MenuScene.prototype._openSettings = function () {
   //  것을 끄는 항목은 "왜 아무 일도 안 나지"가 된다). 저장 키 eggwar.haptic (js/sound.js).
   if (GAME.Sound && GAME.Sound.toggleHaptic && GAME.Sound.hapticSupported())
     items.push({ key: 'haptic', name: GAME.Sound.hapticOn ? '📳 진동 끄기' : '📳 진동 켜기' });
-  if (GAME.UI.toggleNight) items.push({ key: 'theme',
+  if (!GAME.Duel && GAME.UI.toggleNight) items.push({ key: 'theme',
     name: GAME.UI.isDarkTheme() ? '☀ 주간 모드로 전환' : '🌙 야간 모드로 전환' });
   items.push({ key: 'nick', name: '✏ 닉네임 변경' });
   var hasFs = GAME.PWA && GAME.PWA.canFullscreen() && !GAME.PWA.isStandalone();

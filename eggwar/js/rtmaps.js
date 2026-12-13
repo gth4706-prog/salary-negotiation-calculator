@@ -28,8 +28,8 @@
     //  ⚠ 좌표는 여전히 아레나 비율이고 지형은 180° 회전 대칭이다(위 머릿글).
     LIST: [
       { key: 'plain', name: '평원', w: 30,
-        desc: '아무것도 없는 순수한 결투장',
-        rules: ['장애물 없음 — 실력만으로 갈린다'] },
+        desc: '황금알 3개 중 2개를 노려라',
+        rules: ['원 안에서 3초 · 수비가 2명이면 점령 차단'] },
 
       //  ② 방해꾼 — 어느 편도 아닌 짐승이 가운데 서서 둘 다 때린다.
       //  ⚠ 어렵게 죽는다(체력 배수) — "죽이기 어려운 보스몹"이라 하셨다.
@@ -43,11 +43,11 @@
         //  ⚠ 크기는 20% 더 줄인다(drawMul 0.8) — 그리는 크기만, 반지름은 원본.
         beast: { pick: 'boss', hpMul: 2.2, dmgMul: 0.55, drawMul: 0.8, x: 0.5, y: 0.5 } },
 
-      //  ③ 회복의 샘 — 주기적으로 샘이 솔아난다. 먼저 밟는 쪽이 먹는다.
+      //  ③ 회복의 샘 — 주기적으로 샘이 솟아난다. 먼저 밟는 쪽이 먹는다.
       { key: 'spring', name: '회복의 샘', w: 20,
-        desc: '샘이 솔는다 — 먼저 닿는 쪽이 마신다',
+        desc: '샘이 솟는다 — 먼저 닿는 쪽이 마신다',
         rules: ['8초마다 샘이 하나씩 · 동시에 최대 4개',
-                '가운데에서 멀리 솔는다 — 가지러 가야 한다'],
+                '가운데에서 멀리 솟는다 — 가지러 가야 한다'],
         spring: { everyMs: 8000, max: 4, firstMs: 4000 } },
 
       //  ④ 벼락 벌판 — 낙뢰가 **점점 자주** 떨어진다.
@@ -63,9 +63,9 @@
 
       //  ⑤ 화살비 — 위와 같은 «점점 많아진다» 이지만 한 발이 약고 수가 많다.
       { key: 'arrowrain', name: '화살비', w: 10,
-        desc: '화살이 쌀아진다 — 멈춰 서 있으면 쌀인다',
+        desc: '화살이 쏟아진다 — 멈춰 서 있으면 맞는다',
         rules: ['예고 뒤 화살이 떨어진다 · 한 발은 약하다',
-                '시간이 갈수록 더 많이 쌀아진다'],
+                '시간이 갈수록 더 많이 쏟아진다'],
         field: { kind: 'arrows', everyMs: 2600, firstMs: 2500, rampMs: 95, minMs: 620,
                  radius: 0.038, telegraph: 1050, pct: 0.045, count: 2 } },
 
@@ -195,7 +195,7 @@
       return {
         key: def.key, name: def.name, desc: def.desc,
         rules: (def.rules || []).slice(),
-        pct: RM.pctOf(def),
+        pct: this.pctOf(def),
         walls: toWorld(def.walls),
         thorns: toWorld(def.thorns),
         pits: toWorld(def.pits),
@@ -206,5 +206,6 @@
       };
     }
   };
+  RM.DUEL=Object.create(RM); RM.DUEL.LIST=RM.LIST.filter(function(m){return ['plain','spring','bolt','arrowrain'].indexOf(m.key)>=0;});
   GAME.RtMaps = RM;
 })();

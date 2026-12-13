@@ -64,7 +64,7 @@ GAME.UI = GAME.UI || {};
   };
 
   // 확정된 기본 테마. 저장된 선택이 있으면 그게 우선한다.
-  UI.DEFAULT_THEME = 'A';
+  UI.DEFAULT_THEME = 'stock';
 
   UI.currentTheme = function () {
     var d = UI.THEMES[UI.DEFAULT_THEME] ? UI.DEFAULT_THEME : 'stock';
@@ -246,7 +246,11 @@ GAME.UI = GAME.UI || {};
 
   // 저장된 선택을 부팅 시 한 번 적용 (씬 재시작 없이 — 아직 씬이 없다)
   UI.bootTheme = function () {
-    var k = UI.currentTheme();
+    var k='stock';
+    var pal={bg:0x101326,surface:0x1c233e,surfaceAlt:0x252f52,surfaceHi:0x34436b,border:0x3e5076,borderUi:0x7590c1,panelTeal:0x2045ac,panelTealHi:0x3159ce,panelPurple:0x9f3329,panelPurpleHi:0xc43f2e,controller:0x64b2ff,strategist:0xff8168};
+    for(var key in pal)UI.COL[key]=pal[key];
+    var C=GAME.CONFIG.COLORS; C.bg=pal.bg;C.controller=pal.controller;C.strategist=pal.strategist;
+    C.accent=UI.TXT.accent='#89c5ff';C.accentAlt=UI.TXT.accentAlt='#ff8974';C.text=UI.TXT.text='#fffaf1';C.textDim=UI.TXT.textDim='#c1cbe5';
     if (k !== 'stock') UI.applyTheme(k, { restart: false, remember: false });
     return k;
   };

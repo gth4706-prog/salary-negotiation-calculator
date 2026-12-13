@@ -32,7 +32,7 @@ GAME.TouchPad.palette = function () {
     ring:   light ? 0x8a8272 : 0x000000,   // 스틱 바깥 링·쿨다운 부채꼴
     // 쿨이 다 돈 스킬 버튼의 면. "결국 흰색 원으로" — 밝은 테마에서는 흰색이
     // 배경과 붙어 버리므로 아주 옅은 크림으로 낮춘다(대비를 잃지 않게).
-    readyFace: light ? 0xfff8ec : 0xffffff,
+    readyFace: light ? 0xfff8ec : 0x14224b,
     amber:  (UI.COL && UI.COL.panelAmberHi) || 0xf0a86a,
     armed:  UI.cssToHex ? UI.cssToHex(C.crit, 0xffd166) : 0xffd166
   };
@@ -543,7 +543,7 @@ GAME.TouchPad.prototype.refresh = function (dtMs) {
       if (b.text.text !== b.label) b.text.setText(b.label);
       b._ta = 1;
       // 흰 원 위에서는 밝은 글자가 사라진다 — 잉크색으로 뒤집는다.
-      b.text.setColor('#2b2418');
+      b.text.setColor(GAME.UI.IS_LIGHT?'#2b2418':'#fff9e6');
       b.circle.setFillStyle(PAD.readyFace, 0.92);
       //  준비되면 **그림으로** 돌아온다(아이콘이 있는 버튼만 — 물약은 글자 그대로).
       if (b.ico) { b.ico.setVisible(true); b.text.setVisible(false); }

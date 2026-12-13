@@ -118,6 +118,7 @@ GAME.BattleScene.prototype.init = function (data) {
   this._finishHold = 0;         //  마무리 연출 구간 — 유예보다 앞에 붙는다
   this._slowmoScale = 0;        //  0 이면 Feel 기본 배율
   this._finishBubble = null;
+  this._rtStallMs=0; this._repairAt=0; this._repaired=0;
   this._rtDropAt = 0;           //  재접속 배너 — 안 되돌리면 다음 판이 "끊김"으로 시작한다
   this._emoteLastAt = -1e9;     //  스팸 방지 쿨의 기준 시각(performance.now)
   this._emoteBar = null;        //  파괴된 버튼을 붙들지 않게(지연생성 가드 함정)
@@ -221,7 +222,7 @@ GAME.BattleScene.prototype.create = function () {
     //    그것을 진형 조립보다 먼저 하면 자리 계산이 섞인다.
     if (this.rt.coop) this._rtComposeCoop(); else this._rtCompose();
     if (GAME.RtMaps && !this.rt.coop) {
-      GAME.Combat.applyRtMap(this.state, GAME.RtMaps.forSeed(this.rt.seed), this.rt.seed);
+      GAME.Combat.applyRtMap(this.state, GAME.RtMaps.DUEL.forSeed(this.rt.seed), this.rt.seed);
     }
   }
 
@@ -656,9 +657,10 @@ GAME.BattleScene.prototype.create = function () {
   //  ── 실시간 대전 배선 (P3-2) ─────────────────────────────────────────────
   //  입력은 시뮬에 직접 닿지 않는다 — **그림자 영웅**에 쌓고, 프레임마다 변화를
   //  록스텝 큐로 보낸다. 시뮬 영웅은 양쪽 클라이언트 모두 록스텝 _apply 로만 움직인다.
-  //  전략가는 관전(입력 전송 없음) — 그림자에 쓰여도 버려진다.
-  if (this.rt && this._heroIsPlayer) {
+  if (this.rt) {
     var rtSelf = this;
+    this.ctrl = null; this._rtShadow = null;
+    if (this._heroIsPlayer) {
     this._rtShadow = {
       //  side 는 내 영웅의 팀을 따른다 — 손님(위쪽 팀) 컨트롤러면 'strategist' 다.
       //  rtProxy: 방향키·스틱의 **직접 이동**을 좌표 변경이 아니라 이동 명령으로
@@ -677,6 +679,7 @@ GAME.BattleScene.prototype.create = function () {
     };
     this._rtSentOrder = null;
     this.ctrl = new GAME.InputController(this, this.state, this._rtShadow);
+    }
 
     this._rtSession = GAME.Lockstep.create({
       state: this.state,
@@ -684,23 +687,14 @@ GAME.BattleScene.prototype.create = function () {
       delay: this.rt.delay,
       send: function (msg) {
         if (rtSelf.rt.local) return;               //  연습 대전 — 보낼 상대가 없다
-        //  ── 이중 전송 (2026-08-23 실기기 신고: "서버 연결 기다린다는 표시가 계속") ──
-        //  P2P 직결(DC)이 모바일 NAT 재바인딩 등으로 **조용히** 죽으면 readyState 는
-        //  'open' 인 채 패킷만 사라진다 — 폴백 판정이 ICE 실패 이벤트에만 걸려 있어
-        //  상대 입력이 끊긴 채 판이 영구 스톨했다. 그래서 DC 와 WS 에 **같이** 보낸다:
-        //  어느 한쪽만 살아 있으면 판이 돈다. 수신은 일련번호(q)·max 병합·digest
-        //  재비교가 전부 멱등이라 중복이 무해하다. inputsFinal(초당 30개)만 5틱마다
-        //  걸러 WS 로 보낸다(DO 무료 플랜 요청 비용 — 복구 정밀도 165ms 로 충분).
-        var pkt = { lk: msg };
+        // Each round has a unique id. A relay batch must fit inside the agreed input delay.
+        var pkt = { lk: msg, match:rtSelf.rt.matchId };
         var rc9 = GAME.NetRtc;
         var viaDc = !!(rc9 && rc9.ready && rc9.ready() && rc9.send(pkt));
-        //  적응형 (2026-08-23 태현님: "연결 끊겼다는 알람 반복") — 상시 이중화가
-        //  DO 무료 플랜의 분당 한도를 건드려 WS 가 잘리고 재접속 알람이 돌았다.
-        //  DC 로 1.6초 안에 **받은 게 있으면** 살아 있는 것 — WS 는 침묵한다.
-        //  DC 가 조용하면 그때만 WS 로(그리고 inputsFinal 은 4틱마다 — 초당 7.5개).
         var nowMs = (window.performance && performance.now) ? performance.now() : Date.now();
         var dcLive = viaDc && rc9.lastRecvAt && (nowMs - rc9.lastRecvAt < 1600);
-        if (!dcLive && (msg.type !== 'inputsFinal' || (msg.upto % 4) === 0)) {
+        var stride=Math.max(1,Math.min(4,rtSelf.rt.delay-2));
+        if (rtSelf._rtSession.repairing || msg.type==='repair' || (!dcLive && (msg.type!=='inputsFinal'||msg.upto%stride===0||rtSelf.state.over))) {
           GAME.NetRoom.send({ t: 'relay', data: pkt });
         }
       },
@@ -748,7 +742,12 @@ GAME.BattleScene.prototype.create = function () {
       this._rtBot = GAME.RtBot.create(this.state, this._rtSession, botTeam, this.rt.botLevel);
     } else {
       GAME.NetRoom.on.message = function (from, data) {
-        if (data && data.lk) rtSelf._rtSession.onMessage(data.lk);
+        if(data && data.lk && data.match===rtSelf.rt.matchId){
+          if(data.lk.type==='battleReady'){rtSelf._rtPeerReady=true;return;}
+          if(data.lk.type==='repair'){
+            if(Date.now()-(rtSelf._repaired||0)>=300){rtSelf._repaired=Date.now();rtSelf._rtSession.resendInputs(data.lk.from);}
+          } else rtSelf._rtSession.onMessage(data.lk);
+        }
         //  이모트(렌더 전용) — 록스텝(lk)과는 별개 메시지. 시뮬에 닿지 않는다.
         if (data && data.type === 'emote') rtSelf._onEmote(data.k);
       };
@@ -769,7 +768,7 @@ GAME.BattleScene.prototype.create = function () {
         if (!rtSelf.state.over) {
           rtSelf.state.over = true;
           //  상대가 나가면 남은 쪽(내 팀) 승리. 협동은 파트너가 나가면 판이 안 선다 — 패(보상 없음).
-          rtSelf.state.winner = rtSelf.rt.coop ? 'strategist' : rtSelf.rt.meTeam;
+          rtSelf.state.winner = null;
           rtSelf._rtNote = rtSelf.rt.coop ? '파트너의 연결이 끊겼습니다' : '상대의 연결이 끊겼습니다';
         }
       };
@@ -780,6 +779,7 @@ GAME.BattleScene.prototype.create = function () {
     //  정확히 같을 필요는 없다: 한쪽이 먼저 출발해도 록스텝이 상대 확정 틱까지만
     //  달리므로(스톨) 시뮬은 어긋나지 않는다. 렌더 전용 지연이다.
     this._rtCountdown = 3000;
+    this._rtSyncUntil=0;this._rtSyncLast=0;this._rtPeerReady=false;
     this._rtCdTxt = this.add.text(GAME.CONFIG.WIDTH / 2, GAME.CONFIG.HEIGHT * 0.38, '', {
       fontFamily: (GAME.CONFIG.FONT_DISPLAY || GAME.CONFIG.FONT) + ', ' + GAME.CONFIG.FONT,
       fontSize: (GAME.CONFIG.SMALL ? 64 : 84) + 'px', color: '#ffd24a',
@@ -845,79 +845,7 @@ GAME.BattleScene.prototype.create = function () {
         return pot0(u, state);
       };
     }
-  } else if (this.rt) {
-    //  관전(전략가 시점) — 입력은 없지만 **세션은 있어야** 시뮬이 록스텝으로 돈다.
-    var rtSelf2 = this;
-    this.ctrl = null;
-    this._rtSession = GAME.Lockstep.create({
-      state: this.state,
-      mySide: this.rt.meTeam,
-      delay: this.rt.delay,
-      send: function (msg) {
-        //  ── 이중 전송 (2026-08-23 실기기 신고: "서버 연결 기다린다는 표시가 계속") ──
-        //  P2P 직결(DC)이 모바일 NAT 재바인딩 등으로 **조용히** 죽으면 readyState 는
-        //  'open' 인 채 패킷만 사라진다 — 폴백 판정이 ICE 실패 이벤트에만 걸려 있어
-        //  상대 입력이 끊긴 채 판이 영구 스톨했다. 그래서 DC 와 WS 에 **같이** 보낸다:
-        //  어느 한쪽만 살아 있으면 판이 돈다. 수신은 일련번호(q)·max 병합·digest
-        //  재비교가 전부 멱등이라 중복이 무해하다. inputsFinal(초당 30개)만 5틱마다
-        //  걸러 WS 로 보낸다(DO 무료 플랜 요청 비용 — 복구 정밀도 165ms 로 충분).
-        var pkt = { lk: msg };
-        var rc9 = GAME.NetRtc;
-        var viaDc = !!(rc9 && rc9.ready && rc9.ready() && rc9.send(pkt));
-        //  적응형 (2026-08-23 태현님: "연결 끊겼다는 알람 반복") — 상시 이중화가
-        //  DO 무료 플랜의 분당 한도를 건드려 WS 가 잘리고 재접속 알람이 돌았다.
-        //  DC 로 1.6초 안에 **받은 게 있으면** 살아 있는 것 — WS 는 침묵한다.
-        //  DC 가 조용하면 그때만 WS 로(그리고 inputsFinal 은 4틱마다 — 초당 7.5개).
-        var nowMs = (window.performance && performance.now) ? performance.now() : Date.now();
-        var dcLive = viaDc && rc9.lastRecvAt && (nowMs - rc9.lastRecvAt < 1600);
-        if (!dcLive && (msg.type !== 'inputsFinal' || (msg.upto % 4) === 0)) {
-          GAME.NetRoom.send({ t: 'relay', data: pkt });
-        }
-      },
-      heroOf: function (side, h) { return rtSelf2._rtHeroOf(side, h); },
-      onDesync: function () {
-        rtSelf2.state.over = true; rtSelf2.state.winner = null;
-        rtSelf2._rtNote = '동기화가 어긋나 판이 무효가 되었습니다';
-      }
-    });
-    GAME.NetRoom.on.message = function (from, data) {
-      if (data && data.lk) rtSelf2._rtSession.onMessage(data.lk);
-      //  관전자도 상대 이모트는 본다(보내지만 못한다 — 버튼이 없다).
-      if (data && data.type === 'emote') rtSelf2._onEmote(data.k);
-    };
-    //  관전 경로도 **같은 규칙**이다 (2026-09-04) — 잠깐 끊긴 것으로 판을 끝내지 않는다.
-    //  한쪽만 고치면 전략가 시점에서만 예전 사고가 남는다(두 벌이 갈라지는 자리).
-    GAME.NetRoom.on.drop = function () { rtSelf2._rtDropAt = Date.now(); };
-    GAME.NetRoom.on.reopen = function () {
-      rtSelf2._rtDropAt = 0;
-      if (rtSelf2._rtSession && rtSelf2._rtSession.resendInputs) rtSelf2._rtSession.resendInputs();
-    };
-    GAME.NetRoom.on.close = function () {
-      rtSelf2._rtDropAt = 0;
-      if (!rtSelf2.state.over) {
-        rtSelf2.state.over = true;
-        rtSelf2.state.winner = rtSelf2.rt.meTeam;
-        rtSelf2._rtNote = '상대의 연결이 끊겼습니다';
-      }
-    };
-    this._rtTxt = this.add.text(GAME.CONFIG.WIDTH / 2, 86, '', {
-      fontFamily: GAME.CONFIG.FONT, fontSize: (GAME.CONFIG.SMALL ? 13 : 15) + 'px',
-      color: '#fff4d8', backgroundColor: 'rgba(24,20,12,0.62)', padding: { x: 12, y: 6 }
-    }).setOrigin(0.5, 0).setDepth(9300).setScrollFactor(0).setVisible(false);
-    this._rtCountdown = 3000;
-    this._rtCdTxt = this.add.text(GAME.CONFIG.WIDTH / 2, GAME.CONFIG.HEIGHT * 0.38, '', {
-      fontFamily: (GAME.CONFIG.FONT_DISPLAY || GAME.CONFIG.FONT) + ', ' + GAME.CONFIG.FONT,
-      fontSize: (GAME.CONFIG.SMALL ? 64 : 84) + 'px', color: '#ffd24a',
-      stroke: '#3a2a10', strokeThickness: 10
-    }).setOrigin(0.5).setDepth(9400).setScrollFactor(0);
-    this.events.once('shutdown', function () {
-      GAME.NetRoom.on.message = null;
-      GAME.NetRoom.on.close = null;
-      GAME.NetRoom.on.drop = null;
-      GAME.NetRoom.on.reopen = null;
-      GAME.NetRoom.leave(true);
-      rtSelf2._rtSession = null;
-    });
+    GAME.Duel.attach(this);
   } else {
     this.ctrl = new GAME.InputController(this, this.state, this.hero);
   }
@@ -1371,7 +1299,7 @@ GAME.BattleScene.prototype._drawGoldBadge = function () {
 
 GAME.BattleScene.prototype._hintDefault = function () {
   //  관전(실시간 전략가) — 조작 안내 대신 관전 안내 한 줄.
-  if (this.rt && !this._heroIsPlayer) return '👁 관전 중 — 내 진형이 상대 영웅을 막고 있습니다';
+  if (this.rt && !this._heroIsPlayer) return '부대를 고르고 전장을 눌러 이동하세요';
   // 세로 터치에서는 상시 안내를 두지 않는다. 버튼에 '공격/Q/W/E/R/물약' 이 이미 적혀 있고,
   // 보스 층은 HUD 가 158px 로 커져서 이 문구가 스킬 버튼 위로 내려앉는다.
   // (조준 대기 같은 **일시적 안내**는 계속 이 라벨을 쓴다)
@@ -1670,6 +1598,7 @@ GAME.BattleScene.prototype._spawnSpotFx = function (u, ev) {
   }
 
   // ② 말풍선 — 한 번에 하나만, Banter 가 상황(이벤트·층·보스·체력·유닛)을 보고 고른다.
+  if (this.state.nest) return;
   if (!GAME.Banter || (this._bubble && this._bubble.scene)) return;
   var base = (GAME.UnitLevel && GAME.UnitLevel.baseKeyOf)
              ? GAME.UnitLevel.baseKeyOf(u.def.key || '') : (u.def.key || '');
@@ -2102,7 +2031,7 @@ GAME.BattleScene.prototype.drawNumbers = function () {
   var nums = this.state.numbers;
   var pool = this.numPool;
   // 최신 것부터 풀 크기만큼만 보여준다
-  var start = Math.max(0, nums.length - pool.length);
+  var start = Math.max(0, nums.length - (this.state.nest?5:pool.length));
   var used = 0;
   for (var i = start; i < nums.length; i++) {
     var n = nums[i];
@@ -2186,7 +2115,7 @@ GAME.BattleScene.prototype.drawNumbers = function () {
     //    곡선을 계산**하면 비용이 0 이다.
     //  처음 18% 구간에서 1.55배 → 1배로 내려앉는다. 그 뒤 마지막에 살짝 줄어든다.
     var pop = prog < 0.18 ? (1 + (1 - prog / 0.18) * 0.55) : (1 - (prog - 0.18) * 0.18);
-    t.setScale(Math.max(0.55, pop));
+    t.setScale(this.state.nest?Math.min(.78,pop*.62):Math.max(0.55, pop));
     t.setAlpha(Math.max(0, 1 - prog * prog) * (mine ? 1 : 0.78));
     t.setPosition(n.x + (n.drift || 0) * prog, Iso.toScreenY(n.y) - 26 - (n.yOff || 0) - prog * 46);
   }
@@ -2316,7 +2245,7 @@ GAME.BattleScene.prototype.update = function (time, delta) {
     if (this.rt) {
       //  실시간 — 시뮬은 록스텝 틱으로만 흐른다(가변 dt 금지, P2 규약).
       var sh = this._rtShadow;
-      if (sh && this._heroIsPlayer && sh.order && sh.order !== this._rtSentOrder) {
+      if (this._rtCountdown<=0 && sh && this._heroIsPlayer && sh.order && sh.order !== this._rtSentOrder) {
         this._rtSentOrder = sh.order;
         var o = sh.order, so = { type: o.type };
         if (o.x !== undefined) { so.x = o.x; so.y = o.y; }
@@ -2324,6 +2253,12 @@ GAME.BattleScene.prototype.update = function (time, delta) {
         this._rtSession.queueLocal({ kind: 'order', order: so });
       }
       if (this._rtCountdown > 0) {
+        if(!this.rt.local){
+          var wall=Date.now();
+          if(!this._rtSyncUntil)this._rtSyncUntil=wall+3500;
+          if(wall-this._rtSyncLast>=180){this._rtSession.send({type:'battleReady'});this._rtSyncLast=wall;}
+          if(!this._rtPeerReady && wall<this._rtSyncUntil){this.draw();this.updateHud();return;}
+        }
         this._rtCountdown -= delta;
         if (this._rtCdTxt && this._rtCdTxt.scene) {
           var cdN = Math.ceil(this._rtCountdown / 1000);
@@ -2341,7 +2276,10 @@ GAME.BattleScene.prototype.update = function (time, delta) {
         this._rtSession.remoteTick = this._rtSession.tick + this._rtSession.delay;
       }
       var ran = this._rtSession.advance(delta);
-      this._rtStall = (ran === 0);
+      this._rtStall = this._rtSession.blocked;
+      if (this._rtStall && this._rtStallMs>120 && !this.rt.local && Date.now() - (this._repairAt || 0) > 400) {
+        this._repairAt = Date.now(); this._rtSession.send({type:'repair',from:this._rtSession.tick});
+      }
       //  ── 스톨 탈출구 (2026-08-22 태현님 ⑤: "멈춰서 뒤로가기도 못 쓴다") ──────
       //  상대가 10초 넘게 응답 없으면 나가기 버튼을 띄운다 — 강제종료 말고 출구를 준다.
       this._rtStallMs = this._rtStall ? (this._rtStallMs || 0) + delta : 0;
@@ -2352,7 +2290,7 @@ GAME.BattleScene.prototype.update = function (time, delta) {
             if (exSelf.state.over) return;
             exSelf.state.over = true;
             //  잠수는 남은 쪽 승리 — 연결 끊김과 같은 규칙. 협동은 파트너 잠수 = 판 불성립(패).
-            exSelf.state.winner = exSelf.rt.coop ? 'strategist' : exSelf.rt.meTeam;
+            exSelf.state.winner = null;
             exSelf._rtNote = '상대가 응답하지 않아 판을 끝냈습니다';
           });
         [this._rtExitBtn.gfx, this._rtExitBtn.rect, this._rtExitBtn.text].forEach(function (e) {
@@ -2381,7 +2319,7 @@ GAME.BattleScene.prototype.update = function (time, delta) {
           : (this._rtDropAt ? ('🔌 연결이 끊겨 다시 붙는 중… ' + reconn + '초 (판은 그대로입니다)')
           : (this._rtStall && this._rtStallMs > 1500 && this.state.elapsed > 400
              ? (this.rt.coop ? '⏳ 파트너 연결을 기다리는 중…' : '⏳ 상대 연결을 기다리는 중…')
-          : (!this._heroIsPlayer ? '👁 관전 — 내 진형이 싸우는 중입니다 (내 영웅 시점 아님)' : '')));
+          : ''));
         if (msg) { this._rtTxt.setText(msg); this._rtTxt.setVisible(true); }
         else this._rtTxt.setVisible(false);
       }
@@ -3029,6 +2967,8 @@ var towerRec = null, runRec = null, goldGained = 0, bossDrop = null, bonusShown 
     this.time.delayedCall(holdMs, function () {
       self.scene.start('Result', {
         winner: self.state.winner,
+        nestReason:self.state.nest && self.state.nest.reason,
+        nestStats:self.state.nest && {score:self.state.nest.score,role:self.rt.my.role,orders:self.state.nest.orders||0},
         formationId: self.formation.id,
         heroKey: self.heroKey,
         towerReplay: !!self.towerReplay,
@@ -4068,6 +4008,7 @@ GAME.BattleScene.prototype.updateHud = function () {
   var TOTAL = this.state.dodgeMode
     ? (this.state.dodgeUntil || 45000) / 1000
     : (this.state.coop ? (this.state.coopTimeMs || 180000) / 1000 : GAME.CONFIG.BATTLE_TIME);
+  if(this.state.nest) TOTAL=55;
   var remain = Math.max(0, TOTAL - this.state.elapsed / 1000);
   if (this._coopBar) this._updateCoopHud();
 
@@ -4096,7 +4037,7 @@ GAME.BattleScene.prototype.updateHud = function () {
     timeText:   remain.toFixed(1) + '초',
     timeLow:    remain < 15,
 
-    enemyText:  '남은 적 ' + GAME.Combat.aliveCount(this.state, 'strategist') + '기',
+    enemyText:  this.state.nest ? ((this._heroIsPlayer?'탈취 ':'빼앗김 ')+this.state.nest.score+' / 2') : '남은 적 ' + GAME.Combat.aliveCount(this.state, 'strategist') + '기',
 
     bossName:   bossAlive ? (eggMine ? '내 황금알' : bossU.def.name)
                           : (eggMine ? '알이 깨졌다' : '보스 처치'),
@@ -4210,7 +4151,7 @@ GAME.BattleScene.prototype._bakeArena = function () {
     if (this._arenaRT) { this._arenaRT.destroy(); this._arenaRT = null; }
     var rt = this.add.renderTexture(0, 0, w, h).setOrigin(0, 0);
     var tmp = this.make.graphics({ x: 0, y: 0, add: false });
-    GAME.UI.drawArena(tmp, {
+    if(this.state.nest) GAME.Nest.field(tmp); else GAME.UI.drawArena(tmp, {
       zones: false,
       floor: this.tower || this.defendTower || 0,
       //  수성전인지 알려 준다 — 배경이 '지키는 싸움'의 물건(방어벽·침입구)을 그린다.
@@ -4309,7 +4250,7 @@ GAME.BattleScene.prototype.draw = function () {
   //    드로우콜 하나가 된다. `_bakeArena` 가 굽고 여기서는 아무것도 안 한다.
   if (!this._arenaBaked) this._bakeArena();
   if (this._arenaFallback) {
-    GAME.UI.drawArena(g, {
+    if(this.state.nest) GAME.Nest.field(g); else GAME.UI.drawArena(g, {
       zones: false,
       floor: this.tower || this.defendTower || 0,
       //  수성전인지 알려 준다 — 배경이 '지키는 싸움'의 물건(방어벽·침입구)을 그린다.
@@ -4389,6 +4330,7 @@ GAME.BattleScene.prototype.draw = function () {
 
   // ── 실시간 맵 지형 (js/rtmaps.js) — 유닛·이펙트보다 먼저(지면) ──
   if (s.rtMap) this._drawRtMap(g, s.rtMap);
+  if(s.nest) GAME.Nest.draw(g,s.nest);
 
   // ── 전장 규칙 지면 겹 (시즌2 S-A) — 늪 구역·용암 링·지진 예고/균열·용암 불티 ──
   //  반환의 shake 는 지진 충격(fieldFx quake) 감쇠값 — 카메라를 그만큼 흔든다(렌더 전용).

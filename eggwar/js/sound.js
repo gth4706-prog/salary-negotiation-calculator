@@ -321,6 +321,15 @@ GAME.Sound = {
         if (this._playFile(name)) return;
       }
       switch (name) {
+        case 'capture':
+          this._tone({type:'sine',f0:523,f1:523,dur:0.28,vol:0.18});
+          this._tone({type:'triangle',f0:784,f1:1046,dur:0.48,vol:0.14,attack:0.12});
+          break;
+        case 'banner':
+          this._tone({type:'triangle',f0:330,f1:494,dur:0.19,vol:0.17,attack:0.012});
+          this._tone({type:'sine',f0:660,f1:988,dur:0.26,vol:0.07,attack:0.04});
+          this._tone({type:'sine',f0:145,f1:58,dur:0.16,vol:0.22});
+          break;
         case 'tap':          // 버튼 누름 — 아주 짧은 '톡'
           //  ⚠ 버튼 소리는 **짧고 작아야** 한다. 길거나 크면 메뉴를 오갈 때마다
           //    귀에 걸려 금방 거슬린다. 40ms · 볼륨 0.10 은 "눌렸다"만 전하는 크기다.

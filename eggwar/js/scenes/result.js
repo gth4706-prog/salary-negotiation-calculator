@@ -28,7 +28,8 @@ GAME.ResultScene.prototype.init = function (data) {
   this.timeUp = !!data.timeUp;                 // 시간 초과로 끝났는가(패배 사유 표시)
   this.versus = !!data.versus;                // 대전(비동기 PvP) 공격이었는가
   this.arenaResult = data.arenaResult || null;// { delta, trophy, league }
-  this.rtResult = data.rtResult || null;      // { won, delta, score } | { invalid }
+  this.rtResult = data.rtResult || null;
+  this.nestReason=data.nestReason; this.nestStats=data.nestStats;      // { won, delta, score } | { invalid }
   this.rtLive = data.rtLive || null;          // { myRole, theirRole } — 방 유지 중이면
   this._rtVoted = false;                      // 내가 [한판 더]를 눌렀나
   this._rtTheirVote = false;                  // 상대의 [한판 더]가 도착했나
@@ -371,11 +372,11 @@ GAME.ResultScene.prototype.create = function () {
       }
     } else if (rr.invalid) {
       title = '판 무효'; color = C.warn;
-      sub = '동기화가 어긋나 이 판은 기록되지 않았습니다. 점수 변동 없음.';
+      sub = '연결 또는 동기화 문제로 판을 종료했습니다. 점수 변동 없음.';
     } else if (rr.practice) {
       //  연습 대전(봇) — 점수 무정산. 난이도만 말한다.
       var lvName = (GAME.RtBot && GAME.RtBot.LEVELS[rr.practice] && GAME.RtBot.LEVELS[rr.practice].name) || rr.practice;
-      title = rr.won ? '연습 대전 승리' : '연습 대전 패배'; color = rr.won ? C.accent : C.textDim;
+      title = rr.won ? '승리' : '패배'; color = rr.won ? C.accent : C.textDim;
       sub = '봇(' + lvName + ') 상대 연습 — 실시간 점수는 움직이지 않습니다.';
     } else {
       //  ── 랭크 (2026-09-14 태현님) ─────────────────────────────────────
@@ -395,6 +396,7 @@ GAME.ResultScene.prototype.create = function () {
       sub = tLab + '  ·  ' + rr.score + '점 (' + (rr.delta >= 0 ? '+' : '') + rr.delta + ')'
           + (toNext !== null ? ('  ·  승급까지 ' + toNext + '점') : '');
     }
+    if(this.nestReason && !rr.invalid) sub=this.nestReason+(rr.practice?'  ·  봇 '+lvName:'  ·  '+rr.score+'점');
   } else if (this.versus && this.arenaResult) {
     // 대전(비동기 PvP) — 승패보다 **트로피가 얼마나 움직였는지**가 결과다
     var ar = this.arenaResult;
@@ -439,7 +441,7 @@ GAME.ResultScene.prototype.create = function () {
     var rpBtn = GAME.UI.button(this,
       GAME.CONFIG.PHONE ? (16 + 404 / 2) : (W - 110),
       GAME.CONFIG.PHONE ? (GAME.CONFIG.HEIGHT - 38) : 40,
-      GAME.CONFIG.PHONE ? 200 : 180, GAME.CONFIG.PHONE ? 44 : 48, '📊 전투 요약',
+      GAME.CONFIG.PHONE ? 200 : 180, GAME.CONFIG.PHONE ? 44 : 48, '전투 기록',
       function () {
         GAME.BattleReport.open(repSelf, repSelf.report,
           { win: good, sec: repSelf.battleSec });
@@ -448,7 +450,7 @@ GAME.ResultScene.prototype.create = function () {
     //  전투가 끝나면 요약을 **먼저** 보여준다 (2026-08-23 태현님: "팝업으로 보여주고
     //  닫은 다음에야 메뉴나 상점을 선택할 수 있게") — 베일이 전 화면을 덮으므로
     //  닫기 전에는 아래 버튼이 눌리지 않는다. 버튼은 다시 보기용으로 남는다.
-    GAME.BattleReport.open(repSelf, repSelf.report, { win: good, sec: repSelf.battleSec });
+    if(!this.rtResult) GAME.BattleReport.open(repSelf, repSelf.report, { win: good, sec: repSelf.battleSec });
     //  겹침 감사 훅 — 버튼을 눌러야 열리는 패널은 씬만 띄워서는 검사가 안 된다.
     if (GAME.__openReport) {
       GAME.__openReport = 0;
@@ -459,7 +461,7 @@ GAME.ResultScene.prototype.create = function () {
   if (GAME.CONFIG.PHONE) { this._buildPhone(title, sub, color, tierObj); return; }
 
   //  생성 승패 도장(도착 시 자동 활성 — uibank). 판정 현수막 뒤에 옅게.
-  if (GAME.UIBank) {
+  if (GAME.UIBank && !this.nestStats) {
     GAME.UIBank.place(this, this._good ? 'stampWin' : 'stampLose',
       W / 2, u * 22, u * 34, u * 34, { alpha: 0.85 });
   }
@@ -641,7 +643,10 @@ GAME.ResultScene.prototype._rewards = function (bx, ry, bw, tierObj) {
   // 시험 판은 **보상 줄을 아예 만들지 않는다.** 점수가 저장되지 않았는데 '획득 점수'와
   // '누적 점수'를 보여주면, 얻은 것처럼 읽혀 위쪽 "반영되지 않습니다" 와 정면으로 어긋난다.
   // (실측에서 '획득 점수'·트로피 줄이 그대로 떠 있었다.)
-  if (this.score > 0 && !this.test) {
+  if(this.nestStats){
+    var ns=this.nestStats;
+    [['황금알 탈취',ns.score+' / 2'],['부대 명령',ns.orders+'회']].forEach(function(row){var item=GAME.UI.rewardRow(this,bx,ry,bw,row[0],row[1],{valueSize:'body',valueColor:GAME.UI.TXT.text});blocks.push(item);ry=item.bottom+8;},this);
+  }else if (this.score > 0 && !this.test) {
     scoreRow = GAME.UI.rewardRow(this, bx, ry, bw, '획득 점수', '0', {
       accent: 0xffd166, valueSize: 'heading'
     });
@@ -729,9 +734,9 @@ GAME.ResultScene.prototype._rewards = function (bx, ry, bw, tierObj) {
     //  결과 화면이 그것을 말한 적이 없었다. 「다음 목표」를 한 줄로 보이게만 한다.
     //  ⚠ 계산은 `GAME.rtGoalLine`(js/main.js) 한 곳이다 — 로비와 같은 식을 쓴다
     //    (베껴 두면 두 화면이 서로 다른 목표를 말한다).
-    var goalLine = GAME.rtGoalLine ? GAME.rtGoalLine(this._rtRole()) : '';
-    if (goalLine) {
-      var rg = GAME.UI.rewardRow(this, bx, ry, bw, '다음 목표', goalLine,
+    var goalLine = this.nestStats ? (this.nestStats.role==="strategist"?"병사 둘로 원을 지켜요":"빈 원을 먼저 노려요") : GAME.rtGoalLine ? GAME.rtGoalLine(this._rtRole()) : '';
+    if (goalLine && !(this.nestStats && rtMapName)) {
+      var rg = GAME.UI.rewardRow(this, bx, ry, bw, this.nestStats?'전술':'다음 목표', goalLine,
         { accent: 0xffd166, valueSize: 'heading', valueColor: GAME.UI.TXT.crit });
       blocks.push(rg); ry = rg.bottom + 8;
     }
@@ -773,6 +778,16 @@ GAME.ResultScene.prototype._buildPhone = function (title, sub, color, tierObj) {
     tierIndex: tierObj.i, accentCss: color, titleSize: 'title'
   });
 
+  if(this.nestStats){
+    var mark=this.add.graphics(), ns=this.nestStats, ink=this._good?0xffdf56:0x8293b7;
+    for(var m=0;m<3;m++){
+      var cx=PAD+LW/2+(m-1)*78,cy=H*.56;
+      mark.lineStyle(3,0x445575).strokeEllipse(cx,cy,54,68);
+      if(m<ns.score){mark.fillStyle(0xffdf56).fillEllipse(cx,cy,47,61);mark.fillStyle(0xfff7d2).fillEllipse(cx-8,cy-10,10,14);}
+      else{mark.fillStyle(0x24304a).fillEllipse(cx,cy,47,61);}
+    }
+    UI.text(this,PAD+LW/2,H*.72,ns.score+'개 탈취  /  '+(3-ns.score)+'개 수비',{size:'caption',color:'#ccdaff',origin:.5});
+  }
   var noteObjs = [];
   if (this.learnNotes.length) {
     noteObjs.push(UI.text(this, PAD + LW / 2, plate.bottom + 2,
@@ -816,7 +831,7 @@ GAME.ResultScene.prototype._buildPhone = function (title, sub, color, tierObj) {
     var againLocal = this.rtResult.practice || (this.rtResult.coop && this.rtResult.partnerBot);
     if (againLocal || (this.rtLive && GAME.NetRoom.connected)) {
       this._rtAgainBtn = UI.button(this, rx + rw / 2, mainTop + mainH / 2, rw, mainH,
-        againLocal ? (this.rtResult.coop ? '🔁 다시 (협동)' : '🔁 다시 (연습)') : '🔄 한판 더',
+        againLocal ? (this.rtResult.coop ? '🔁 다시 (협동)' : '한 판 더') : '🔄 한판 더',
         function () { self._rtAgainClick(); },
         { fill: UI.COL.panelTeal, line: GAME.CONFIG.COLORS.controller,
           hover: UI.COL.panelTealHi, color: C.accent, fontSize: 18 });
@@ -826,7 +841,7 @@ GAME.ResultScene.prototype._buildPhone = function (title, sub, color, tierObj) {
         { size: 'caption', color: C.textDim, origin: 0.5 });
     }
     var bcR = GAME.Layout.cols(3, { gap: 10, width: rw, left: rx, pad: 0 });
-    [['🚪 나가기', function () {
+    [this.rtResult.practice?['역할 교대',function(){GAME.duelStart(self,{role:self._rtRole()==='controller'?'strategist':'controller',level:self.rtResult.practice});}]:['🚪 나가기', function () {
        GAME.NetRoom.leave(true);
        if (!GAME.goMode(self, 'siege', 'Versus')) self.scene.start('Menu');
      }],

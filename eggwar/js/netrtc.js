@@ -52,7 +52,7 @@ GAME.NetRtc = {
   _pingAt: {},
   _pingTimer: null,
 
-  supported: function () { return typeof RTCPeerConnection === 'function'; },
+  supported: function () { return (!GAME.rtPath || GAME.rtPath()!=='ws') && typeof RTCPeerConnection === 'function'; },
   //  ⚠ `ready()`(붙었다)와 `measurementReady()`(잴 만큼 쟀다)는 **다른 질문**이다.
   //    붙자마자 delay 를 굳히면 표본 한두 개로 정하게 된다 — 그 값이 판 내내 간다.
   measurementReady: function () { return this.ready() && this._samples.length >= 8; },
@@ -67,7 +67,8 @@ GAME.NetRtc = {
     if (!this.supported() || this._dead || this.pc) return;
     if (!NR.connected || !NR.peers || NR.peers.length !== 2) return;
     this._create();
-    if (NR.me === NR.host) this._offer();
+    var self=this,pc=this.pc;
+    if (pc && NR.me===NR.host) Promise.resolve(this._iceGate).then(function(){if(self.pc===pc)self._offer();});
   },
 
   //  워커의 `/ice` 에서 단기 TURN 자격증명을 받아 이미 만든 연결에 얹는다.
@@ -82,13 +83,13 @@ GAME.NetRtc = {
     //    (거절이 아니라 폴백이라 대전은 그대로 성립한다).
     var opt = { cache: 'no-store' };
     if (NR.iceTicket) opt.headers = { Authorization: 'Bearer ' + NR.iceTicket };
-    fetch(url, opt).then(function (r) {
+    return Promise.race([new Promise(function(resolve){setTimeout(resolve,1200);}),fetch(url, opt).then(function (r) {
       return r.ok ? r.json() : null;
     }).then(function (d) {
       if (!d || !d.iceServers || !d.iceServers.length) return;
       if (!pc || pc.signalingState === 'closed' || !pc.setConfiguration) return;
-      try { pc.setConfiguration({ iceServers: base.concat(d.iceServers) }); } catch (e) {}
-    })['catch'](function () {});
+      try { var cfg=pc.getConfiguration();cfg.iceServers=base.concat(d.iceServers);pc.setConfiguration(cfg); } catch (e) {}
+    })['catch'](function () {})]);
   },
 
   _create: function () {
@@ -112,20 +113,22 @@ GAME.NetRtc = {
         { urls: 'stun:stun.cloudflare.com:3478' },
         { urls: 'stun:stun.l.google.com:19302' }
       ];
-      pc = new RTCPeerConnection({ iceServers: ICE });
+      this._early=[];
+      var path=GAME.rtPath?GAME.rtPath():'auto';
+      pc = new RTCPeerConnection({ iceServers: ICE,iceTransportPolicy:path==='turn'?'relay':'all' });
       //  ICE 협상 시작 시각 — 「붙는 데 몇 초 걸리나」는 직결 성공률만큼 중요한 값이다.
       this._iceT0 = Date.now();
       this.route = null; this.pairKind = null; this.proto = null;
       this.relayProto = null; this.iceMs = null; this.pairRttMs = null;
-      this._loadIce(pc, ICE);
+      this._iceGate=path==='p2p'?Promise.resolve():this._loadIce(pc, ICE);
     } catch (e) { this._fail(); return; }
     this.pc = pc;
     pc.onicecandidate = function (ev) {
       if (ev.candidate) self._signal({ ice: ev.candidate });
     };
     pc.onconnectionstatechange = function () {
-      if (!self.pc) return;
-      var st = self.pc.connectionState;
+      if (self.pc!==pc) return;
+      var st = pc.connectionState;
       if (st === 'failed' || st === 'closed') self._fail();
     };
     pc.ondatachannel = function (ev) { self._bind(ev.channel); };
@@ -157,8 +160,8 @@ GAME.NetRtc = {
       self._routeTimer = setInterval(function () { self._pollRoute(); }, 2000);
       GAME.NetRoom._emit('rtc', true);
     };
-    dc.onclose = function () { self._fail(); };
-    dc.onerror = function () { self._fail(); };
+    dc.onclose = function () { if(self.dc===dc)self._fail(); };
+    dc.onerror = function () { if(self.dc===dc)self._fail(); };
     dc.onmessage = function (ev) {
       self.lastRecvAt = (window.performance && performance.now) ? performance.now() : Date.now();
       var m;
@@ -176,8 +179,11 @@ GAME.NetRtc = {
     if (!this.supported() || this._dead) return;
     if (!this.pc) this._create();
     if (!this.pc) return;
+    var pc=this.pc;
     if (sig.sdp) {
-      this.pc.setRemoteDescription(new RTCSessionDescription(sig.sdp)).then(function () {
+      Promise.resolve(this._iceGate).then(function(){if(self.pc===pc)return pc.setRemoteDescription(new RTCSessionDescription(sig.sdp));}).then(function () {
+        if(self.pc!==pc)return;
+        self._early.splice(0).forEach(function(c){pc.addIceCandidate(c).catch(function(){});});
         if (sig.sdp.type === 'offer') {
           return self.pc.createAnswer()
             .then(function (a) { return self.pc.setLocalDescription(a); })
@@ -185,7 +191,8 @@ GAME.NetRtc = {
         }
       }).catch(function () { self._fail(); });
     } else if (sig.ice) {
-      this.pc.addIceCandidate(sig.ice).catch(function () {});
+      if(!pc.remoteDescription){if(this._early.length<64)this._early.push(sig.ice);return;}
+      pc.addIceCandidate(sig.ice).catch(function () {});
     }
   },
 
@@ -195,7 +202,7 @@ GAME.NetRtc = {
 
   //  relay 데이터 송신 — 성공하면 true(WS 로 보낼 필요 없음), 아니면 false.
   send: function (data) {
-    if (!this.ready()) return false;
+    if (!this.ready() || this.dc.bufferedAmount>131072) return false;
     try {
       this.dc.send(JSON.stringify({ from: GAME.NetRoom.me, data: data }));
       return true;
@@ -230,7 +237,7 @@ GAME.NetRtc = {
       var lt = L && L.candidateType, rt = R && R.candidateType;
       if (!lt && !rt) return;
       self.pairKind = (lt || '?') + '/' + (rt || '?');
-      self.route = (lt === 'relay' || rt === 'relay') ? 'turn' : 'p2p';
+      self.route = (lt === 'relay' || rt === 'relay') ? 'turn' : (lt && rt ? 'p2p' : 'unknown');
       self.proto = (L && L.protocol) || (R && R.protocol) || null;
       self.relayProto = (L && L.relayProtocol) || (R && R.relayProtocol) || null;
       //  ⚠ `currentRoundTripTime` 은 **초 단위**다(ms 아님) — 그대로 쓰면 1000배 틀린다.
@@ -248,7 +255,7 @@ GAME.NetRtc = {
       self._ping();
       self._fastPingCount++;
       if (self._fastPingCount >= 12) {
-        self._stopPing();
+        clearInterval(self._pingTimer);
         self._pingTimer = setInterval(function () { self._ping(); }, 2000);
       }
     }, 250);
@@ -291,7 +298,7 @@ GAME.NetRtc = {
     this._stopPing();
     if (this.dc) { try { this.dc.close(); } catch (e) {} }
     if (this.pc) { try { this.pc.close(); } catch (e) {} }
-    this.pc = null; this.dc = null;
+    this.pc = null; this.dc = null; this.lastRecvAt=0;this._iceGate=null;this._early=[];
     this._open = false; this._dead = false;
     this.rttMs = null; this.rttP95Ms = null; this._samples = []; this._pingAt = {};
   }

@@ -65,8 +65,8 @@ GAME.RtPrepScene.prototype.init = function () {
 //  ⚠ 「상태는 글자가 말한다」 — 색이나 표식으로만 역할을 나누면 두 갈래가 같아진다.
 //    이 게임은 **비대칭**이 전부라, 두 역할의 이름과 할 일이 화면에 있어야 한다.
 GAME.RtPrepScene.ROLE = {
-  controller: { name: '컨트롤러', job: '영웅 하나를 몬다' },
-  strategist: { name: '전략가', job: '진형을 짠다' }
+  controller: { name: '컨트롤러', job: '황금알 2개 탈취' },
+  strategist: { name: '전략가', job: '55초 수비' }
 };
 
 GAME.RtPrepScene.prototype.create = function () {
@@ -170,7 +170,7 @@ GAME.RtPrepScene.prototype.create = function () {
     var hm = (GAME.RtCoop && GAME.RtCoop.HERO_WORLD_MUL[F.coop.world]) || 1;
     this._mapName = F.coop.floor + '층 ' + (cbd ? cbd.name : '보스') + (hm > 1 ? ' · 영웅 ×' + hm : '');
   } else if (GAME.RtMaps && F.startMsg && F.startMsg.seed !== undefined) {
-    this._mapName = GAME.RtMaps.forSeed(F.startMsg.seed >>> 0).name;
+    this._mapName = GAME.RtMaps.DUEL.forSeed(F.startMsg.seed >>> 0).name;
   }
 
   // ═════ 몸통 ═══════════════════════════════════════════════════════════════
@@ -213,8 +213,10 @@ GAME.RtPrepScene.prototype.create = function () {
     //      안 사고 전투로 가는 길이 생겨 「10초 + 60초」 순서가 무너진다.
     //    · 상점 단계 — [장비 다시] + [준비 완료].
     if (F.phase === 'hero') {
-      this._shopBtn = UI.button(this, W - PAD - rightW / 2, btnCy, rightW, BTN_H,
-        '상점으로', function () {
+      this._readyBtn=UI.button(this,W-PAD-rightW*0.28,btnCy,rightW*.54,BTN_H,'바로 출전',function(){self._commit();},{fontSize:17});
+      this._shopBtn = UI.button(this, W - PAD - rightW*.78, btnCy, rightW*.42, BTN_H,
+        '장비 선택', function () {
+          if (F.mySetup) return;
           if (!self._pickedHero) { self._warn('영웅부터 고르세요'); return; }
           //  상점으로 넘어가는 순간이 「영웅 확정」이다 — 상대 화면에 표시가 뜬다.
           if (GAME.RtFlow.sendPick) GAME.RtFlow.sendPick(self._pickedHero, true);
@@ -349,18 +351,18 @@ GAME.RtPrepScene.prototype._buildHeroes = function (top, bottom) {
       });
       //  초상 — `drawUnitFlat` 은 **발 위치**를 받는다(몸은 그 위로, **무기는 그 아래로도**).
       //  이름이 **위**에 있으므로 발을 초상 구역의 62% 선에 두면 위아래가 다 여유다.
-      var pr = PHONE ? 13 : 19;
+      var pr = PHONE ? 16 : 21;
       UI.drawUnitFlat(g, hd, cx, box.y + nameH + headH * 0.72,
-        GAME.CONFIG.COLORS.controller, on ? 1 : 0.5, pr / (hd.radius || 17),
+        GAME.CONFIG.COLORS.controller, 1, pr / (hd.radius || 17),
         Math.PI / 2, null, 0);
       //  게이지
       var gy = box.y + headH + nameH + (PHONE ? 2 : 4);
-      var gw = cw - (PHONE ? 54 : 74);
-      var gx = box.x + (PHONE ? 46 : 62);
+      var gw = cw - (PHONE ? 67 : 81);
+      var gx = box.x + (PHONE ? 59 : 69);
       for (var a2 = 0; a2 < AXES.length; a2++) {
         var frac = Math.max(0.06, Math.min(1, AXES[a2].f(hd) / mx[a2]));
         UI.gauge(g, gx, gy + (gRowH - 7) / 2, gw, 7, frac,
-          { color: on ? 0xd88a2a : 0xa08050, alpha: on ? 1 : 0.55, seg: 4 });
+          { color: on ? 0xffdf56 : 0x76baff, alpha: on ? 1 : 0.55, seg: 4 });
         gy += gRowH;
       }
     }
@@ -370,13 +372,13 @@ GAME.RtPrepScene.prototype._buildHeroes = function (top, bottom) {
     //  이름은 **카드 맨 위**다 — 초상 아래에 두면 무기(활 아래팔·단검·지팡이)가
     //  영웅마다 다른 깊이로 글자를 덮는다(실측으로 두 번 확인했다).
     var nameT = UI.text(self, cx, box.y + nameH / 2 + (PHONE ? 2 : 3), hd.name, {
-      size: PHONE ? 'subhead' : 'heading', color: '#241a10', origin: 0.5, lineSpacing: 0
+      size: PHONE ? 'subhead' : 'heading', color: '#fffaf1', origin: 0.5, lineSpacing: 0
     });
     nameT.__box = { x: box.x, y: box.y, w: box.w, h: nameH + (PHONE ? 4 : 6) };
     var ly = box.y + headH + nameH + (PHONE ? 2 : 4);
     for (var a3 = 0; a3 < AXES.length; a3++) {
       var lt = UI.text(self, box.x + (PHONE ? 8 : 12), ly + gRowH / 2, AXES[a3].k, {
-        size: 'micro', color: '#6b5a44', origin: 0, originY: 0.5, lineSpacing: 0
+        size: 'micro', color: '#c9d6f4', origin: 0, originY: 0.5, lineSpacing: 0
       });
       lt.__box = { x: box.x, y: ly, w: box.w, h: gRowH };
       ly += gRowH;
@@ -438,7 +440,7 @@ GAME.RtPrepScene.prototype._buildFormations = function (top, bottom) {
   var PHONE = !!GAME.CONFIG.PHONE, PORT = !!GAME.CONFIG.PORTRAIT;
   var self = this;
 
-  var list = GAME.Formations.loadSaved().slice(0, PORT ? 3 : 4);
+  var list = GAME.Formations.loadSaved().slice().sort(function(a,b){return Number(/^starter-/.test(a.id))-Number(/^starter-/.test(b.id));}).slice(0, PORT ? 3 : 4);
   if (!list.length) {
     UI.text(this, W / 2, (top + bottom) / 2,
       '저장된 배치가 없습니다 — 대전 → 내 전장 만들기에서 먼저 만들어 두세요',
@@ -449,6 +451,9 @@ GAME.RtPrepScene.prototype._buildFormations = function (top, bottom) {
 
   //  재대결 — 지난 판 배치를 미리 고른 채로 둔다(2026-09-10 태현님 ①).
   var keepId = GAME.RtFlow.lastFormation;
+  if(!keepId||!list.some(function(f){return f.id===keepId;})){
+    this._pickedFormation=list[0];GAME.RtFlow.lastFormation=list[0].id;
+  }
   if (keepId) {
     for (var ki = 0; ki < list.length; ki++)
       if ((list[ki].id || list[ki].name) === keepId) { this._pickedFormation = list[ki]; break; }
@@ -530,18 +535,25 @@ GAME.RtPrepScene.prototype._buildFormations = function (top, bottom) {
         g.fillCircle(px, py + 1, rr, 10);
         g.fillStyle(C.strategist, on ? 1 : 0.6);
         g.fillCircle(px, py, rr, 10);
+        if(ud && !ud.immobile){g.lineStyle(1,0xffdf56).strokeCircle(px,py,rr+1);}
       }
+      [[.295,.32],[.5,.535],[.705,.32]].forEach(function(p){
+        var xx=mapX+p[0]*mapW,yy=mapY+p[1]*mapH;
+        g.lineStyle(1,0xffdf56,.75).strokeEllipse(xx,yy,mapW*.142,mapH*.3);
+        g.fillStyle(0xffdf56,.95).fillEllipse(xx,yy,6,8);
+      });
+
     }
     paint(self._pickedFormation === f);
 
     var nm = UI.text(self, cx, mapY + mapH + namePadT,
       UI.ellipsize(f.name || '(이름 없음)', PHONE ? 10 : 14), {
-        size: PHONE ? 'subhead' : 'heading', color: '#241a10', origin: 0.5, originY: 0, lineSpacing: 0
+        size: PHONE ? 'subhead' : 'heading', color: '#fffaf1', origin: 0.5, originY: 0, lineSpacing: 0
       });
     nm.__box = { x: box.x, y: mapY + mapH, w: box.w, h: nameH };
     var sub = UI.text(self, cx, mapY + mapH + nameH + subPadT,
       (f.units ? f.units.length : 0) + '기', {
-        size: 'caption', color: '#6b5a44', origin: 0.5, originY: 0, lineSpacing: 0
+        size: 'caption', color: '#c9d6f4', origin: 0.5, originY: 0, lineSpacing: 0
       });
     sub.__box = { x: box.x, y: mapY + mapH + nameH, w: box.w, h: subH };
 
@@ -575,7 +587,7 @@ GAME.RtPrepScene.prototype._showSkillCard = function (onClose) {
   try { sks = GAME.buildSkills(hk, picks) || []; } catch (e) { sks = []; }
   if (!sks.length || !GAME.skillBlurb) { if (onClose) onClose(); return; }
 
-  var INK = '#241a10', PAPER = 0xf6ead2, EDGE = 0x5a4632, HI = '#8a3b12';
+  var INK = '#fffaf1', PAPER = 0x1c233e, EDGE = 0x668ae1, HI = '#ffdf56';
   var cw = Math.min(W - 24, P ? 460 : 620), wrap = cw - (P ? 22 : 30);
   var texts = [], y = 0, objs = [];
   function put(t, o) {
@@ -589,11 +601,11 @@ GAME.RtPrepScene.prototype._showSkillCard = function (onClose) {
     return x;
   }
   put((hd ? hd.name : '') + ' — 이번 판 스킬', { size: P ? 'subhead' : 'head', color: HI });
-  put('실시간은 스킬을 판마다 무작위로 받는다', { size: 'micro', color: '#6b5a44' });
+  put('실시간은 스킬을 판마다 무작위로 받는다', { size: 'micro', color: '#c9d6f4' });
   y += (P ? 3 : 5);
   sks.forEach(function (sk) {
     put(sk.slot + '  ' + sk.name, { size: P ? 'caption' : 'body', color: INK, origin: 0 });
-    put('      ' + GAME.skillBlurb(sk), { size: 'micro', color: '#6b5a44', origin: 0 });
+    put('      ' + GAME.skillBlurb(sk), { size: 'micro', color: '#c9d6f4', origin: 0 });
     y += (P ? 2 : 4);
   });
   put('화면을 탭하면 상점으로', { size: 'micro', color: INK });
@@ -720,7 +732,7 @@ GAME.RtPrepScene.prototype._refreshLoadout = function () {
     var hk = GAME.RtFlow.myHeroPick || rec.heroKey;
     var sn = (hk && GAME.skillPickNames) ? GAME.skillPickNames(hk, GAME.RtFlow.myPicks || rec.picks) : [];
     this._fitOne(this._skillTxt, sn.length
-      ? ('이번 판 스킬 — 고르는 게 아니라 판마다 받는다   '
+      ? ('이번 판 기술   '
          + sn.map(function (s) { return s.slot + ' ' + s.name; }).join('  ·  '))
       : '', this._skillW);
   }
@@ -804,16 +816,16 @@ GAME.RtPrepScene.prototype._refresh = function () {
   } else if (isStrat) {
     todo = this._pickedFormation
       ? ('고른 배치 ' + GAME.UI.ellipsize(this._pickedFormation.name || '(이름 없음)', 10))
-      : '배치를 고르세요';
+      : '진형을 선택하세요';
   } else if (!this._pickedHero) {
     todo = '영웅을 고르세요';
   } else if (F.phase === 'hero') {
-    todo = _heroName(this._pickedHero) + ' 선택 — 상점으로 넘어가세요';
+    todo = _heroName(this._pickedHero) + '  ·  출전하거나 장비를 고르세요';
   } else {
     todo = _heroName(this._pickedHero) + ' 선택 — 장비를 사고 준비를 누르세요';
   }
   var warn = (s > 5 || F.mySetup) ? ''
-    : (F.phase === 'hero' ? '   곧 상점으로 넘어갑니다' : '   곧 자동 확정됩니다');
+    : (F.phase === 'hero' ? '   곧 자동 확정됩니다' : '   곧 자동 확정됩니다');
   //  전장은 평소에 안 띄운다(룰렛이 보여 줄 몫). 「이 설정 그대로」 재대결과 협동만
   //  이미 아는 값이라 여기서 말한다 — 안 그러면 아무도 말해 주지 않는 상태가 된다.
   var mapLine = ((F.coop || F._sameMap) && this._mapName)

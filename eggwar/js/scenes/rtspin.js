@@ -19,8 +19,8 @@ GAME.RtSpinScene = function () {
 GAME.RtSpinScene.prototype = Object.create(Phaser.Scene.prototype);
 GAME.RtSpinScene.prototype.constructor = GAME.RtSpinScene;
 
-GAME.RtSpinScene.prototype.SPIN_MS = 2200;   //  도는 시간
-GAME.RtSpinScene.prototype.HOLD_MS = 2600;   //  설명을 보여 주는 시간
+GAME.RtSpinScene.prototype.SPIN_MS = 680;   //  도는 시간
+GAME.RtSpinScene.prototype.HOLD_MS = 1450;   //  설명을 보여 주는 시간
 
 GAME.RtSpinScene.prototype.init = function (data) {
   //  ⚠ 씬 인스턴스는 재사용된다 — 이 저장소가 다섯 번 같은 사고를 겪은 자리다.
@@ -34,7 +34,7 @@ GAME.RtSpinScene.prototype.init = function (data) {
 GAME.RtSpinScene.prototype.create = function () {
   var UI = GAME.UI;
   var W = GAME.CONFIG.WIDTH, H = GAME.CONFIG.HEIGHT, P = !!GAME.CONFIG.PHONE;
-  var RM = GAME.RtMaps;
+  var RM = GAME.RtMaps.DUEL;
 
   var seed = (this.payload.rt && this.payload.rt.seed) || 0;
   this.def = RM.defForSeed(seed);
@@ -132,7 +132,7 @@ GAME.RtSpinScene.prototype._reveal = function () {
   put('✦ ' + d.name, { size: P ? 'subhead' : 'head', color: '#8a3b12' });
   put(d.desc, { size: 'caption', color: '#241a10' });
   (d.rules || []).forEach(function (ln) { put(ln, { size: 'micro', color: '#241a10' }); });
-  put('등장 확률 ' + GAME.RtMaps.pctOf(d).toFixed(0) + '%', { size: 'micro', color: '#6b5a44' });
+  put('등장 확률 ' + GAME.RtMaps.DUEL.pctOf(d).toFixed(0) + '%', { size: 'micro', color: '#6b5a44' });
 
   var pad = P ? 12 : 16, ch = y + pad * 2 - (P ? 4 : 6);
   var top = H / 2 - ch / 2;

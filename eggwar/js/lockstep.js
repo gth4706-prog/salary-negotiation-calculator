@@ -47,6 +47,8 @@ GAME.Lockstep = (function () {
       var u = state.units[i];
       eat(u.x); eat(u.y); eat(u.hp); eat(u.alive ? 1 : 0); eat(u.cd || 0);
     }
+    if(state.signal){eat(state.signal.at);eat(state.signal.x);eat(state.signal.y);eat(state.signal.group);}
+    if(state.nest){eat(state.nest.guard);eat(state.nest.lock||0);eat(state.nest.ticks);eat(state.nest.score);state.nest.points.forEach(function(p){eat(p.charge);});}
     eat(state.elapsed);
     return h >>> 0;
   }
@@ -69,6 +71,7 @@ GAME.Lockstep = (function () {
     //  상대 입력이 **확정된** 마지막 틱. 시작 시 DELAY-1 — 양쪽 다 0..DELAY-1 을
     //  빈 입력으로 미리 채우는 대칭 규약이라, 첫 DELAY 틱은 신호 없이도 돈다.
     this.remoteTick = this.delay - 1;
+    this._sealedCount=0; this._executedCount=0; this._pendingSeal=null;
     this._sq = 0;                 // 내 입력 패킷 일련번호
     this._outbox = {};            // tick → 내가 보낸 입력 패킷(재접속 재전송용)
     this._pq = {};                // 틱별 최근 수신 일련번호 — 늦게 온 옛 패킷을 버린다
@@ -106,15 +109,17 @@ GAME.Lockstep = (function () {
 
   //  재접속 직후 — 아직 상대가 실행하지 않았을 수 있는 입력을 전부 다시 보낸다.
   //  상대 진행도를 모르므로 **최근 창(RESEND_WINDOW 틱)** 을 통째로 흘린다.
-  Session.prototype.resendInputs = function () {
+  Session.prototype.resendInputs = function (start) {
     if (this.desynced) return 0;
+    this.repairing=true;
     var n = 0, from = this.tick - RESEND_WINDOW;
     for (var k in this._outbox) {
       if ((k | 0) < from) { delete this._outbox[k]; continue; }
-      this.send(this._outbox[k]); n++;
+      if (start === undefined || (k|0)>=start) { this.send(this._outbox[k]); n++; }
     }
     //  상대가 내 진행 신호도 놓쳤을 수 있다 — 최신 확정치를 한 번 더(멱등).
-    if (this.tick > 0) this.send({ type: 'inputsFinal', upto: this.tick - 1 + this.delay, side: this.mySide });
+    if (this.tick > 0) this.send({ type: 'inputsFinal', upto: this.tick - 1 + this.delay, side: this.mySide, count:this._sealedCount });
+    this.repairing=false;
     return n;
   };
 
@@ -122,6 +127,7 @@ GAME.Lockstep = (function () {
   Session.prototype.onMessage = function (msg) {
     if (this.desynced) return;
     if (msg.type === 'input') {
+      if (msg.side !== (this.mySide==='controller'?'strategist':'controller') || msg.t !== (msg.t|0) || msg.t < this.tick || msg.t > this.tick+240 || !Array.isArray(msg.cmds) || !msg.cmds.length) return;
       //  같은 틱 패킷이 여러 번 오면 마지막 것이 전체 목록이다(전송이 누적본을 보냄).
       //  ⚠ 입력 패킷은 remoteTick 을 **올리지 않는다** — 그 틱에 입력이 더 올 수
       //    있다(확정은 inputsFinal 만 한다). 패킷만 보고 달리면 늦게 온 추가 입력을
@@ -132,19 +138,37 @@ GAME.Lockstep = (function () {
         if (this._pq[msg.t] !== undefined && msg.q < this._pq[msg.t]) return;
         this._pq[msg.t] = msg.q;
       }
-      this.cmdsBySide[msg.side][msg.t] = msg.cmds || [];
+      this.cmdsBySide[msg.side][msg.t] = msg.cmds;
+      if(this._pendingSeal) this._seal(this._pendingSeal);
     } else if (msg.type === 'inputsFinal') {
       //  "내 입력은 msg.upto 틱까지 확정" — 보낸 쪽이 틱 t 를 **실행한 순간**
       //  t+DELAY 이전 입력은 더 못 넣게 되므로(스케줄이 tick+DELAY), 그때 보낸다.
       //  ⚠ 예전 이름 tickdone("틱 실행 후 알림")은 상호 대기 교착이었다 —
       //    A 는 B 가 T 를 돌기를, B 는 A 가 T 를 돌기를 기다렸다(하니스 실측 27틱 정지).
-      if (msg.side !== this.mySide && msg.upto > this.remoteTick) this.remoteTick = msg.upto;
+      if (msg.side !== (this.mySide==='controller'?'strategist':'controller') || msg.upto !== (msg.upto|0) || msg.upto>this.tick+240) return;
+      if(msg.tail && Array.isArray(msg.tail)){
+        for(var k=0;k<Math.min(msg.tail.length,3);k++){
+          var packet=msg.tail[k];
+          if(packet && packet.type==='input' && packet.side===msg.side && packet.t<=msg.upto)this.onMessage(packet);
+        }
+      }
+      if (msg.upto>this.remoteTick) this._seal(msg);
     } else if (msg.type === 'digest') {
       this.theirDigests[msg.t] = msg.d;
       this._checkDigest(msg.t);
     }
   };
 
+  Session.prototype._seal = function(m) {
+    var n=this._executedCount, q=this.cmdsBySide[m.side];
+    for(var k=this.tick;k<=m.upto;k++) if(q[k]) n+=q[k].length;
+    if(m.count!==n) {
+      if(!this._pendingSeal || m.upto>=this._pendingSeal.upto) this._pendingSeal=m;
+      return;
+    }
+    this.remoteTick=m.upto;
+    if(this._pendingSeal && this._pendingSeal.upto<=m.upto) this._pendingSeal=null;
+  };
   Session.prototype._checkDigest = function (t) {
     var mine = this.myDigests[t], theirs = this.theirDigests[t];
     if (mine === undefined || theirs === undefined) return;
@@ -173,10 +197,17 @@ GAME.Lockstep = (function () {
       //  세션은 h 를 안 실으므로 예전과 동일). 같은 틱 안에서 영웅이 달라도 **명령 순서는
       //  배열 순서 그대로**라 양쪽이 같은 순서로 적용한다.
       for (var i = 0; i < cmds.length; i++) {
+        if(!cmds[i]) continue;
+        if(cmds[i].kind==='signal'){
+          if(this.signal) this.signal(side,cmds[i],t);
+          continue;
+        }
         var hero = this.heroOf(side, cmds[i] && cmds[i].h);
         this._apply(hero, cmds[i]);
       }
+      if(side!==this.mySide) this._executedCount+=cmds.length;
       delete this.cmdsBySide[side][t];
+      delete this._pq[t];
     }
     this.tick++;
     delete this._outbox[t - RESEND_WINDOW];     // 재전송 창 밖은 버린다(무한 증가 방지)
@@ -189,7 +220,15 @@ GAME.Lockstep = (function () {
     //    출발한다. 난전 프레임에서 그 한 틱이 상대의 스톨로 그대로 넘어간다.
     //  ⚠ `tick++` **뒤**여야 한다. 앞에서 보내면 t+delay 에 아직 내 입력이 더 실릴 수
     //    있어 상대가 빈 입력으로 그 틱을 돌린다 — 조용한 desync 다.
-    this.send({ type: 'inputsFinal', upto: t + this.delay, side: this.mySide });
+    var sealed=this.cmdsBySide[this.mySide][t+this.delay];
+    if(sealed) this._sealedCount+=sealed.length;
+    var seal={type:'inputsFinal',upto:t+this.delay,side:this.mySide,count:this._sealedCount};
+    // Piggyback only the last three occupied slots within this 3-tick window.
+    for(var j=seal.upto-2;j<=seal.upto;j++) if(this._outbox[j]){
+      if(!seal.tail)seal.tail=[];
+      seal.tail.push(this._outbox[j]);
+    }
+    this.send(seal);
     GAME.Combat.update(state, TICK_MS);
 
     if (t > 0 && t % CHECK_EVERY === 0) {
@@ -213,6 +252,7 @@ GAME.Lockstep = (function () {
   //  반환: 이번 호출에서 실행한 틱 수(0 이면 스톨 중 — 화면에 "동기화 중" 표시용).
   Session.prototype.advance = function (dtMs) {
     if (this.desynced || this.state.over) return 0;
+    this.blocked=false;
     var frameDt = dtMs;
     this.acc += dtMs;
     var ran = 0;
@@ -225,6 +265,7 @@ GAME.Lockstep = (function () {
       //      상대와 내 시계가 벌어지는 **영구 시간 지연**이 된다.
       //      2틱이면 다음 프레임들에서 부드럽게 따라잡고 순간이동은 안 난다.
       if (!this.canRun()) {
+        this.blocked=true;
         this.stalledMs += frameDt;
         this.acc = Math.min(this.acc, TICK_MS * 2);
         break;

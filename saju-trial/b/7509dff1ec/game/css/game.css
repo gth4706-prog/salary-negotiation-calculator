@@ -1,0 +1,1040 @@
+/* game/css/game.css — 「내 사주로 키우기」 화면(설계 v0.5 §12). 픽셀 정령 육아 수첩: 크림 판 · 잉크 2px 선 · 세이지 버튼(태현님 v003 의 색, 화면 설계도 3차 · 체험판 2판에서 잰 그대로).
+   한 화면: 페이지는 스크롤하지 않는다(html · body 고정, 앱은 100dvh 한 칼럼 — 데스크톱은 가운데 480px 폰 칼럼). 읽을 것 · 고를 것은 아래에서 올라오는 판(팝업),
+   판의 선택지 · 주 버튼은 늘 아래 고정이고 긴 글일 때만 판 가운데가 스크롤한다. 글꼴은 이름만(요청서 v2 — 파일을 들이는 것은 배포 계획 몫, 없으면 기기 글꼴).
+   UI 키트 그림(ui.*)이 오기 전에는 이 CSS 가 판을 그린다 — 그림이 오면 art.js 의 skin() 이 .is-skinned 를 붙이고 그림 판을 뒤에 깐다. */
+
+/* ── 색 · 글꼴(밝은 화면 / 어두운 화면) ──
+   밝은 화면의 색은 그림이 들어온 밝은 판(.skin-light — 양피지 판 · 단추 · 칩 · 태그 · 말풍선 · 입력 칸, art-plan.js 의 skinTone) 안에도 그대로 깐다: 판 그림은 어둡게에서도 밝으니
+   그 안의 글 · 바탕 색은 밝은 화면 값이어야 읽힌다(체험판 4판 — 어둡게에서 양피지 판 위의 글이 밝은 잉크라 거의 안 보였다). 어두운 화면의 색은 :root 에만 덮이고 판 안에는 닿지 않는다.
+   그림이 아직 없는 판(CSS 로 그린 판)은 skin-light 가 없어 화면의 색 그대로. */
+:root, .skin-light {
+  --paper: #F6E9C7; --cream: #FFF8E7; --ink: #3E4151; --edge: #3E4151; --muted: #55584E; --line: #D8CCB0; --panel-line: #A69F85; --sunk: #EFE1BF;
+  --sage-soft: #C4D9BD; --sage-deep: #4A6B5D; --sage-shadow: #83A588; --btn2-shadow: #CEC3A5;
+  --tag: #E5EDE0; --tag-ink: #45604F; --care-line: #9A947F;
+  --gold: #E9B85C; --lavender-soft: #E6DCEB; --track: #E9E1CD;
+  --el-wood: #4C7C64; --el-fire: #BC5A55; --el-earth: #A07A1E; --el-metal: #6B707E; --el-water: #3C74A0;
+  --ok: #43705A; --warn: #7F600F; --bad: #9A4843; /* 글로 쓰는 강조색 — 양피지 · 세이지 판 위에서도 4.5:1(체험판 4판 대비 검사) */
+  /* --muted(흐린 글): G5 에 #5F6258 → #55584E — 새 판 그림(꺼진 탭 ui.tab.off 4.09:1 · 기둥 ui.panel.pillar 4.40:1) 위에서도 4.5:1 넘게 한 단 짙게(판 그림은 고치지 않는다) */
+  --way-with: #4C5E52; --way-off: #605668; /* G7 떠오르는 한 줄 「사주대로 +1」 · 「사주와 다르게 −1」: 흐린 글(--muted #55584E) 계열에서 풀빛 · 보랏빛으로 한 단씩만 — 빨강 · 경고색 아님(태현님 11-10 「빨간색이 아니라 흐린 색」) */
+  --play-ink: #3E4151; --play-bad: #9A4843; --play-halo: #FFF8E7; /* G38 미니게임 판(그림 위 — 밝게 · 어둡게 같은 색: 바탕 그림이 밝다) 위의 짧은 말 · 그 둘레 */
+  --ink-press: #2E303C; /* 누르는 동안의 단추 글(G5 — 누른 주 단추 그림 ui.btn.primary.pressed 가 짙은 풀색이라 --ink 로는 3.9:1 — 4.5:1 넘게 한 단 짙게. 판 그림은 고치지 않는다) */
+  --scrim: rgba(46, 42, 30, .46); --shade: rgba(62, 65, 81, .22);
+  --slot-bg: rgba(255, 248, 231, .94); --slot-ink: #1D1F29; --slot-line: rgba(62, 65, 81, .55);
+  color-scheme: light;
+}
+:root {
+  --font-ui: "Saju UI", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  /* 화면 글꼴 "Saju UI"(⑩ 디자인 2차 12-11 — 태현님 「폰트에서 새로움이 없고 · 폰트가 매번 달라진다」 · 마스터 「⑩ 이 권하는 하나로」): 보통 = 네오둥근모 Pro · 굵게 = 갈무리11 Bold(진짜 굵은 파일) —
+     도트 정령 · 결과 글자 그림과 한 결(tools/fonts.js). 크기는 고운돋움 때 그대로: 본문 15px · 작은 글 12px(작은 글도 --font-ui).
+     굵기 흉내는 끈다(font-synthesis-weight: none — 굵은 파일이 없는 글꼴이면 굵게 대신 보통으로). 사주풀이(고운바탕)는 제 크기 그대로(.reading-body · .is-reading .sheet-body) */
+  --fs-body: .9375rem; --fs-small: .75rem;
+  --font-read: "Gowun Batang", "Batang", "AppleMyungjo", "Noto Serif KR", serif;
+  --font-hanja: "Noto Serif KR", "Batang", "AppleMyungjo", serif;
+  --column: 480px; --gutter: 16px; --scale: 1;
+  --paper-page: #FAE6C6; /* 책장 판(ui.panel.page) 가운데 종이의 가장 흔한 색 — 판 가운데를 그림으로 늘이지 않고 이 색으로(art-plan FLAT_CENTER_SKINS · 그림이 바뀌면 game/test/art-plan.test.js 가 맞는 색을 알려 준다) */
+}
+.skin-light { color: var(--ink); } /* 밝은 판 안의 글은 짙게(밖에서 물려받은 어두운 화면의 밝은 글 색 · 단추의 color: inherit 를 걷는다) — 파일 맨 앞이라 뒤의 부품 규칙(.tag { color } …)이 이긴다 */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #1E1F26; --cream: #2A2C35; --ink: #F1E6C8; --edge: #8C8A7C; --muted: #B0AE9C; --line: #44474F; --panel-line: #5E6070; --sunk: #31323A;
+    --sage-soft: #35503F; --sage-deep: #9CC4AE; --sage-shadow: #18251D; --btn2-shadow: #141519;
+    --tag: #2C3A31; --tag-ink: #A9D0B8; --care-line: #6B6B72;
+    --gold: #E9B85C; --lavender-soft: #3B3444; --track: #3A3C45;
+    --el-wood: #8CC0A4; --el-fire: #EE8F86; --el-earth: #E2B654; --el-metal: #B6BAC6; --el-water: #88B8E2;
+    --ok: #8CC0A4; --warn: #E2B654; --bad: #EE8F86;
+    --way-with: #B2C0B4; --way-off: #BFB4C6;
+    --scrim: rgba(4, 5, 10, .62); --shade: rgba(0, 0, 0, .35);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #1E1F26; --cream: #2A2C35; --ink: #F1E6C8; --edge: #8C8A7C; --muted: #B0AE9C; --line: #44474F; --panel-line: #5E6070; --sunk: #31323A;
+  --sage-soft: #35503F; --sage-deep: #9CC4AE; --sage-shadow: #18251D; --btn2-shadow: #141519;
+  --tag: #2C3A31; --tag-ink: #A9D0B8; --care-line: #6B6B72;
+  --gold: #E9B85C; --lavender-soft: #3B3444; --track: #3A3C45;
+  --el-wood: #8CC0A4; --el-fire: #EE8F86; --el-earth: #E2B654; --el-metal: #B6BAC6; --el-water: #88B8E2;
+  --ok: #8CC0A4; --warn: #E2B654; --bad: #EE8F86;
+  --way-with: #B2C0B4; --way-off: #BFB4C6;
+  --scrim: rgba(4, 5, 10, .62); --shade: rgba(0, 0, 0, .35);
+  color-scheme: dark;
+}
+:root[data-text="large"] { --scale: 1.125; }
+
+/* ── 바탕 ── */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; }
+html { overscroll-behavior: none; font-size: calc(16px * var(--scale)); -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-ui); font-synthesis-weight: none; font-size: var(--fs-body); line-height: 1.5; word-break: keep-all; text-wrap: pretty; } /* 글 배치 규칙 글1(태현님 12-12 「글자 중간에 줄바꿈」): 낱말 가운데서 줄을 바꾸지 않는다 — 옛 overflow-wrap: anywhere(「아르바이/트」 · 「가나다라마바사/아」)를 걷음 · 한 줄 이름표가 넘치면 game/js/fit.js 가 85% 까지 줄인다(글2 4). G42: pretty — 마지막 줄에 한 낱말 · 1~2글자만 남는 것을 막는다(실측 159건 모두 풀림 · 줄 수가 는 글 0). balance 는 본문에 쓰지 않는다(줄이 446개 바뀌고 새 지적 14) */
+h1, h2, h3, h4 { margin: 0; line-height: 1.3; font-weight: 700; letter-spacing: -.02em; }
+p, ul, ol { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+button, input, select, textarea { font: inherit; color: inherit; } /* 입력 칸 · 고르기도 화면 글꼴(브라우저 기본은 물려받지 않는다 — 가상 플레이어 A6) */
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--sage-deep); outline-offset: 2px; }
+[hidden] { display: none !important; }
+img { max-width: 100%; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.boot { margin: 40px auto; text-align: center; color: var(--muted); }
+
+/* ── 한 화면: 앱 = 100dvh 한 칼럼 ── */
+.app {
+  height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  max-width: var(--column); margin: 0 auto; padding: 10px var(--gutter); display: flex; flex-direction: column; gap: 8px; overflow: hidden; position: relative;
+}
+@media (min-width: 720px) {
+  .app { height: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); margin: 16px auto; border: 2px solid var(--edge); border-radius: 22px; box-shadow: 0 12px 25px var(--shade); padding: 14px 18px; }
+}
+.screen { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; overscroll-behavior: contain; } /* 한 화면에 들어가면 스크롤이 생기지 않는다 — 기기의 글자 크기를 키웠거나(200%) 키보드가 올라와 넘칠 때만 화면이 스크롤해 잘리는 글 · 닿지 않는 단추가 없게 */
+.screen > * { flex: none; }
+.grow { flex: 1 1 auto !important; min-height: 0; }
+.muted { color: var(--muted); }
+.small { font-size: .8125rem; line-height: 1.45; }
+.tiny { font-size: .75rem; line-height: 1.4; }
+.band { flex: none; background: var(--lavender-soft); border: 1.5px solid var(--edge); border-radius: 8px; padding: 5px 10px; font-size: .8125rem; line-height: 1.4; }
+.band.is-bad { border-color: var(--bad); }
+.band.is-update { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 4px; } /* G36 「새 버전이 나왔어요」 + 「다시 켜기」 한 줄(글과 단추를 나란히 — 띠 꼴 그대로) */
+.band.is-update > .btn { flex: none; }
+.eyebrow { font-size: var(--fs-small); color: var(--tag-ink); letter-spacing: .06em; font-weight: 700; line-height: 1.4; }
+.icon { width: 20px; height: 20px; flex: none; image-rendering: pixelated; vertical-align: middle; object-fit: contain; }
+.icon.s { width: 16px; height: 16px; }
+.icon.xs { width: 13px; height: 13px; }
+
+/* ── 버튼 ── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 8px 14px;
+  border: 2px solid var(--edge); border-radius: 9px; background: var(--cream); color: var(--ink);
+  box-shadow: 0 3px 0 var(--btn2-shadow); font-size: .9375rem; font-weight: 700; text-align: center; line-height: 1.25;
+}
+.btn.primary { background: var(--sage-soft); box-shadow: 0 3px 0 var(--sage-shadow); }
+.btn:active { transform: translateY(2px); box-shadow: none; }
+.btn.small { min-height: 36px; padding: 4px 10px; font-size: .8125rem; border-width: 1.5px; box-shadow: 0 2px 0 var(--btn2-shadow); }
+.btn.ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--sage-deep); padding-inline: 8px; }
+.btn.wide { width: 100%; }
+.btn:disabled { opacity: .45; cursor: default; box-shadow: none; transform: none; }
+.btn small { font-size: .75rem; font-weight: 400; color: var(--muted); }
+.btns { display: flex; gap: 8px; }
+.btns > .btn { flex: 1 1 0; min-width: 0; }
+.btns > .btn.primary { flex: 1.6 1 0; }
+.icon-btn { display: inline-grid; place-items: center; min-width: 40px; min-height: 40px; padding: 4px; border: 1.5px solid var(--panel-line); border-radius: 9px; background: var(--cream); font-size: 1.125rem; font-weight: 700; }
+
+/* ── 입력 칸 ── */
+.field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.field-label { font-size: .78rem; font-weight: 700; display: flex; flex-wrap: wrap; gap: 0 6px; align-items: center; line-height: 1.35; min-height: 22px; }
+.field-label small { font-weight: 400; color: var(--muted); font-size: .72rem; }
+.field-help { font-size: .72rem; color: var(--muted); line-height: 1.35; display: flex; flex-wrap: wrap; gap: 0 8px; align-items: center; min-height: 18px; }
+.field-help b { color: var(--ink); font-weight: 700; }
+.field-error { color: var(--bad); font-size: .75rem; line-height: 1.35; font-weight: 700; }
+.textfield, .select {
+  width: 100%; min-width: 0; min-height: 40px; padding: 6px 9px; border: 1.5px solid var(--care-line); border-radius: 7px; background: var(--cream); color: var(--ink); font-size: 1rem;
+}
+.textfield::placeholder { color: var(--muted); opacity: .8; }
+.textfield[aria-invalid="true"], .seg[aria-invalid="true"] { border-color: var(--bad); }
+.row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.row2.sex-mbti { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); } /* 「고르지 않을래요」가 360px · 글자 크게에서도 잘리지 않게 — 성별 두 단추는 좁아도 된다 */
+.select { padding-inline: 7px 4px; } /* 오른쪽은 펼침 화살표 자리가 따로 있다 */
+.row-pick { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center; }
+.row-pick.is-time { grid-template-columns: minmax(0, 1fr) auto auto; }
+.seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; border-radius: 8px; }
+.seg-item { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 40px; border: 1.5px solid var(--care-line); border-radius: 7px; background: var(--cream); font-size: var(--fs-body); padding: 4px 6px; }
+.seg-item[aria-pressed="true"], .seg-item[aria-checked="true"] { background: var(--sage-soft); border: 2px solid var(--sage-deep); font-weight: 700; }
+.tabs { display: inline-flex; border: 1.5px solid var(--care-line); border-radius: 99px; overflow: hidden; }
+.tab { border: 0; background: transparent; padding: 3px 10px; min-height: 26px; font-size: .72rem; line-height: 1.2; font-weight: 700; color: var(--muted); }
+.tab[aria-checked="true"] { background: var(--sage-soft); color: var(--ink); }
+.check { display: inline-flex; align-items: center; gap: 6px; font-size: .8125rem; min-height: 32px; cursor: pointer; }
+.check input { width: 18px; height: 18px; margin: 0; accent-color: var(--sage-deep); }
+.field-box { display: block; position: relative; }
+.privacy { font-size: .75rem; color: var(--muted); background: var(--sunk); border-radius: 8px; padding: 6px 10px; line-height: 1.45; }
+
+/* ── 팝업: 아래에서 올라오는 판(데스크톱은 가운데). 머리 · 몸(길 때만 스크롤) · 발(늘 보임) ── */
+.pop-layer { position: fixed; inset: 0; z-index: 40; display: flex; justify-content: center; align-items: flex-end; padding: 10px 0 0; background: var(--scrim); }
+@media (min-width: 720px) { .pop-layer { align-items: center; padding: 20px 16px; } }
+.sheet {
+  width: 100%; max-width: var(--column); max-height: 100%; display: flex; flex-direction: column; min-height: 0; position: relative;
+  background: var(--cream); color: var(--ink); border: 2px solid var(--edge); border-bottom: 0; border-radius: 16px 16px 0 0; box-shadow: 0 -6px 24px var(--shade); outline: none;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (min-width: 720px) { .sheet { border-bottom: 2px solid var(--edge); border-radius: 16px; } }
+.sheet-head { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px var(--gutter) 8px; border-bottom: 1px dashed var(--panel-line); }
+.sheet-titles { flex: 1 1 auto; min-width: 0; }
+.sheet-title { font-size: 1.0625rem; line-height: 1.3; }
+.sheet-sub { font-size: .75rem; color: var(--muted); line-height: 1.35; }
+.sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px var(--gutter); display: flex; flex-direction: column; gap: 9px; }
+.sheet-body > * { flex: none; }
+.sheet.is-skinned > .sheet-body:last-child { margin-bottom: var(--skin-edge, 0px); } /* 발이 없는 판(메뉴): 몸이 판 아래 테두리 그림 위로 스크롤하지 않게 — 위는 머리, 발이 있으면 발이 막는다 */
+.sheet-foot { flex: none; max-height: 60dvh; overflow-y: auto; overscroll-behavior: contain; padding: 9px var(--gutter) 11px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 7px; background: var(--cream); border-radius: 0 0 14px 14px; }
+
+/* ── 입력 화면 ── */
+.s-input { gap: 7px; }
+.s-input .title { font-size: 1.125rem; letter-spacing: -.03em; }
+.s-input .lead { font-size: .78rem; color: var(--muted); }
+.s-input .form { display: flex; flex-direction: column; gap: 7px; flex: 1 1 auto; max-height: 34rem; justify-content: space-evenly; } /* ⑩ 2차(가상 플레이어 A6 「아래 절반이 빈 판」): 남는 키를 칸 묶음 사이에 고루 나눈다(새 요소 없이 · 묶음 안 이름 ↔ 칸은 그대로 붙어 있다) — 키 큰 폰에서 너무 벌어지지 않게 34rem 까지, 그 밑은 「사주풀이 보기」 위 여백 */
+.s-input .submit { margin-top: auto; }
+@media (max-height: 700px) { .s-input .lead { display: none; } .s-input { gap: 5px; } .s-input .form { gap: 5px; } .s-input .check { min-height: 28px; } .s-input .privacy { padding-block: 4px; } }
+
+/* 고르기 팝업 */
+.picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.picker label { display: flex; flex-direction: column; gap: 3px; font-size: .75rem; font-weight: 700; color: var(--muted); }
+
+/* ── 그림 슬롯(개발 모드 ?slots=1 의 이름표 · 그림이 없는 슬롯의 자리) ── */
+.slot-frame { display: inline-block; position: relative; vertical-align: middle; }
+.slot-frame > img { display: block; width: 100%; height: 100%; object-fit: inherit; image-rendering: pixelated; }
+.slot-placeholder { display: grid; place-items: center; position: relative; min-width: 16px; min-height: 16px; border: 1.5px dashed var(--panel-line); border-radius: 6px; background: var(--sunk); color: var(--muted); font: 9px/1.2 ui-monospace, Consolas, monospace; overflow: hidden; text-align: center; }
+.slot-tag { position: absolute; left: 0; bottom: 0; z-index: 9; max-width: 100%; font: 9px/1.25 ui-monospace, Consolas, monospace; color: var(--slot-ink); background: var(--slot-bg); border: 1px solid var(--slot-line); border-radius: 2px; padding: 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.skin-tagged { position: relative; }
+.is-skinned { position: relative; isolation: isolate; background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+.skin-layer { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+.slot-panel.is-flat[data-slot="ui.panel.page"] { background: var(--paper-page) padding-box; } /* ⑩ 2차(가상 플레이어 A4): 가운데는 종이 색 하나 — 변 · 귀퉁이는 그림 그대로 */
+.skin-layer.is-pressed, .skin-layer.is-focus { visibility: hidden; } /* 판의 상태 그림(ui.btn.*.pressed · ui.field.focus) — 그 상태에서만 판 위에 */
+.is-skinned:active > .skin-layer.is-pressed, .is-skinned:focus-within > .skin-layer.is-focus { visibility: visible; }
+.btn.is-skinned:active { color: var(--ink-press); } /* 누른 판 그림 위의 글(G5 — 짙은 풀색 판에서도 4.5:1) */
+/* 스크롤 칸을 담은 판(.scroll-frame > .scroll-body): 판(그림 판 · CSS 판)은 스크롤하지 않는 감싸개가 그리고 스크롤은 안의 칸이 한다. 판 그림 층(.skin-layer)을 스크롤 칸에 깔면
+   보이는 높이만큼만 크고 글과 함께 스크롤된다 — 안을 내리면 판이 올라가 그 아래 글이 판 밖에 그려진다(체험판 4판의 사주풀이). 그림 판이면 판 테두리 그림의 두께
+   (--skin-edge — art.js 의 skin() 이 단다)만큼 안쪽에서 스크롤해서, 스크롤하는 글이 테두리 그림 위로 지나가지 않는다. */
+.scroll-frame { display: flex; flex-direction: column; min-height: 0; }
+.scroll-frame > .scroll-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.scroll-frame.is-skinned { border-width: 0; padding: var(--skin-edge, 0px); }
+
+/* ── 움직임 줄이기(기기 설정 · 게임 설정) ── */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+:root[data-motion="reduce"] *, :root[data-motion="reduce"] *::before, :root[data-motion="reduce"] *::after { animation: none !important; transition: none !important; }
+/* ── 로딩(화면 설계도 02) ── */
+.s-loading { align-items: center; text-align: center; gap: 6px; }
+/* ── 도입 영상(G8 — 태현님 11-10): 화면 가득(cover — 꽉 채움 · 받기 전 바탕은 영상의 첫 색 --intro-start, 끝 무렵 · 밝은 바탕은 끝 색 --intro-end) · 「건너뛰기」는 영상 위 작은 단추 ·
+   움직임 줄이기면 첫 장면 정지 → 밝은 바탕(is-light) → 명식 요약. 영상의 색이라 밝게 · 어둡게 같은 값 ── */
+:root { --intro-start: #34221B; --intro-end: #F6E9C7; } /* 영상 첫 장면의 위 · 아래 가장자리 색(책장 · 바닥) · 영상 끝 장면의 색(밝게의 --paper 와 같다) */
+.s-intro { position: fixed; inset: 0; z-index: 30; display: block; padding: 0; overflow: hidden; background: var(--intro-start); transition: background-color .6s ease-out; }
+.s-intro.is-end, .s-intro.is-light { background: var(--intro-end); }
+.intro-stage { position: absolute; inset: 0; }
+.intro-video { display: block; width: 100%; height: 100%; object-fit: cover; } /* 화면을 꽉 채운다(컨트롤러 11-10 — 4:7 영상의 위아래 띠를 없앤다 · 양옆이 조금 잘린다) */
+.intro-skip { position: absolute; right: max(12px, calc((100vw - var(--column)) / 2 + 12px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 2; min-height: 28px; padding: 0 10px; font: inherit; font-size: .6875rem; color: var(--intro-end); background: var(--intro-start); border: 1px solid var(--intro-end); border-radius: 14px; opacity: .85; cursor: pointer; } /* G9 태현님 「영상 건너뛰기는 좀 더 작게」: 글 한 단계 작게 · 흐린 글 · 가는 테두리 · 둥근 모서리 — 누르기 영역은 28px(접근성 24px 이상) · 넓은 화면에서는 게임 칸 안쪽 */
+.s-intro.is-end .intro-skip { color: var(--intro-start); background: var(--intro-end); border-color: var(--intro-start); }
+/* G9 「입력한 사주로 만세력을 펼치는 중」: 영상 아래쪽 한 줄 — 영상 위에서 읽히게 글자 테두리(그림이 아니라 글 읽힘 — design/drawn-allow.json) · 끝 무렵 밝은 장면에서는 짙은 글 · 밝은 테 */
+.intro-line { position: absolute; left: 16px; right: 16px; bottom: calc(52px + env(safe-area-inset-bottom, 0px)); z-index: 1; margin: 0; text-align: center; font-size: .9375rem; font-weight: 700; color: var(--intro-end); text-shadow: -1px -1px 0 var(--intro-start), 1px -1px 0 var(--intro-start), -1px 1px 0 var(--intro-start), 1px 1px 0 var(--intro-start), 0 0 4px var(--intro-start); transition: color .6s ease-out; }
+.s-intro.is-end .intro-line { color: var(--intro-start); text-shadow: -1px -1px 0 var(--intro-end), 1px -1px 0 var(--intro-end), -1px 1px 0 var(--intro-end), 1px 1px 0 var(--intro-end), 0 0 4px var(--intro-end); }
+/* 명식 요약이 밝은 바탕(영상 끝 색)에서 서서히(G8): 밝은 바탕이 걷히고(어둡게면 어두운 바탕으로 — 번쩍임 없이) 글 · 단추가 차례로 나타난다(투명도만 · 시간은 TEMPO.introVideo) */
+.s-summary.is-reveal > .intro-light { position: fixed; inset: 0; z-index: 0; background: var(--intro-end); pointer-events: none; animation: intro-light var(--reveal) ease-out both; }
+.s-summary.is-reveal > :not(.intro-light) { position: relative; z-index: 1; animation: intro-in var(--reveal-item) ease-out calc(var(--i, 0) * var(--reveal-step)) both; }
+.s-summary.is-reveal > .summary-page.is-opening { animation: intro-in var(--reveal-item) ease-out calc(var(--i, 0) * var(--reveal-step)) both, page-open var(--open) ease-out calc(var(--i, 0) * var(--reveal-step)) both; } /* 책장 펼침(TEMPO.intro.open)은 그대로 — 나타날 때 함께 */
+@keyframes intro-light { from { opacity: 1; } to { opacity: 0; } }
+@keyframes intro-in { from { opacity: 0; } to { opacity: 1; } }
+.s-loading .loading-title { margin-top: 4px; }
+.loading-art { position: relative; width: 100%; display: grid; place-items: center; min-height: 120px; }
+.loading-art-pic { position: relative; height: 100%; max-height: 100%; width: auto; max-width: 100%; aspect-ratio: 9 / 16; border-radius: 12px; overflow: hidden; }
+.loading-art > .slot-placeholder { position: relative; width: min(200px, 60%); aspect-ratio: 9 / 16; max-height: 100%; }
+.loading-head { font-size: 1.125rem; }
+.loading-sub { font-size: .8125rem; color: var(--muted); }
+.loading-birth { font-size: .75rem; color: var(--muted); }
+.pillars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: 100%; }
+.pillar { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 5px 2px 6px; background: var(--cream); border: 1px solid var(--panel-line); border-radius: 8px; min-width: 0; }
+.pillar.is-day { border: 2px solid var(--edge); background: var(--tag); }
+.pillar.is-empty { border-style: dashed; justify-content: center; }
+.pillar-label { font-size: var(--fs-small); color: var(--muted); font-weight: 700; }
+.pillar-char { font-family: var(--font-hanja); font-weight: 700; font-size: 1.625rem; line-height: 1.15; }
+.pillar-tag { font-size: .625rem; color: var(--muted); line-height: 1.2; }
+.pillar-ko { font-size: var(--fs-small); font-weight: 700; margin-top: 2px; }
+.pillar-none { color: var(--muted); font-size: .8125rem; padding-block: 14px; }
+.pillars.is-filling .pillar { animation: fill-in var(--fill) ease-out both; animation-delay: calc(var(--lead) + var(--i) * var(--step)); } /* 박자는 TEMPO.intro(보기 값이 --lead · --step · --fill 을 단다 — 계획 I1) */
+.pillars.is-filling .pillar-char { font-size: 2rem; }
+@keyframes fill-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ── 사주풀이(화면 설계도 03~05) ── */
+.s-reading { gap: 6px; }
+.reading-head { display: flex; flex-direction: column; gap: 1px; }
+.reading-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 36px; } /* 머리 줄: 장 이름 · 「정령 만나러 가기」(계획 I1) */
+.reading-title { font-size: 1.1875rem; letter-spacing: -.03em; }
+.r-book > span { display: block; } /* ⑩ 12-12 R2(글4): 머리 줄의 책 · 쪽과 장 이름은 두 줄(「정령 만나러 가기」 옆 — 머리 줄 높이 36px 안) */
+.reading-sub { font-size: .75rem; color: var(--muted); }
+.toc { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-top: 4px; }
+.toc i { height: 4px; border-radius: 99px; background: var(--line); }
+.toc i.on { background: var(--sage-deep); }
+.toc i.now { background: var(--gold); }
+.reading-wrap { position: relative; display: flex; flex-direction: column; }
+.reading-page { flex: 1 1 auto; background: var(--cream); border: 1.5px solid var(--panel-line); border-radius: 12px; } /* 책장 판(ui.panel.page) — 스크롤은 안의 .reading-body 가(.scroll-frame) */
+.reading-body { border-radius: 10px; padding: 12px 14px 18px; display: flex; flex-direction: column; gap: 10px; font-family: var(--font-read); font-size: .875rem; }
+.reading-body > * { flex: none; }
+.more-chip { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); font-size: .72rem; font-weight: 700; padding: 3px 12px; min-height: 28px; border-radius: 99px; background: var(--cream); border: 1.5px solid var(--edge); box-shadow: 0 2px 8px var(--shade); font-family: var(--font-ui); }
+.grow-panel > .more-chip { position: static; transform: none; flex: none; align-self: center; margin: auto 0; } /* 원장 D35 · ⑩ 12-12 L1 · L2 · L3(판 안에서 내려 읽게 된 판 모두): 목록 판의 「아래로 더 있어요」는 판 안 스크롤 칸 밑 남은 자리 가운데(칸 위에 덮지 않는다 — 칸은 마지막으로 다 보이는 줄에서 끝난다 · fit.js trimLists) */
+.r-p { font-size: .9375rem; line-height: 1.8; }
+.r-quote { font-size: 1.0625rem; font-weight: 700; line-height: 1.55; }
+.r-summary, .r-verdict { display: flex; flex-direction: column; gap: 4px; border-radius: 10px; padding: 9px 11px; }
+.r-summary { background: var(--tag); border: 2px solid var(--sage-deep); }
+.r-verdict { background: var(--paper); border: 1.5px solid var(--panel-line); }
+.r-verdict .r-p { font-weight: 700; }
+.r-h { font-family: var(--font-ui); font-size: 1rem; display: flex; align-items: baseline; gap: 6px; margin-top: 4px; }
+.r-n { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 6px; background: var(--sage-soft); border: 1.5px solid var(--sage-deep); font-size: .75rem; }
+.r-list { display: flex; flex-direction: column; gap: 4px; }
+.r-list ul { display: flex; flex-direction: column; gap: 3px; }
+.r-list li { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 4px; font-size: .875rem; line-height: 1.6; }
+.r-list li > span { text-wrap: balance; } /* ⑩ 12-13(글7 — 마스터): 두 줄로 감기는 목록 줄은 고르게(「… 자산이 / 될 때」처럼 끝 두 낱말만 넘기지 않게 — pretty 는 끝 낱말 하나일 때만 손댐) · 글은 그대로 · 줄 바꿈 자리만 */
+.r-list li::before { content: "•"; color: var(--sage-deep); font-weight: 700; text-align: center; font-family: var(--font-ui); } /* ⑩ 2차(전수 목록 — 기기 글꼴 0): 머리표는 화면 글꼴로 — 책 글꼴(고운바탕)에는 ✓ · △ 가 없어 기기 글꼴로 그려졌다 */
+.r-list.tone-fit li::before, .r-list.tone-good li::before { content: "○"; color: var(--ok); } /* ✓ 는 어느 웹 글꼴에도 없다 — ○ · △ 짝(화면 글꼴에 있다) */
+.r-list.tone-unfit li::before, .r-list.tone-care li::before { content: "△"; color: var(--warn); }
+.r-label { font-family: var(--font-ui); }
+.r-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.r-pair.is-stack { grid-template-columns: minmax(0, 1fr); } /* ⑩ 12-12 R3(글6 · 글7): 두 칸 목록의 짧은 줄이 하나라도 두 줄로 꺾이면 두 칸을 위아래 한 칸씩(fit.js stackPairs — 보기 줄 is-stack 과 같은 길 · 글은 그대로) */
+.r-pair > .r-list { background: var(--sunk); border-radius: 8px; padding: 6px 8px; }
+.r-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 8px; margin: 0; font-family: var(--font-ui); font-size: .8125rem; line-height: 1.45; } /* 원장 D34(글6): 이름표 칸은 그 표에서 가장 긴 이름표 폭 — 7.5em 칸에서 「나를 뜻하는 / 글자」로 꺾이던 것 · 줄마다 같은 칸 */
+.r-facts div { display: contents; }
+.r-facts.is-legend { gap: 1px 8px; font-size: .75rem; line-height: 1.4; color: var(--muted); } /* 원장 D34(글4): 명식표 범례 — 점 사슬 한 줄이던 글을 이름표 | 뜻 표로(글 크기 · 색은 범례 줄 그대로) */
+.r-facts dt { color: var(--muted); font-weight: 700; }
+.r-facts dd { margin: 0; }
+.r-chart { display: flex; flex-direction: column; gap: 6px; font-family: var(--font-ui); }
+.r-elements { display: flex; flex-direction: column; gap: 4px; }
+.r-elements li { display: grid; grid-template-columns: 16px 4.5em minmax(0, 1fr) 2.6em; align-items: center; gap: 6px; font-size: .8125rem; }
+.r-elements .hanja { font-family: var(--font-hanja); color: var(--muted); margin-left: 3px; font-weight: 700; }
+.el-bar { display: block; height: 9px; border-radius: 99px; background: var(--track); overflow: hidden; }
+.el-bar > i { display: block; height: 100%; border-radius: 99px; background: currentColor; }
+.el-bar.is-skinned { border-radius: 0; } /* 게이지 틀 그림(ui.gauge.frame — G4 정사각 나무 틀, 가운데가 빈 틀)이 오면: 틀의 네 귀퉁이를 둥글게 잘라 내지 않는다 */
+.el-bar.is-skinned > .skin-layer { z-index: 1; } /* 틀을 채움 위에 — 채움(i)은 그대로 막대 높이를 다 채우고, 나무 테두리가 그 둘레를 덮는다(G4) */
+.el-count { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.el-wood { color: var(--el-wood); } .el-fire { color: var(--el-fire); } .el-earth { color: var(--el-earth); } .el-metal { color: var(--el-metal); } .el-water { color: var(--el-water); }
+.r-elements li b { color: var(--ink); }
+.term small { font-size: .78em; color: var(--muted); margin-left: 1px; }
+q { quotes: "\201C" "\201D\2060"; } /* ⑩ 12-12 D(글1): 닫는 따옴표 뒤에 낱말 잇기(U+2060) — 「남는다” / 라는 평가」처럼 따옴표와 조사 사이에서 줄이 감기지 않게 */
+.is-reading .sheet-body { font-family: var(--font-read); font-size: .875rem; }
+/* ── 명식 요약 한 장(태현님 10-22 시작 A — 계획 I1 · 계획 O1): 책장 판(ui.panel.page) 안에 타고난 결 한 줄 · 어떤 사주인지 글 두 줄 · 왜 이 정령인지 한 줄. 펼침은 TEMPO.intro.open(--open), 움직임 줄이기면 펼치지 않는다 ── */
+.s-summary { gap: 6px; }
+.s-summary > .btn.ghost { align-self: center; }
+.summary-page { display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 12px 14px; background: var(--cream); border: 1.5px solid var(--panel-line); border-radius: 12px; text-align: center; }
+.summary-page.is-skinned { padding: calc(var(--skin-edge, 0px) + 6px) calc(var(--skin-edge, 0px) + 8px); }
+.summary-page.is-opening { animation: page-open var(--open) ease-out both; transform-origin: left center; }
+.summary-page > .summary-book { align-self: center; flex: 0 1 auto; min-height: 0; height: clamp(72px, 24dvh, 220px); width: auto; max-width: 100%; aspect-ratio: 9 / 16; border-radius: 10px; overflow: hidden; } /* 책장 위의 만세력 책 — 화면이 낮으면 먼저 줄어든다 */
+@keyframes page-open { from { opacity: 0; transform: perspective(900px) rotateY(-24deg); } to { opacity: 1; transform: none; } }
+.summary-tag { font-size: .9375rem; font-weight: 700; }
+.summary-page .r-summary { text-align: left; } /* ⑩ 2차(AI 티 9 — 화면마다 글꼴 가족이 바뀜): 명식 요약 한 장도 게임 글꼴 — 책 글꼴(고운바탕)은 긴 풀이 세 장(.reading-body · .is-reading .sheet-body)에만 */
+/* ── 정령 · 장면 공통 ── */
+.scene-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 58%; image-rendering: pixelated; }
+.bubble { position: relative; max-width: min(300px, 92cqw); margin-bottom: 7px; background: var(--cream); border: 2px solid var(--edge); border-radius: 11px; padding: 4px 10px; font-size: .8125rem; line-height: 1.4; text-align: center; font-weight: 700; }
+/* ⑩ 2차(판 고정 — 새 글꼴): 말풍선 폭 270 → 300 · 86 → 92cqw — 네오둥근모 · 갈무리는 한글 한 자가 글자 크기 그대로라 두 정령 장면(이성친구 나들이)의 말풍선 189 가운데 셋이 360px 크게에서 270 을 넘어(최대 279.9) 두 줄이 되고,
+   결과 글자 그림을 장면 위 칸 밑으로 밀어 겹쳤다(탐침 topWord 19.5). 300 이면 모두 한 줄(보통 글자는 최대 251.5 — 그대로 한 줄) */
+.bubble-tail { position: absolute; left: calc(50% - 8px); bottom: -14px; width: 16px; height: 16px; image-rendering: pixelated; pointer-events: none; } /* 꼬리는 그림(ui.bubble.tail) — CSS 로 돌린 네모를 그리지 않는다 */
+.spirit { display: block; width: var(--size, 106px); height: var(--size, 106px); image-rendering: pixelated; object-fit: contain; }
+
+/* ── 만남(화면 설계도 06) ── */
+.s-meet { gap: 6px; text-align: center; }
+.meet-scene { position: relative; border: 2px solid var(--edge); border-radius: 12px; overflow: hidden; background: var(--sunk); min-height: 200px; container-type: size; }
+.meet-card { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 4; background: var(--cream); border: 2px solid var(--edge); border-radius: 12px; padding: 6px 10px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.meet-when { font-size: 1rem; font-weight: 700; letter-spacing: -.03em; }
+.meet-stage { position: absolute; left: 0; right: 0; bottom: 10px; top: 64px; z-index: 2; display: grid; place-items: end center; }
+.meet-fx { position: absolute; left: 50%; bottom: 10px; width: min(220px, 60cqw); transform: translateX(-50%); }
+.meet-spirit { position: relative; display: flex; flex-direction: column; align-items: center; --size: min(130px, calc(100cqh - 120px)); animation: wake .9s .5s both; }
+@keyframes wake { from { opacity: 0; transform: translateY(10px) scale(.9); } to { opacity: 1; transform: none; } }
+.meet-line { font-size: .8125rem; color: var(--muted); }
+.now { display: flex; flex-direction: column; gap: 4px; background: var(--paper); border: 1.5px solid var(--panel-line); border-radius: 10px; padding: 8px 10px; }
+.steps { display: inline-flex; gap: 3px; }
+.menu-list { display: flex; flex-direction: column; gap: 6px; }
+.menu-item { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; min-height: 48px; padding: 7px 12px; text-align: left; border: 2px solid var(--edge); border-radius: 9px; background: var(--cream); box-shadow: 0 3px 0 var(--btn2-shadow); }
+.menu-item small { font-size: .72rem; color: var(--muted); font-weight: 400; }
+.menu-item b { display: inline-flex; align-items: center; gap: 4px; }
+.menu-item:is(a) { color: inherit; text-decoration: none; } /* G24: 체험판 의견 줄(링크)도 단추 줄과 같은 모양 */
+.menu-item:disabled { opacity: .45; cursor: default; box-shadow: none; }
+/* ── 자라는 하루(설계 2026-11-09 §3 · §4 · §6 · G3 11-10): 0~5살 자동 · 방 · 나들이 · 행사 날 · 생일 — 장면은 만남과 같은 꼴(배경 그림 · 정령 · 말풍선), 막대는 그래프 그림(ui.graph.* — G11) ──
+   G3(태현님 「선택지가 뜨는 게 지금 뒷창을 가려 — 위에 한 60% 공간 · 선택창도 그 밑에」): 위쪽 띠 · 장면(약 60%) · 아래 판(약 40% — 상황 · 결과 · 방 행동이 제자리에서 바뀐다, 정령을 가리지 않는다). */
+.s-grow { gap: 6px; text-align: center; }
+.s-grow > .grow-scene.grow { flex: 6 1 0 !important; min-height: 140px; }
+.s-grow > .grow-panel { flex: 4 1 0; min-height: var(--panel-least); overflow: hidden; } /* 판 고정(태현님 12-07 「판고정으로 가고 … 내려읽기는없게해줘」): 판 높이는 화면 크기 · 글자 설정으로만(장면 60 : 판 40) · 원장 D15(마스터 12-07): 판 안의 움직임(결과 판이 올라옴 — translateY)은 판 감싸개 안에서 잘린다 — 화면 칸(.screen)의 스크롤을 깨우지 않게 */
+/* 판 고정 2차 ③(마스터 12-07 「그래도 0 이 안 되는 (화면 크기 × 글자 설정)에서만 … 판 높이를 40% 보다 크게: 그 크기 · 글자 설정에서 가장 긴 차례가 들어가는 가장 작은 높이로, 놀이 중에는 절대 안 바뀜」) ·
+   판 고정 3차 2(마스터 12-07 「바닥을 화면 꼴마다 따로: 방 꼴(방 · 나들이 · 유치원 · 12살 묻는 상황 · 결과)과 큰 사건 꼴(첫 장 ~ ③ · mine)이 각자의 「가장 긴 차례가 들어가는 가장 작은 높이」를 가져요. 40% 가 더 크면 40%.」):
+   판의 가장 작은 높이 = 그 꼴의 5~7살 · 12살 차례 가운데 가장 긴 것이 들어가는 높이를 px 로 올림(탐침 12-07 3차 — 판 바닥 0 · 높이 480 에서 판 + 넘침, 판 안 글은 폭 · 글자 설정으로만 정해지고 화면 높이와는 상관없음).
+   방 꼴(.s-grow — 큰 사건이 아닌 자라는 하루 화면): 보통 195.3(폭 360) · 188.3(폭 384 · 390 · 412 — 6~7살 결과) · 187.7(폭 1280) / 크게 248.4(폭 360 — 5~7살 · 12살 상황 판) · 233.4(폭 384 · 390) · 217.4(폭 412) · 201.8(폭 1280).
+   큰 사건 꼴(.s-big): 보통 230.3(폭 360 · 384 · 390 · 412 — 5살 동화 구연 ③) · 229.7(폭 1280) / 크게 260.4(폭 360 · 384 · 390 — 같이 해 보기로 끝낸 ③) · 242.4(폭 412) · 241.8(폭 1280).
+   40% 가 이보다 크면 40% 그대로(아래 값은 바닥일 뿐) — 화면 크기 · 글자 설정 · 화면 꼴이 같으면 차례마다 같은 높이 */
+/* 판 고정 4차 5b(마스터 12-07 「바닥을 나이 묶음으로: 묶음 A = 5~16살(아이 모습) · 묶음 B = 17~19살(학생 모습 — 고등학교 입학식부터). 각 묶음 · 각 꼴(방 · 큰 사건)의 바닥 = 그 묶음 안 가장 긴 차례가 들어가는 가장 작은 높이(올림), 40% 가 크면 40%」):
+   탐침 12-07 4차(probe n819 — 8~19살 판 7,345가지 · 판 바닥 0 · 높이 480 · 폭 다섯 × 글자 둘)와 3차 값(5~7 · 12살)의 큰 쪽.
+   묶음 A 방 꼴: 보통 216.3(12살 계획 판 요약 — 4차 1 뒤 · 모든 폭) / 크게 248.4(폭 360 — 3차와 같음) · 221.4(폭 412 — 12살 계획 판 요약) — 보통 196 → 217 · 크게(폭 412 부터) 218 → 222 · 360×640 보통은 40%(222.3)가 더 커 판 · 정령 그대로.
+   묶음 A 큰 사건 꼴(.s-grow.s-big 바닥 231 · 243 · 261)은 5차 2 부터 A1(5~7살 — 3차 값)에만 쓴다 — 8~16살(A2 · 셋째 장 포함)은 아래 .is-a2 바닥.
+   같이 해 보기로 끝낸 8~16살 결과 판은 5차 1 에서 대회 결과 이름표 · 같이 한 기록 · 랭킹 보기를 다음 장(같이 한 기록 판 — vm/big.js mineNext)으로 옮겨 A2 바닥 안이다.
+   12살 계획이 있는 해의 「올해」 기록(is-year — 판 안의 줄 목록)은 목록 판처럼 바닥에 넣지 않았다(4차 보고 「여쭐 것」) — 줄은 새것부터 TEMPO.grow.watch.max(4)줄까지라 일곱 크기 × 두 글자에서 넘치지 않는다(원장 Y7 · ⑨-3 탐침). */
+.s-grow { --panel-least: 217px; }
+:root[data-text="large"] .s-grow { --panel-least: 222px; }
+@media (max-width: 411.98px) { :root[data-text="large"] .s-grow { --panel-least: 249px; } } /* 폭 412 아래 — 크게에서 가장 긴 차례가 한두 줄 더 감긴다(잰 폭 360 · 384 · 390) */
+.s-grow.s-big { --panel-least: 231px; }
+:root[data-text="large"] .s-grow.s-big { --panel-least: 243px; }
+@media (max-width: 411.98px) { :root[data-text="large"] .s-grow.s-big { --panel-least: 261px; } }
+/* 묶음 B(17~19살 — .is-teen, 화면 뿌리 · 학생 모습): 방 꼴 보통 238.3(폭 360 — 17살 행동 판 · 방 행동 아홉 + 학교 · 학원 가기) · 202.3(폭 384 · 390 · 412) · 198.7(폭 1280) /
+   크게 239.4(폭 360 · 384 — 17살 행동 판) · 208.4(폭 390 · 412) · 207.8(폭 1280). 큰 사건 꼴 보통 267.3(폭 360 — 같이 해 보기로 끝낸 결과 판) · 251.6(폭 384 · 412 — 셋째 장) /
+   크게 293.4(폭 360 — 같이 해 보기로 끝낸 결과 판) · 287.4(폭 384 · 412 — 같은 판). 가운데 맞춤 판 몸(첫 장 · 셋째 장 · 결과 · 놀이)은 넘치면 위쪽 몫이 스크롤 밖이라 위 맞춤으로 잰 값(탐침만).
+   묶음 B 는 셋째 장 · 같이 해 보기로 끝낸 결과 판까지 바닥에 넣어 꼴 안 크기 바뀜 0(360×640 보통 정령 방 85.3 · 큰 사건 64 — 4차 보고) */
+.s-grow.is-teen { --panel-least: 203px; }
+@media (max-width: 411.98px) { .s-grow.is-teen { --panel-least: 239px; } }
+:root[data-text="large"] .s-grow.is-teen { --panel-least: 209px; }
+@media (max-width: 411.98px) { :root[data-text="large"] .s-grow.is-teen { --panel-least: 240px; } }
+.s-grow.s-big.is-teen { --panel-least: 252px; }
+@media (max-width: 411.98px) { .s-grow.s-big.is-teen { --panel-least: 268px; } }
+:root[data-text="large"] .s-grow.s-big.is-teen { --panel-least: 288px; }
+@media (max-width: 411.98px) { :root[data-text="large"] .s-grow.s-big.is-teen { --panel-least: 294px; } }
+.s-grow.is-teen > .grow-panel.is-big-show { min-height: var(--panel-least); } /* 묶음 B: 셋째 장도 바닥 높이(바닥이 셋째 장 글보다 커서 글이 다 들어감) — A2 는 바닥과 글 가운데 큰 쪽(5차 2 — 아래) */
+/* 판 고정 5차 2(마스터 12-08 「묶음 A 를 둘로 — A1 = 5~7살(바닥 그대로) · A2 = 8~16살(초등학교 입학식부터). A2 큰 사건 꼴 바닥 = 셋째 장 · 1 뒤 결과 판 · 같이 한 기록 판 · 그 밖 장 가운데 가장 긴 차례(올림)」):
+   A2 = 화면 뿌리 .is-a2(vm/grow.js bandOf — 한 해 차례 st.flow 가 있는 8살 입학식부터 · 7살 끝 생일 장은 A1) — 위의 묶음 A 바닥(.s-grow · .s-grow.s-big)은 A1 · A2 방 꼴에 그대로.
+   A2 큰 사건 꼴(판 바닥 0 으로 잰 판 + 넘침 · 3,229 차례): 셋째 장 보통 251.6(모든 폭) / 크게 283.6(폭 360 · 384) · 263.8(폭 390 · 412 · 1280) — 맡긴 결과 판 보통 210.3 · 크게 226.4 ·
+   같이 해 보기 결과 판(1 뒤) 보통 188.3 · 크게 207.4 · 같이 한 기록 판 158.3 · 그 밖 장 크게 237.4 까지라 셋째 장이 가장 길다.
+   정령 선(360×640 보통 85.3 · 크게 42.7 이상): 크게 폭 412 아래는 284 면 360×640 큰 사건 정령이 21.3 이라 283(선을 지키는 가장 큰 바닥) — 그 칸의 셋째 장 글이 283 보다 긴 차례(+0.6)만 아래 줄로 글만큼(5차 보고 예외 표). */
+/* web15 1(마스터 12-11 「8~15살 전부를 12살 틀로」): A2 방 꼴(8~16살) 크게 폭 412 아래 바닥 249 → 254 — 15살 계획 판 요약(방과 후 「예체능 실기 학원」 · 시험 준비 줄)이 한 줄 더 감겨 249 에서 3px 넘침 →
+   가장 긴 차례 + 여유 2px(4차 1 과 같은 여유). 탐침(8~15살 계획 판 820 + 방 · 큰 사건 표본): 360×640 · 384×690 · 390×844 크게 넘침 0 · 정령 그대로(42.7 · 85.3/64 · 128) — A1(5~7살)은 그대로 249 */
+@media (max-width: 411.98px) { :root[data-text="large"] .s-grow.is-a2 { --panel-least: 254px; } }
+.s-grow.s-big.is-a2 { --panel-least: 252px; }
+:root[data-text="large"] .s-grow.s-big.is-a2 { --panel-least: 264px; }
+@media (max-width: 411.98px) { :root[data-text="large"] .s-grow.s-big.is-a2 { --panel-least: 283px; } }
+@media (max-width: 411.98px) { :root[data-text="large"] .s-grow.is-a2 > .grow-panel.is-big-show > .grow-panel-body { gap: 2px; } } /* 마스터 12-11 「만들 것」 2: 5차 예외(크게 폭 412 아래 셋째 장 283.6 → 360×640 정령 21.3)는 그 칸(A2 셋째 장 · 크게 · 폭 412 아래)의 사이 띄움만 1px 줄여(3 → 2) 바닥 283 안으로 — 글 · 글자 크기 · 다른 꼴 값은 그대로 */
+.s-grow.is-a2 > .grow-panel.is-big-show > .grow-panel-body { min-height: calc(var(--panel-least) - 2 * var(--skin-edge, 2px)); } /* A2 셋째 장: 판(아래 max-content) = 바닥과 글 가운데 큰 쪽 — 판 몸이 바닥에서 판 테두리(그림 판 --skin-edge · CSS 판 2px) 둘을 뺀 높이 */
+.s-rise > .grow-panel { flex: 0 1 auto; min-height: 0; } /* 0~5살(누르는 것 없음)은 막대 셋이 다 보이게 판이 제 높이 — 장면이 나머지 · 판 고정 2차 ③ 의 바닥은 쓰지 않는다(1차와 같게) */
+.grow-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; }
+.grow-top-text { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; min-width: 0; text-align: left; line-height: 1.15; } /* ⑩ 2차(판 고정 — 새 글꼴): 17살부터 돈 단추가 서면 나이 · 「올해 남은 행동」이 한 줄에 들거나 두 줄로 내려가는 것이 금액 폭에 따라 갈려(새 글꼴은 더 넓다) 띠가 40 / 45(크게 50.6)px 로 흔들렸다 — 두 줄이어도 띠의 바닥 높이(40px) 안에(크게 38.8px) */
+.grow-top-btns { display: flex; gap: 6px; flex: none; }
+.grow-icon-btn .icon { width: 24px; height: 24px; }
+.grow-age { font-size: 1.0625rem; font-weight: 700; letter-spacing: -.02em; }
+.grow-acts { font-size: .8125rem; color: var(--muted); }
+@media (max-width: 383.98px) { :root[data-text="large"] .grow-top:has(.grow-money) { gap: 4px; } :root[data-text="large"] .money-btn { padding-right: 2px; } :root[data-text="large"] .grow-top:has(.grow-money) .grow-acts { font-size: .75rem; letter-spacing: -.02em; } :root[data-text="large"] .grow-top:has(.grow-money) .grow-age { font-size: .9375rem; } } /* ⑩ 2차(판 고정 — 새 글꼴): 폭 384 아래 크게에서 돈 단추(121px) 옆 글 자리가 106.9px 뿐이라 「올해 남은 행동 2번」(123.4px)이 두 줄로 꺾여 띠가 22px 높아지고 정령이 한 단 작아졌다 · 19살 아르바이트 곳 이름(「마트 물건 정리」 127.6px)도 두 줄 — 돈 단추가 있는 띠만: 띠 틈 · 돈 단추 오른쪽 여백을 줄이고(자리 114.9px) 아래 줄 12px 대(111.5px) · 곳 이름 · 나이 줄 보통 글자 크기쯤(가장 긴 곳 이름 112.6px) */
+.grow-way { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; align-items: center; gap: 8px; font-size: .875rem; line-height: 1.25; color: var(--muted); } /* 컨트롤러 11-10: 360×640 에서 잘 보이게 — 글은 .875rem */ /* G7 저울(늘 보임 — 위쪽 띠 바로 아래): 「사주대로」 ━ 「내 길대로」 */
+.grow-way { --bar-h: 16px; padding-bottom: calc(var(--bar-h) * .55); } /* G11: 두툼한 알약(16px) · 막대 가운데 아래의 저울 받침(그림 ui.graph.seesaw.base)이 들어갈 자리 */
+.grow-way .way-bar .gbar-fill { transition: margin-left .45s ease-out, width .45s ease-out; } /* 고를 때마다 한 번 살짝(움직임 줄이기면 위의 규칙이 전환을 끈다) */
+.grow-guide { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; font-size: .8125rem; line-height: 1.35; color: var(--muted); text-align: left; } /* 0~5살 안내 두 줄(G6) — 나이 글 옆의 빈 자리(단추 자리), 장면 · 정령 · 떠오르는 글을 가리지 않는다 */
+.grow-scene { position: relative; border: 2px solid var(--edge); border-radius: 12px; overflow: hidden; background: var(--sunk); min-height: 150px; container-type: size; }
+.grow-stage { position: absolute; left: 0; right: 0; bottom: 8px; top: 8px; z-index: 2; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+/* 판 고정(태현님 12-07 · 틀 안 frame.md §7 규칙 1 · 2 · 마스터 12-07 만들 것 2): 장면 안 자리 — 장면 위 칸 · 결과 글자 · 말풍선 · 정령 — 를 늘 잡아 둔다. 정령 크기는 장면 높이(100cqh) · 글자 설정(rem)으로만 정하고
+   차례(장면 위 한 줄 · 글자 그림 · 팁 · 큰 사건 머리)마다 다시 세지 않는다. 잡아 두는 몫(위에서 아래로): 장면 위 칸(--keep-card — 고르기: 상황 글 두 줄(안 B) /
+   --keep-note — 결과: 결과 글 두 줄 — frame.md §7 규칙 2 「장면 위 판(두 줄)」) · 결과 글자(--keep-word) · 말풍선(--keep-bubble — 보통 한 줄 · 크게 두 줄) ·
+   첫 15분 한 줄(--keep-line — 5살 첫해의 짚기 넷만: 그 한 줄이 선 결과 차례는 글자 그림 · 말풍선 가운데 하나만 — ①②는 말풍선 자리 없이 · ③은 글자 그림 대신 말풍선(vm grow.js roomVM · tripVM) — 원장 D27: 그 한 줄 자리를 모든 나이가 늘 비워 두어 360×640 크게에서 정령이 42.67 이었다) ·
+   장면 안쪽 위아래 여백 16. 상황 글이 보이는 동안(고르기)은 말풍선이 없고(12살 묻는 상황의 표지는 글자 자리) · 두 차례 가운데 더 많이 잡는 쪽(max)으로 정한다.
+   줄 수는 360 너비에서 잰 가장 긴 글(탐침 — 05-saju-work/frame-fix/probe: 상황 글 · 결과 글 두 줄 · 말풍선 보통 한 줄 · 크게 두 줄 · 큰 사건 요약 줄 보통 한 줄 · 크게 두 줄).
+   정령은 도트 정수배(frame.md §7 규칙 3 — 64도트 칸 · 기기 픽셀의 정수배 · 많아야 128 = 2배): 남는 높이를 64 기기 픽셀 단위로 내림(돈 동전과 같은 --dpr · CSS round — 못 쓰는 브라우저는 옛 120 상한 그대로).
+   0~5살 자동(.s-rise — 이번 범위 밖)은 옛 셈 그대로(아래). */
+.grow-scene { --lines-bubble: 1; --lines-end: 1; --keep-card: calc(14px + 2 * 1.5 * .875rem); --keep-note: calc(14px + 2 * 1.5 * .9375rem); --keep-line: calc(6px + 14px + 1.45 * .8125rem); --keep-word: calc(clamp(30px, 15cqh, 52px) + 4px); --keep-bubble: calc(var(--lines-bubble) * 1.4 * .8125rem + 12px + 7px); --keep-act: max(var(--keep-card) + max(var(--keep-word), var(--keep-line)), var(--keep-note) + var(--keep-word) + var(--keep-bubble), var(--keep-note) + var(--keep-line) + max(var(--keep-word), var(--keep-bubble))); --keep-cap: calc(14px + 2 * 1.45 * .8125rem); --keep-tut: calc(var(--keep-note) + 2px + 20px + 3 * 1.5 * .875rem + 6px + 1.35 * .75rem); }
+.grow-scene.in-tut-year { --keep-act: max(var(--keep-card) + max(var(--keep-word), var(--keep-line)), var(--keep-note) + var(--keep-word) + var(--keep-bubble), var(--keep-note) + var(--keep-line) + max(var(--keep-word), var(--keep-bubble)), var(--keep-tut)); } /* 원장 D27(브라우저 시험 grow-edge 「안내 판은 정령을 가리지 않는다」): 짚기가 남은 처음 5살의 방은 장면 위쪽에 결과 글 · 상황 글(두 줄) 밑으로 짚기 카드(글 세 줄 · 작은 줄 한 줄)가 선다 — 짚기 동안 글자 그림 · 말풍선은 내린다(판 고정 3차 4 (가)). 해 내내 같은 몫 */
+:root[data-text="large"] .grow-scene { --lines-bubble: 2; --lines-end: 2; }
+.grow-actor { position: relative; --room: calc(100cqh - 16px - var(--keep-act)); --size: min(120px, var(--room)); } /* 함께 서는 차례만 더한다: 고르기(상황 글 + 글자 표지 또는 한 줄) · 결과(결과 글 + 글자 + 말풍선) · 첫 15분 한 줄이 선 결과(결과 글 + 한 줄 + 글자 또는 말풍선 — 둘 다는 아니다) — 그 몫이 --keep-act(두 정령 판 .grow-cast 도 같은 몫) */
+@supports (width: round(down, 1px, 1px)) { .grow-actor { --size: max(0px, calc(round(down, calc(min(128px, var(--room)) * var(--dpr, 1)), 64px) / var(--dpr, 1))); } }
+.s-rise .grow-actor { --rise-room: calc(100cqh - 90px); --size: min(120px, var(--rise-room)); }
+.s-rise .grow-scene.has-caption .grow-actor { --rise-room: calc(100cqh - 150px); } /* 장면 위의 한 줄이 있으면 정령이 그만큼 작아진다(한 줄과 겹치지 않게) */
+/* 원장 D27(마스터 12-12 실측 — 0~2살 자동 360×640 보통 81.22 · 크게 57.39 · 도트가 정수배 아님): 0~5살 자동도 64 기기 픽셀 단위(위 .grow-actor 와 같은 꼴 — 많아야 128).
+   장면 위 두 칸일 때 잡는 몫은 글자 크기대로(옛 210px 고정 — 크게에서는 모자라고 보통에서는 남았다): 장면 위 한 줄 두 줄 · 사이 6 · 팁 판(머리 + 두 줄 — 팁은 다 두 줄 안) · 말풍선 한 줄(혼잣말은 다 열 자 남짓) · 안쪽 위아래 16.
+   떠오르는 능력치 글은 정령 옆(.grow-float.at-left · at-right)이라 잡지 않는다 */
+@supports (width: round(down, 1px, 1px)) { .s-rise .grow-actor { --size: max(calc(64px / var(--dpr, 1)), calc(round(down, calc(min(128px, var(--rise-room)) * var(--dpr, 1)), 64px) / var(--dpr, 1))); } }
+/* G12 결과 글자 그림(ui.result.* — 태현님 11-11 「캐릭터 위에 띄우고」): 정령 머리 위 · 말풍선 자리 위(말풍선은 ①② 동안 자리만 지키고 숨는다 — 판이 올라와도 그림이 움직이지 않게).
+   그림의 비율 그대로(높이만 정하고 가로는 그림이 — img 의 max-width 를 풀어 눌리지 않게) · 장면이 낮으면 정령이 그만큼 작아진다 · 톡 커지며 나타남(--word-ms · 움직임 줄이기면 위의 규칙이 끈다) */
+.grow-word { display: block; flex: none; height: clamp(30px, 15cqh, 52px); width: auto; max-width: none; margin-bottom: 4px; pointer-events: none; animation: grow-word var(--word-ms, 280ms) ease-out both; }
+@keyframes grow-word { 0% { opacity: 0; transform: scale(.5); } 70% { opacity: 1; transform: scale(1.08); } 100% { opacity: 1; transform: scale(1); } }
+.bubble.is-hold { visibility: hidden; } /* G12 ①②: 정령의 한마디는 결과 판과 함께(③) — 자리는 그대로 */
+.grow-scene .bubble.is-hold { max-height: calc(var(--lines-bubble) * 1.4 * .8125rem + 12px); overflow: hidden; } /* 원장 D27(탐침 p12): 보이지 않는 동안의 자리는 장면이 잡아 둔 말풍선 줄 수(--lines-bubble)까지 — 보통 글자에서 27자 넘는 한마디가 두 줄이 되어 ②(위 칸의 결과 글 · 글자 그림 · 자리만 지키는 말풍선)가 넘치던 것. ③ 에서 보이면 제 줄 수 그대로(그때는 위 칸에 결과 글이 없다) */
+.s-grow.is-wait button { pointer-events: none; } /* G12 ①② 를 기다리는 동안 화면 어디를 눌러도 다음 차례(잠긴 단추가 손가락을 먹지 않게 — 화면이 받는다) */
+.grow-prop { position: absolute; bottom: 0; left: calc(100% - var(--size) * .15); width: var(--size); pointer-events: none; } /* 하는 중 소품 — 정령 옆(같은 프레임 크기 · G3 전과 같은 자리). 소품 그림은 프레임 안에서 기준점 줄(y 244)에 닿게 들어와 있어 정령의 발과 같은 바닥에 선다(G5) */
+.scene-caption { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 4; background: var(--cream); border: 2px solid var(--edge); border-radius: 12px; padding: 5px 10px; font-size: .8125rem; line-height: 1.45; font-weight: 700; } /* 장면 위의 한 줄 — 만남의 판(.meet-card)과 같은 꼴 */
+/* G33(태현님 11-15 「0~5살에서 팁은 여기 빨간 영역에」): 장면 위쪽 — 장면 위 한 줄 밑(벽 자리)에 팁 판이 이어진다(같은 판 ui.panel.card · 같은 꼴) · 정령은 그만큼 작아진다 */
+.scene-top { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 4; display: flex; flex-direction: column; gap: 6px; }
+.scene-top > .scene-caption { position: relative; top: auto; left: auto; right: auto; text-align: left; } /* ⑩ 2차(AI 티 2 — 가운데 정렬 일색): 장면 위 글 상자는 대사 상자처럼 왼쪽 정렬(큰 사건 이름 · 요약 줄은 .big-head 에서 가운데 그대로) */
+.scene-caption.scene-card { font-size: .875rem; line-height: 1.5; font-weight: 400; } /* 안 B(태현님 12-07 · 마스터 12-07 만들 것 5): 상황 판의 상황 글이 장면 위 칸으로 — 글자는 판에서와 같은 크기(.grow-card-text) */
+.scene-caption.scene-then { font-size: 1rem; line-height: 1.4; font-weight: 700; white-space: pre-line; } /* 「그래도 넘치면」(마스터 12-07 만들 것 5): 결과 판의 결과 글(then)도 장면 위 칸.
+   ⑩ 2차(12-11 — 원장 D22 위 설명 안 2): 결과 글은 16px 굵게 · ②(결과 글자 그림)부터(vm earlyThen) — 고른 뒤 가장 먼저 읽을 글. 줄 높이 1.4 — 장면이 잡아 둔 자리(--keep-note: 두 줄 × 1.5 × 15px = 45px)에 16px 두 줄(44.8px)이 들어가게(1.5 면 48px — 5살 결과 장에서 결과 글자 그림과 1.7px 겹쳤다) 같이 서는 첫 15분 안내 줄은 보통 굵기로 한 단 낮춘다(아래) */
+.scene-top > .scene-caption.scene-line { font-weight: 400; }
+.big-head > .big-end-line { position: relative; top: auto; left: auto; right: auto; align-self: stretch; font-size: .9375rem; line-height: 1.45; font-weight: 700; } /* 「그래도 넘치면」(마스터 12-07 만들 것 5): 큰 사건 끝 판의 요약 줄(결과 한 줄)은 큰 사건 머리 밑 — 판에서와 같은 글자(.big-result-line) */
+.big-head > .big-end-line { letter-spacing: -.02em; }
+@media (max-width: 411.98px) { :root:not([data-text="large"]) .big-head > .big-end-line { font-size: .8125rem; letter-spacing: -.03em; } } /* ⑩ 2차(판 고정 — 새 글꼴): 보통 글자는 장면이 결과 한 줄 자리를 한 줄만 잡는다(--lines-end: 1 — 두 줄을 잡으면 정령이 한 단 작아진다). 한글 한 자가 글자 크기 그대로인 새 글꼴로 끝 장 결과 106 줄 가운데 6 줄(가장 긴 「역할극이 끝나자 반 친구들이 웃으며 박수 쳤어요」 15px 361.5px · 360 폭 머리 안쪽 308px)이 두 줄이 되어 결과 글자 그림과 17.5px 겹쳤다 — 폭 412 아래는 13px(큰 사건 요약 줄과 같은 크기) · 자간 −.03em 으로 가장 긴 줄 약 306.5px(412 이상 15px 은 354px · 안쪽 360px) */
+.scene-top > .grow-tip { position: relative; background: var(--cream); border: 2px solid var(--edge); border-radius: 12px; padding: 4px 10px 5px; }
+.s-rise .grow-scene.has-tip .grow-actor, .s-rise .grow-scene.has-two .grow-actor { --rise-room: calc(100cqh - 16px - (14px + 2 * 1.45 * .8125rem) - 6px - (14px + 1.4 * .75rem + 2 * 1.4 * .8125rem) - (1.4 * .8125rem + 19px)); } /* 첫 15분: 장면 위쪽이 두 칸(장면 위 한 줄 + 짚기의 판)일 때도 같은 몫 */
+/* 떠오르는 능력치 글(G3 — 게임 데미지 숫자처럼): 정령의 양옆에 줄을 지어(오른쪽 · 왼쪽 번갈아) 차례(--i)마다 시차를 두고 나타났다 사라지고, 묶음 전체가 천천히 떠오른다
+   (한 묶음이 함께 오르니 줄끼리 겹치지 않는다) · 오르면 --ok · 내리면 --bad(기존 색 토큰) ·
+   시간은 TEMPO.grow.float(화면이 --float-ms · --float-gap · --float-all 로 단다) · 움직임 줄이기(아래 규칙이 animation 을 끈다)면 움직이지 않고 그 자리에 보였다가 화면이 걷는다 ·
+   G4: 나무 바닥 · 밤 배경 위에서도 읽히게 글자 테두리(판 색 --cream — 밝게는 밝은 테 · 어둡게는 짙은 테, 그림이 아니라 글 읽힘 — design/drawn-allow.json) · 글자 한 단계 크게(.8125 → .875rem) */
+.grow-floats { position: absolute; left: 0; right: 0; bottom: 42%; height: 0; z-index: 3; pointer-events: none; animation: grow-floats var(--float-all, var(--float-ms)) linear both; }
+.grow-float { position: absolute; bottom: calc(var(--row, 0) * 1.5em); white-space: nowrap; font-size: .875rem; line-height: 1.3; font-weight: 700; text-shadow: -1px -1px 0 var(--cream), 1px -1px 0 var(--cream), -1px 1px 0 var(--cream), 1px 1px 0 var(--cream), 0 0 3px var(--cream); animation: grow-float var(--float-ms) ease-out calc(var(--i, 0) * var(--float-gap)) both; }
+.grow-float.at-right { left: calc(100% - 14px); } /* 정령 시트의 빈 가장자리에 조금 걸쳐 — 360 폭에서도 장면 안에 */
+.grow-float.at-left { right: calc(100% - 14px); }
+.grow-float.is-up { color: var(--ok); }
+.grow-float.is-down { color: var(--bad); }
+.grow-float.is-with { color: var(--way-with); } /* G7 「사주대로 +1」 — 흐린 풀빛(경고색 아님) */
+.grow-float.is-off { color: var(--way-off); }   /* G7 「사주와 다르게 −1」 — 흐린 보랏빛(빨강 아님) */
+@keyframes grow-floats { from { transform: translateY(6px); } to { transform: translateY(-16px); } }
+@keyframes grow-float { 0% { opacity: 0; } 12% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; } }
+/* 아래 판: 팝업 판(ui.panel.sheet)과 같은 꼴 — 판(그림 · CSS)은 감싸개가 그리고 글이 커져 넘칠 때만 안의 칸이 스크롤한다(.scroll-frame) */
+.grow-panel { background: var(--cream); border: 2px solid var(--edge); border-radius: 12px; text-align: left; }
+.grow-panel-body { padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.grow-panel-body > * { flex: none; }
+.grow-panel.is-acts .grow-panel-body, .grow-panel.is-result .grow-panel-body, .grow-panel.is-birthday .grow-panel-body { justify-content: safe center; } /* 판 고정: 글이 판보다 길면 가운데 맞춤이 위를 자르지 않게(safe) */
+.grow-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.grow-panel-title { font-size: .9375rem; font-weight: 700; line-height: 1.3; }
+.grow-panel-title.eyebrow { font-size: var(--fs-small); }
+.grow-options { display: flex; flex-direction: column; gap: 6px; }
+.grow-options > .btn { min-height: 40px; }
+/* G9 보기: 글 왼쪽 · 가능성(흐린 작은 글) 오른쪽 한 줄 · 성격 보기는 그 위에 작은 표지 */
+.grow-opt { flex-wrap: wrap; justify-content: space-between; text-align: left; row-gap: 0; }
+.grow-opt > span { flex: 1 1 auto; min-width: 0; }
+.grow-opt > small { flex: none; white-space: nowrap; }
+.grow-opt > small.opt-tag { flex: 1 0 100%; white-space: normal; color: var(--sage-deep); font-weight: 700; }
+/* G9: 보기가 넷(성격 보기가 열림)이면 판을 촘촘하게 · 판이 제 높이를 갖고 장면이 나머지(장면 몫은 그래도 절반 넘게 — 시험이 잰다) */
+.s-grow > .grow-panel.is-many.is-choose { min-height: max-content; } /* 8살부터 고르는 장(진로 넷 · 시험 과목 — 판 고정 범위 밖 · 그대로): 판은 40% 로 두되 보기 넷이 다 들어갈 만큼보다 줄지 않는다. 방 행동 · 결과 · 상황 판(보기 셋 — 태현님 12-07)은 판 고정 */
+.grow-panel.is-many .grow-panel-body { padding: 6px 10px; gap: 4px; }
+.grow-panel.is-many .grow-card-text { font-size: .8125rem; line-height: 1.4; }
+.grow-panel.is-many .grow-options { gap: 4px; }
+.grow-panel.is-many .grow-options > .btn { min-height: 34px; padding-block: 3px; }
+/* 첫 15분(5~7살 일상 카드 · is-many 뒤에 둔다 — 보기 넷이어도 이쪽): 보기마다 「자라는 것」 한 줄이 붙어도 가장 긴 상황 글(두 줄) · 보기 넷(성격 보기 표지 포함)에서
+   360×640 보통 글자의 장면 몫이 절반 넘게(시험이 잰다) — 글자 크기는 그대로, 판 안의 틈 · 줄 높이만 줄인다.
+   마스터 12-06 원장 D6 · D8(태현님 승인 「글자 잘림 고침」): 보기 칸 위아래 안쪽 여백 — 칸 그림(ui.btn.secondary — 칸 그림 층은 단추 테두리 2px 안쪽에 깔린다)의 그려진 테두리는 위아래 4점(= 4px).
+   예전 2px 은 글 상자가 그 테두리 안으로 2px 들어가 머리말 · 「자라는 것」 줄이 칸 테두리에 닿거나 걸려 잘려 보였다(360px · 다크 · 글자 크게 — 모든 보기 칸).
+   위 4px(첫 줄 글자 획이 테두리에서 2px 남짓) · 아래 6px(「자라는 것」 줄은 글꼴의 획이 글 상자 아래 끝까지 내려와 4px 이면 테두리에 붙는다 — 6px 에서 2px 남짓).
+   늘린 높이(보기 넷이면 24px)는 판 몸의 위아래 여백(4 → 0 — 판 그림의 테두리 띠 8px 안쪽이라 글은 판 테두리에서 그대로 떨어져 있다) · 판 몸의 틈(3 → 2) · 보기 사이 틈(3 → 1)으로 메워
+   360×640 보기 넷(성격 보기 표지)의 장면 몫이 절반 넘게 그대로. 글자 크게면 「자라는 것」 줄은 가능성 글과 같은 크기(.75rem — 보통 글자의 11px 에서 13.5px) · 칸은 글에 맞춰 늘어난다.
+   원장 D1(아래 칩): 칩이 「자라는 것」 줄을 늘린 몫은 판 몸의 틈(2 → 1) · 보기 사이 틈(1 → 0 — 단추마다 투명 테두리 2px 이 있어 칸 그림끼리는 4px 떨어져 있다)으로 메운다(360×640 보기 넷 장면 몫 0.503) */
+.grow-panel.has-lines .grow-panel-body { padding: 0 10px; gap: 1px; }
+.grow-panel.has-lines .grow-options { gap: 0; }
+.grow-panel.has-lines .grow-options > .btn { min-height: 32px; padding-block: 4px 6px; line-height: 1.15; }
+.grow-panel.has-lines .grow-opt > small.opt-line, .grow-panel.has-lines .grow-opt > small.opt-tag { line-height: 1.15; }
+:root[data-text="large"] .grow-panel.has-lines .grow-opt > small.opt-line { font-size: .75rem; }
+/* ⑩ 2차(판 고정 — 새 글꼴 · 360×640 크게에서 일상 카드 판이 10~14px 넘침): 네오둥근모 · 갈무리는 한글 한 자가 글자 크기 그대로라 보기 글 + 가능성 말이 한 줄(칸 안쪽 260px)을 넘어 가능성 말이 제 줄로 내려갔다.
+   ① 머리말 있는 보기(성격 보기)는 가능성 말을 머리말 줄 오른쪽에 — 가능성은 늘 칸의 오른쪽 위(머리말 · 가능성 최대 251px). ② 폭 384 아래 크게는 보기 칸 안쪽 여백 14 → 10px(가장 긴 「글 + 가능성」 264px · 안쪽 268px — 칸 그림 테두리 4점에서 글까지 6px) */
+.grow-panel.has-lines .grow-opt:has(> small.opt-tag) > small.opt-tag { flex: 1 1 0; min-width: 0; order: -2; }
+.grow-panel.has-lines .grow-opt:has(> small.opt-tag) > small:not(.opt-tag):not(.opt-line) { order: -1; }
+.grow-panel.has-lines .grow-opt:has(> small.opt-tag) > span { flex-basis: 100%; }
+@media (max-width: 383.98px) { :root[data-text="large"] .grow-panel.has-lines .grow-options > .btn { padding-inline: 10px; } }
+/* 원장 D1(마스터 12-06 · 태현님 승인 「일상 카드의 선택 전 칩과 선택 후 저울을 같은 판정에 연결」): 5~7살 일상 카드 보기의 사주 결 칩은 둘째 줄 「자라는 것」 맨 앞 —
+   그림 비율 그대로 · 높이는 두 칸 목록(is-grid)과 같은 1.05rem(칩 안 글자가 읽히는 가장 작은 크기) · 글이 넘치면 「자라는 것」 글이 칩 뒤에서 줄을 바꾼다 */
+.grow-opt > small.opt-line > .way-chip { display: inline-block; height: calc(1.05rem * var(--chip-k, 1)); vertical-align: middle; margin: -3px 6px -1px 0; } /* ⑩ 2차(가상 플레이어 T8 「크게에서 딱지가 그대로」): 설명 줄 안의 딱지도 다른 딱지처럼 크게에서 --chip-k(1.1)만큼 더 — 16.8 → 20.8px */
+/* ⑩ 2차(12-11): 0~5살 「어떻게 키울까요?」 보기의 주 문구는 14px — 굵은 화면 글꼴(갈무리11 Bold)은 한글 한 자가 글자 크기 그대로(15px)라 360px 의 주 문구 칸(260px)에 가장 긴 문구(한글 16 · 띄어쓰기 5)가 한 줄에 들지 않는다(15px 271px → 14px 253px — 글 검사 raiseWidth) */
+.grow-opt[id^="b-raise-"] > span { font-size: .875rem; }
+.grow-reason { font-size: .9375rem; line-height: 1.4; text-align: left; } /* G9 까닭 한 줄 — ⑩ 2차(AI 티 5): 왜 됐는지는 이 게임의 핵심이라 흐린 색 13px 가 아니라 본문 색 · 본문 크기(한 단 크게) · AI 티 2: 읽는 글은 왼쪽 */
+.grow-card-text { font-size: .875rem; line-height: 1.5; }
+.grow-panel.is-result .grow-panel-body { animation: grow-panel-up var(--up-ms, 320ms) ease-out both; } /* G12 ③: 결과 판이 자연스럽게 올라온다(움직임 줄이기면 그냥) */
+@keyframes grow-panel-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.grow-then { font-size: .9375rem; line-height: 1.5; text-align: left; white-space: pre-line; } /* 그 보기로 무엇이 해결됐는지 한 줄 · 글 속 줄바꿈(\n — 스무 살 떨어진 결과 장의 이력 · 준비 · 결과)은 그대로 줄로 */
+.grow-birthday-age { font-size: 1.5rem; font-weight: 700; letter-spacing: -.02em; text-align: center; } /* 생일 장면 — 「콩이가 6살이 됐어요」 크게 */
+.grow-panel.is-birthday .grow-line { text-align: center; font-size: 1rem; } /* ⑩ 2차(AI 티 6 — 짧은 판의 빈 띠): 생일 한 줄을 한 단 크게(16px — 네오둥근모의 제 크기) · 「○살이 됐어요」 아래 부제라 가운데 그대로 */
+.grow-gauges { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 6px; text-align: left; } /* 방의 능력치 다섯 — 이름 위 · 작은 막대 아래 */
+.grow-gauges li { display: flex; flex-direction: column; gap: 3px; font-size: .6875rem; line-height: 1.25; min-width: 0; padding-right: calc(var(--bar-h) * .7); --bar-h: 14px; } /* G11: 두툼한 알약(14px) · 끝 장식이 이웃 칸에 걸치지 않게 오른쪽 여백 */
+.gauge-head { display: flex; align-items: center; justify-content: space-between; gap: 2px; min-width: 0; } /* G12: 이름 · 그 막대의 지금 값(막대의 오른끝 위).
+   ⑩ 2차(판 고정 — 새 글꼴): 가운데 맞춤 — 이름(네오둥근모 400 · 위아래 0.75/0.25)과 숫자(갈무리 700 · 1.17/0.17)를 글자 바닥선에 맞추면 줄이 0.25em(크게 11.25px 에서 3px) 높아져 고등학교 방 판이 2px 넘쳤다. 두 글꼴의 글자 몸 가운데는 0.07em(1px 아래) 차이 */
+.gauge-label { white-space: nowrap; }
+.graph-num { flex: none; font-size: .625rem; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; } /* G12 막대 옆 숫자(지금 값의 정수 — 작게) */
+.grow-titles { display: flex; flex-direction: column; gap: 2px; font-size: .8125rem; line-height: 1.4; } /* 안 1 — 자라는 모습 맨 위의 칭호 줄 */
+.grow-title { font-weight: 700; }
+.grow-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.grow-actions > .btn { flex: 1 1 auto; }
+:root[data-text="large"] .grow-actions > .btn.small { padding-inline: 7px; } /* ⑩ 2차(판 고정 — 새 글꼴): 크게에서 행동 단추 안쪽 10 → 7px — 5살 방 행동 일곱이 360px 에서 한 줄 넷(291/292px 에 꼭 맞던 것)을 넘어 세 줄이 되어 결과 판이 넘쳤다(+42px). 7px 이면 넷이 282px(칸 그림 테두리 4점에서 글까지 3px) */
+.grow-hint { font-size: .75rem; line-height: 1.3; color: var(--muted); text-align: center; } /* G9 — 흐린 쪽의 짧은 안내(「세 번째에는 밖으로 나가요」) */
+.grow-line { font-size: .875rem; }
+.grow-graph { display: flex; flex-direction: column; gap: 6px; text-align: left; --bar-h: 10px; }
+.graph-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; }
+.graph-rows li { display: grid; grid-template-columns: minmax(0, 5.6em) minmax(0, 1fr); align-items: center; gap: 6px; font-size: .75rem; line-height: 1.3; }
+.graph-abilities .graph-rows li { padding-right: calc(var(--bar-h) * .7); } /* 끝 장식(채움 끝 — 가득 차면 막대 끝)이 판 · 이웃 칸에 걸치지 않게 */
+.graph-mbti .graph-rows li, .graph-traits .graph-rows li { grid-template-columns: max-content minmax(0, 1fr) max-content; } /* MBTI 줄 — 양끝 글자와 몫(E 51 ━━ I 49 — G4, 네 축을 %로 늘) · 성격 시소 — 양끝에 두 성격(G11) */
+.graph-traits .graph-rows { grid-template-columns: minmax(0, 1fr); row-gap: calc(var(--bar-h) * .7); padding-top: calc(var(--bar-h) * .5); } /* 시소 가운데 별의 빛살이 윗줄에 걸치지 않게 */
+.graph-end { font-weight: 700; min-width: 3.4em; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; } /* 몫이 한두 자리로 바뀌어도 막대 길이가 줄마다 같게 */
+.graph-traits .graph-end { min-width: 5.4em; } /* 성격 이름(「호기심 많은」)이 줄마다 같은 폭 — 시소 가운데가 줄마다 같은 자리 */
+/* G11 그래프(태현님 11-11 B 안 「둥근 알약 · 시소」 — 그림 ui.graph.*): 빈 막대 틀(늘이는 9조각 · 바탕)과 그 테두리 안쪽 길(그림의 8/64 — 틀의 진한 테두리 안)에서 차오르는 채움(늘이는 9조각) ·
+   채움 끝의 장식 · 시소 가운데 별 · 저울 받침. 크기는 --bar-h 하나(채움은 그 3/4). 막대를 CSS 색 · 테두리 · 둥근 모서리로 그리지 않는다 — 그림이 없으면 보이지 않는다. */
+.gbar { position: relative; display: block; height: var(--bar-h); --fill-h: calc(var(--bar-h) * .75); }
+.gbar-track { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.gbar-lane { position: absolute; inset: calc(var(--bar-h) / 8); z-index: 2; }
+.gbar-fill { position: absolute; top: 0; bottom: 0; left: 0; display: block; transition: width .45s linear; }
+.gbar-fill.is-left { left: auto; right: 50%; }
+.gbar-fill.is-right { left: 50%; }
+.gbar-pic { position: absolute; inset: 0; pointer-events: none; }
+.gbar-tip { position: absolute; right: 0; top: 50%; width: calc(var(--bar-h) * 1.5); height: calc(var(--bar-h) * 1.5); max-width: none; max-height: none; translate: 50% -50%; image-rendering: pixelated; pointer-events: none; } /* 채움 끝(가득 차면 막대 끝)에 반쯤 걸쳐 함께 움직인다 · G12: 그림의 비율 그대로 — img 의 max-width 100% 가 짧은 채움(값이 작을 때)의 폭으로 장식을 눌러 세로로 늘였다 */
+.gbar-mark { position: absolute; left: 50%; max-width: none; max-height: none; image-rendering: pixelated; pointer-events: none; } /* G12: 비율 그대로(위와 같은 까닭) */
+.gbar-mark.at-mid { z-index: 3; top: 50%; width: calc(var(--bar-h) * 1.9); height: calc(var(--bar-h) * 1.9); translate: -50% -68%; } /* 시소 가운데 별 — 별의 몸이 막대 가운데에, 빛살은 막대 위로 */
+.gbar-mark.at-below { z-index: 0; top: 30%; width: calc(var(--bar-h) * 1.6); height: calc(var(--bar-h) * 1.6); translate: -50% 0; } /* 저울 받침 — 막대 밑에 깔려 아래로 */
+/* 자라는 모습 판(G3 배치 · G11 B 안 시안): 능력치 다섯은 한 줄에 하나씩 두툼한 막대 · 성격은 네 쌍의 시소 · MBTI 네 축은 한 줄씩 */
+.grow-graph.is-big { gap: 10px; --bar-h: 16px; }
+.grow-graph.is-big .graph-abilities .graph-rows { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+.grow-graph.is-big .graph-abilities .graph-rows li { grid-template-columns: minmax(0, 4.6em) minmax(0, 1fr) max-content; padding-right: 0; font-size: .875rem; --bar-h: 20px; } /* G12: 막대 옆 숫자 칸(끝 장식은 숫자 앞의 틈에) */
+.grow-graph.is-big .graph-abilities .graph-num { min-width: 2.4em; padding-left: calc(var(--bar-h) * .6); text-align: right; font-size: .75rem; }
+.grow-graph.is-big .graph-traits .graph-rows li { font-size: .8125rem; }
+.grow-graph.is-big .graph-traits .graph-end { min-width: 7em; } /* G12: 성격 이름 옆 숫자(「호기심 많은 62」)까지 줄마다 같은 폭 — 시소 가운데가 줄마다 같은 자리 */
+.grow-graph.is-big .graph-traits .graph-num { font-size: .75rem; }
+.grow-graph.is-big .graph-mbti .graph-rows { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.grow-graph.is-big .graph-mbti .graph-rows li { font-size: .875rem; }
+
+/* ── 5살 첫 튜토리얼(G11 — 태현님 11-11): 나머지 화면은 반투명 어둠(--scrim — 그림이 아니라 가림, 손가락을 막는다) · 짚는 칸만 그 위로(그 칸만 눌린다) · 둘레에 테두리 그림(ui.tutorial.ring) ·
+   장면 위쪽 안내 자리의 판(팝업 판 그림 ui.panel.sheet · 주 단추 ui.btn.primary · 게임 글꼴). 자리는 모두 CSS 로(재지 않는다):
+   화면 전체의 어둠(.tut-dim) 위로 장면 · 아래 판을 올리고 그 안에 각각의 어둠 — 장면의 어둠 위에 안내 판, 아래 판의 어둠 위에 짚는 칸. 누를 칸의 테두리만 천천히 깜빡인다(움직임 줄이기면 위의 규칙이 끈다). ── */
+.tut-dim { position: fixed; inset: 0; z-index: 35; background: var(--scrim); }
+.s-grow.is-tut > .grow-scene, .s-grow.is-tut > .grow-panel { z-index: 36; }
+.s-grow.is-tut > .grow-panel { position: relative; }
+.tut-sdim, .tut-pdim { position: absolute; inset: 0; background: var(--scrim); }
+.tut-sdim { z-index: 5; }
+.tut-pdim { z-index: 1; }
+.tut-target { position: relative; z-index: 2; } /* 아래 판의 어둠 위로 — 이 칸만 밝고 눌린다 */
+.s-grow.is-tut .grow-panel-body { animation: none; } /* 첫 15분: 「밖으로」 짚기가 결과 판 밑 단추에 온다 — 판이 올라오는 움직임(transform)이 쌓임 맥락을 만들면 짚는 칸이 판의 어둠 밑에 깔린다 */
+.tut-target.is-look { pointer-events: none; } /* 보기 줄을 보이기만 하는 단계 — 「알겠어요」 전에는 고르지 않는다 */
+.tut-ring { position: absolute; inset: -8px; z-index: 1; pointer-events: none; }
+.tut-pulse .tut-ring { animation: tut-pulse 1.6s ease-in-out infinite; }
+@keyframes tut-pulse { 50% { opacity: .55; } }
+.tut-card { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 6; display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; background: var(--cream); border: 2px solid var(--edge); border-radius: 12px; text-align: left; font-family: var(--font-ui); }
+.tut-card.is-skinned { position: absolute; padding: calc(var(--skin-edge, 0px) + 2px) calc(var(--skin-edge, 0px) + 6px); }
+/* 첫 15분(권함 ⑤ — 튜토리얼 해에도 첫 아침 알림이 보인다): 장면 위 한 줄이 있으면 안내 판은 그 밑에 이어진다(장면 위쪽 .scene-top) · 장면 위쪽 전체가 장면의 어둠 위로 */
+.scene-top > .tut-card, .scene-top > .tut-card.is-skinned { position: relative; top: auto; left: auto; right: auto; }
+/* 판 고정 4차 2(마스터 12-07 「장면 위 상황 글 ↔ 짚기 카드 사이 띄움 · 짚기 카드 안 여백(글 ↔ 「알겠어요」 줄)만 줄여 카드 아래 ≤ 정령 머리 − 2px」): 글 · 글자 크기 · 카드 폭 · 정령 크기는 그대로 — 두 틈만 6 → 2px */
+.scene-top > * + .tut-card { margin-top: -4px; }
+.tut-card > .tut-btns { margin-top: -4px; }
+.s-grow.is-tut .scene-top { z-index: 6; }
+.tut-text { font-size: .875rem; line-height: 1.5; font-weight: 700; }
+.tut-sub { font-size: .75rem; line-height: 1.35; color: var(--muted); }
+.tut-btns { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+/* 위쪽 띠의 단추 · 저울을 짚을 때(첫 15분 한 줄 — is-line · 어둠 없음): 장면 · 아래 판 밖이라 테두리를 칸 안쪽 가장자리에(is-lift — 튜토리얼 어둠이 있으면 그 칸만 어둠 위로) */
+.s-grow.is-tut .tut-target.is-lift { position: relative; z-index: 36; }
+.tut-target.is-lift > .tut-ring { inset: 0; } /* 화면 칸(.screen — 넘치면 스크롤)의 가장자리에 붙은 칸이라 밖으로 나간 테두리는 잘리고 화면이 옆으로 밀린다 — 칸 안쪽 가장자리에 */
+.grow-way.tut-target { padding-inline: 8px; } /* 저울을 짚는 동안 양끝 글이 테두리에 닿지 않게 */
+.grow-way.tut-target > .tut-ring { inset: -6px 0; }
+/* 판 고정 4차 3(마스터 12-07 「보기 줄을 짚는 테두리가 카드 이름표를 덮지 않게 — 테두리 자리(inset)만」): 보기 줄 바로 위(1px)에 카드 이름표(「밥 먹기」)가 붙어 있어 위쪽만 보기 줄 가장자리에 — 옆 · 아래는 그대로 8px 밖 · 판 안 배치는 그대로 */
+.grow-options.tut-target > .tut-ring, .grow-goes > .tut-target > .tut-ring { inset: 0 -8px -8px; } /* 「밖으로 나가기 · 유치원」 짚기(바로 위 안내 글 「방 놀이는 …」 — 테두리 모서리 반짝이가 그 글 획에 1.5px 닿았다)도 위쪽만 같게 */
+/* ── G15 0~5살 팁(G33 — 장면 위쪽, 위 한 줄 밑): 「팁」 머리말 + 한 줄 — 두 줄 자리를 늘 잡아 두어(팁 길이가 바뀌어도 판 · 장면 높이가 그대로) 새 팁은 살짝 떠오르듯 나타난다(움직임 줄이기면 그냥) ── */
+.grow-tip { display: flex; flex-direction: column; gap: 1px; text-align: left; }
+.grow-tip-text { min-height: calc(2em * 1.4); font-size: .8125rem; line-height: 1.4; animation: grow-tip-in .5s ease-out both; }
+@keyframes grow-tip-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+/* ── G15 능력치 · 성격 말풍선: 막대 줄이 단추(겉모습은 그대로 — 글 · 막대만) · 말풍선은 팝업 판 그림(ui.panel.sheet)의 작은 판, 자리는 화면이 누른 막대 옆 창 안에 단다(app.js placeStat) ── */
+.stat-btn { appearance: none; margin: 0; padding: 0; border: 0; border-radius: 6px; background: none; text-align: inherit; min-width: 0; }
+.gauge-btn { display: flex; flex-direction: column; gap: 3px; width: 100%; }
+.graph-rows li.is-stat { display: block; }
+.stat-row { display: grid; width: 100%; grid-template-columns: inherit; align-items: center; column-gap: inherit; row-gap: inherit; }
+.stat-layer { position: fixed; inset: 0; z-index: 70; pointer-events: none; }
+.stat-tip { position: fixed; left: 8px; top: 8px; width: min(300px, calc(100vw - 16px)); pointer-events: auto; display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; background: var(--cream); border: 2px solid var(--edge); border-radius: 12px; text-align: left; font-family: var(--font-ui); }
+.stat-tip.is-skinned { position: fixed; padding: calc(var(--skin-edge, 0px) + 2px) calc(var(--skin-edge, 0px) + 6px); }
+.stat-head { font-size: .875rem; line-height: 1.4; font-weight: 700; }
+.stat-bar { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; align-items: center; gap: 6px; font-size: .6875rem; color: var(--muted); font-variant-numeric: tabular-nums; --bar-h: 12px; }
+.stat-bar .gbar { margin-right: calc(var(--bar-h) * .75); } /* 끝 장식이 「100」 글에 걸치지 않게 */
+.stat-what, .stat-up { font-size: .8125rem; line-height: 1.45; }
+.stat-what { color: var(--muted); }
+/* ── 그리다 멈췄을 때의 최소 화면(띠 한 줄 · 「새로 입력하기」) ── */
+.s-failed { justify-content: center; gap: 12px; }
+/* ── 휴대폰을 눕힌 낮은 가로 화면: 한 화면(재우기 · 정령)이 들어가지 않는다 — 「세로로 돌려 주세요」 판으로 덮는다(데스크톱 · 태블릿 가로는 높이가 넉넉해 그대로).
+   폭이 560px 보다 좁으면 덮지 않는다: 세로로 든 휴대폰에서 소프트 키보드가 창 높이를 줄이면(390×340 · 360×260) 폭이 높이보다 커져 「가로」로 보이지만, 돌려 봐야 소용없고 입력을 가리게 된다. ── */
+.rotate { display: none; }
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 560px) {
+  .rotate { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 24px; background: var(--paper); color: var(--ink); text-align: center; }
+}
+.rotate-pic { width: 48px; height: 48px; image-rendering: pixelated; } /* 돌리기 그림(icon.ui.rotate) — ↻ 글자를 그리지 않는다 */
+.rotate-title { font-size: 1.125rem; font-weight: 700; }
+.rotate-note { font-size: .8125rem; color: var(--muted); }
+/* ── 글자 200%(계획 E1 — 게임성 v6 LIFE-22): 글이 커져 줄의 폭이 em 으로 좁아지면(보통 글자 · 설정의 「크게」로는 닿지 않는 폭) 나란한 것을 줄을 바꿔 쌓는다 — 판 머리의 제목과 닫기 단추 ── */
+.pop-layer { container: pop / inline-size; }
+@container pop (max-width: 16em) {
+  .sheet-head { flex-wrap: wrap; }
+  .sheet-titles { flex: 1 1 100%; }
+}
+
+/* G16 큰 사건(태현님 11-11 — 목표 → 어떻게 할까요? → 성향이 들어가는 모습 → 결과): 장면 맨 위에 「큰 사건」 띠 그림(ui.event.badge — 비율 그대로) + 이름 판(만남의 판 ui.panel.card 와 같은 꼴) ·
+   셋째 장의 막대(그래프 B 부품 그대로 — 막대 틀 · 채움 · 끝 장식) 위 목표 깃발(ui.graph.goal — 깃대 아래 끝이 높음 문턱 자리에 닿는다 · --goal-foot 은 그림 안 깃대 끝의 가로 자리) ·
+   글꼴은 게임 글꼴 하나(--font-ui — 이름은 굵고 크게). 그림이 없으면 그리지 않는다(CSS 로 띠 · 깃발을 그리지 않는다). */
+.big-head { position: absolute; top: 6px; left: 8px; right: 8px; z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none; }
+.big-badge { display: block; height: clamp(22px, 11cqh, 34px); width: auto; max-width: none; image-rendering: pixelated; }
+.big-card { align-self: stretch; background: var(--cream); border: 2px solid var(--edge); border-radius: 12px; padding: 4px 10px; text-align: center; }
+.big-title { font-size: 1rem; font-weight: 700; line-height: 1.3; letter-spacing: -.01em; }
+.big-what, .big-goal { font-size: .8125rem; line-height: 1.4; }
+.big-goal { font-weight: 700; color: var(--sage-deep); }
+/* 판 고정(태현님 12-07 · frame.md §7 규칙 2): 큰 사건 화면 내내 같은 정령 — 장면 위 칸은 첫 장 머리(띠 그림 · 이름 · 무엇을 두 줄 · 목표)만큼 · 글자 자리는 대회 글자(.is-award)만큼(말풍선 ①과 글자 ②③ 은 같은 차례에 함께 나오지 않는다) */
+.grow-scene.has-head { --keep-bubble: 0px; --keep-line: 0px; --keep-word: calc(clamp(30px, 15cqh, 52px) + 4px); --head-title: calc(clamp(22px, 11cqh, 34px) + 2px + 12px + 1.3rem); --head-first: calc(var(--head-title) + 1.3rem + 2 * 1.4 * .8125rem); --head-end: var(--head-title); }
+.grow-scene.has-head.has-end { --head-end: calc(var(--head-title) + 2px + 14px + var(--lines-end) * 1.45 * .9375rem); }
+.grow-scene.has-head.has-end.is-long-end { --lines-end: 2; } /* 원장 D27(탐침 p12): 요약 줄이 길 수 있는 사건(화면 END_LONG)은 보통 글자에서도 두 줄 몫 — 사건 내내 같은 class 라 차례가 바뀌어도 정령 크기 그대로 */
+.grow-scene.has-head.has-end.is-long-end .grow-actor, :root[data-text="large"] .grow-scene.has-head.has-end .grow-actor { --room: calc(100cqh - 14px - max(var(--head-first), var(--head-title) + var(--lines-bubble) * 1.4 * .8125rem + 19px, var(--head-title) + var(--keep-word), var(--head-end))); }
+.grow-scene.has-head.is-long-end.has-end-line .grow-word, :root[data-text="large"] .grow-scene.has-head.has-end-line .grow-word { display: none; } /* 원장 D27(탐침 p12 — 두 장 큰 사건 끝 판이 360×640 크게 21.33~42.67 · 384×690 크게 64 · 요약 줄이 두 줄이면 360×640 보통 64): 큰 글자이거나 요약 줄이 두 줄일 수 있는 사건(is-long-end)은 ③(요약 줄이 머리에 선 때)에 글자 그림을 걷는다 — ②에서 이미 보였고 등급 글은 화면 읽기에 그대로(방 판 고정 4차 4 (가)와 같은 꼴). 잡는 몫은 요약 줄과 글자 그림을 함께 더하지 않는다 */ /* 원장 D27(탐침 p12): 요약 줄이 길 수 있는 사건(화면 END_LONG)은 보통 글자에서도 두 줄 몫 — 사건 내내 같은 class 라 차례가 바뀌어도 정령 크기 그대로 */
+.grow-scene.has-head.is-award { --keep-word: calc(clamp(40px, 22cqh, 76px) + 4px); }
+.grow-scene.has-head .grow-actor { --room: calc(100cqh - 14px - max(var(--head-first), var(--head-title) + var(--lines-bubble) * 1.4 * .8125rem + 19px, var(--head-end) + var(--keep-word))); }
+/* 원장 D27(마스터 12-12 정령 크기 실측 — 5살 큰 사건 360×640 크게 42.67): 큰 사건 내내 같은 정령은 그대로 · 잡는 몫은 그 사건에 함께 서는 차례만 —
+   첫 장 머리(띠 그림 · 이름 두 줄 · 무엇을 · 목표 두 줄 — 글자 그림 없음) · 뒤 장 머리(띠 그림 · 이름 한 줄) + 말풍선(①) · 뒤 장 머리 + 끝 판 요약 줄(두 장 사건만 — has-end) + 글자 그림(②③) 가운데 큰 것.
+   글자 그림 자리는 대회 글자가 나올 수 있는 사건만 대회 글자만큼(is-award) · 그 밖은 결과 글자만큼(vm big.js headOf — award · end). 머리는 장면 위 6px 에서(.big-head) · 정령 발밑 8px — 그래서 14px.
+   셈은 탐침(p11 — 큰 사건 화면 5,573)의 머리 높이를 모든 크기에서 덮는다(첫 장 · 뒤 장 · 끝 판 — 05-saju-work/ui-kit/round2/impl/head-fit.cjs) */
+.grow-word.is-award { height: clamp(40px, 22cqh, 76px); }
+.grow-panel.is-big-goal .grow-panel-body, .grow-panel.is-big-result .grow-panel-body, .grow-panel.is-big-show .grow-panel-body { justify-content: safe center; } /* 판 고정 5차 1(마스터 12-08 「가운데 맞춤인 큰 사건 판 몸은 모두 safe center 로 — 넘쳐도 위가 잘리지 않게」) */
+.big-opening { font-size: .9375rem; line-height: 1.5; text-align: center; }
+.big-keys { font-size: .8125rem; line-height: 1.4; text-align: center; font-weight: 700; }
+.big-summary { font-size: .8125rem; line-height: 1.35; font-weight: 700; text-align: center; }
+@media (max-width: 411.98px) { :root:not([data-text="large"]) .big-summary { font-size: .75rem; letter-spacing: -.03em; } } /* ⑩ 2차(판 고정 — 새 글꼴): 폭 412 아래 보통 글자에서 셋째 장 요약(가장 긴 「콩이는 지금 수학 실력이 높고 말 많은 마음은 낮아요.」 13px 321.8px · 안쪽 292px)이 두 줄이 되어 8~16살 셋째 장이 바닥보다 13.2px 커지고(예외) 정령이 한 단 작아지는 차례가 생겼다 — 한 줄(약 287.6px) */
+@media (min-width: 412px) and (max-width: 479.98px) { :root[data-text="large"] .big-summary { font-size: .75rem; } } /* ⑩ 2차(판 고정 — 새 글꼴): 폭 412~479 크게는 셋째 장 바닥(412×732 264px)이 폭 412 아래(283px)보다 낮아, 요약(크게 14.6px · 가장 긴 줄 362px · 안쪽 약 344px)이 두 줄이면 바닥보다 19.6px 커졌다(예외 11) — 13.5px 로 한 줄(보통 글자 13px 보다는 크다) */
+.big-flow { font-size: .8125rem; line-height: 1.35; text-align: center; }
+.s-grow > .grow-panel.is-big-show { min-height: max-content; } /* 셋째 장: 막대 2~3 · 요약 · 흐름이 스크롤 없이 다 보이게(장면이 그만큼 작아진다 — 정령 · 말풍선은 그대로 보인다) */
+.grow-panel.is-big-show .grow-panel-body { gap: 3px; padding: 5px 10px; }
+@media (max-width: 411.98px) { .grow-panel.is-big-show .grow-panel-body { gap: 2px; } } /* ⑩ 2차(판 고정 — 새 글꼴): 폭 412 아래 보통 글자에서 셋째 장 요약 한 줄(「콩이는 지금 수학 실력이 높고 말 많은 마음은 낮아요.」 13px)이 두 줄이 되어 고등 셋째 장이 1px 넘쳤다 — 크게(폭 412 아래 A2)와 같은 틈 */
+/* 첫 15분 두 장(5~7살)의 둘째 장(big-end): 셋째 장의 막대 줄 + ③ 결과 한 줄 · 반응 한 줄 · 「다음」 — 셋째 장과 같이 스크롤 없이 다 보이게(장면이 그만큼 작아진다) */
+.grow-panel.is-big-end .grow-panel-body { justify-content: safe center; gap: 3px; padding: 5px 10px; } /* 판 고정(태현님 12-07): 판은 40% 그대로 */
+:root[data-text="large"] .grow-panel.is-big-end .grow-panel-body { gap: 2px; padding-block: 4px; } /* ⑩ 2차(판 고정 — 새 글꼴): 크게에서 반응 한 줄(「콩이가 고개를 푹 숙이고 무대를 내려와요」)이 두 줄이 되어 2px 넘친 몫 — 틈 3 → 2 · 위아래 5 → 4 */
+.grow-panel.is-big-result .grow-panel-body { gap: 3px; padding-block: 5px; } /* ⑩ 2차(판 고정 — 새 글꼴): 크게에서 결과 한 줄이 두 줄이 되어 18px 넘친 몫 — 넷째 장 몸도 셋째 장 · 끝 장(.is-big-show · .is-big-end)과 같은 틈 3 · 위아래 5 */
+/* 첫 15분 두 장(5~7살)의 첫 장(big-how + 상황 한 줄 · 들어가는 것 · 보기 둘): 둘째 장과 같이 판이 글보다 줄지 않는다 — 360×640 글자 크게에서도 보기 둘이 창 안에(장면이 그만큼 작아진다) */
+.grow-panel.is-big-how.has-open .grow-panel-body { justify-content: safe center; gap: 2px; padding: 3px 10px; } /* 판 고정(태현님 12-07): 판은 40% 그대로 · 마스터 12-12 결정 6: 닉네임 12자로 상황 줄이 두 줄이 되는 360×640 보통에서도 넘침 0(여유 3px — 탐침) */
+.grow-panel.is-big-how.has-open .big-opening { line-height: 1.3; } /* 같은 결정 6: 첫 장의 상황 줄(두 줄일 때 판 몸을 넘지 않게) */
+.big-rows { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; list-style: none; }
+.big-row { display: grid; grid-template-columns: minmax(4.2em, auto) 1fr auto; grid-template-areas: "label bar num" "word word year"; column-gap: 8px; row-gap: 0; align-items: center; }
+.big-row .graph-label { grid-area: label; font-size: .8125rem; font-weight: 700; }
+.big-row .gbar { grid-area: bar; --bar-h: 14px; margin-top: 10px; } /* 위로 솟은 깃발 자리(깃발은 막대 높이의 1.5배 — 막대 위로 반만큼) */
+.big-row .graph-num { grid-area: num; font-size: .8125rem; font-weight: 700; min-width: 2ch; text-align: right; }
+.big-word { grid-area: word; font-size: .75rem; line-height: 1.25; }
+.big-row.is-high .big-word { color: var(--ok); }
+.big-row.is-low .big-word { color: var(--warn); } /* 어려움 말(주황 — 구성안) */
+.big-year { grid-area: year; font-size: .75rem; color: var(--muted); white-space: nowrap; }
+/* 원장 E1 · E2(마스터 12-06 · 태현님 승인 「연말 성장분 · 나들이 점수 · 미니게임 입력을 구분해 실제 판정 근거를 표시(판정 규칙은 그대로)」): 5~7살 해 끝 큰 사건 둘째 장 —
+   등급은 그해에 오른 몫이라 「올해 +N」이 그 줄의 주인공(막대 옆 숫자 크기 · 굵게 · 짙은 글) · 지금 값 숫자는 흐린 보통 굵기(판정에 쓰이지 않는다 — 막대 · 깃발은 높음/낮음 말의 자리라 그대로) */
+.big-rows.is-year .big-year { font-size: .8125rem; font-weight: 700; color: var(--ink); line-height: 1.2; } /* 줄 높이는 높음/낮음 말(.big-word)과 같게 — 막대 줄이 커지지 않는다 */
+.big-rows.is-year .graph-num { font-weight: 400; }
+.grow-panel.is-big-end .big-basis { font-size: .75rem; line-height: 1.35; } /* 까닭 한 줄은 8살 뒤 결과 판의 작은 줄(.big-change · .big-record)과 같은 크기 — 360px 에서 한 줄(장면 몫을 넘지 않게) */
+@media (max-width: 383.98px) { :root:not([data-text="large"]) .grow-panel.is-big-end .big-basis { font-size: .6875rem; } } /* ⑩ 2차(판 고정 — 새 글꼴): 폭 384 아래 보통 글자에서 까닭 두 문장(「…났어요. 같이 해도 같은 결과예요.」 12px 313.5px · 판 안쪽 292px)이 두 줄이 되어 6살 줄넘기 끝 장이 15px 넘쳤다 — 일상 카드의 「자라는 것」 줄과 같은 11px 로 한 줄(287px) */
+.gbar-goal { position: absolute; z-index: 4; bottom: 50%; left: calc(var(--bar-h) / 8 + (100% - var(--bar-h) / 4) * var(--at) / 100); width: calc(var(--bar-h) * .5625); height: calc(var(--bar-h) * 1.5); translate: calc(var(--goal-foot) * -100%) 0; pointer-events: none; } /* 막대 안쪽 길(gbar-lane)의 at % 자리 · 깃대 끝이 막대 가운데 높이 */
+.gbar-goal-pic { display: block; width: 100%; height: 100%; max-width: none; max-height: none; image-rendering: pixelated; } /* 120×320 그림 비율 그대로(.375) */
+.big-rows.is-fill .gbar-fill { animation: big-fill var(--fill-ms, 700ms) ease-out both; }
+@keyframes big-fill { from { width: 0; } }
+.big-result-line { font-size: .9375rem; line-height: 1.45; text-align: center; font-weight: 700; }
+.big-react { font-size: .875rem; line-height: 1.45; text-align: center; }
+.big-change, .big-record { font-size: .75rem; line-height: 1.4; text-align: center; color: var(--muted); }
+
+/* ── G38 큰 사건 미니게임(태현님 11-16 — game/js/play.js): 장면 칸을 덮는 그림 판(바탕은 장면의 바탕 그림 그대로 · 판은 투명) · 가운데 「3 · 2 · 1」 · 아래 판은 하는 법 · 지금 기록 · 큰 단추.
+   그림은 판이 슬롯으로 그린다(CSS 로 블록 · 줄 · 원을 그리지 않는다). 넷째 장은 「대회 결과 · 이름」 이름표와 「같이 한 기록」 묶음 · 랭킹 판 · 놀이 수첩(팝업). ── */
+.play-slot { position: absolute; inset: 0; z-index: 3; }
+.play-board { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+.play-canvas { display: block; width: 100%; height: 100%; }
+.play-count { position: absolute; left: 8px; right: 8px; top: 42%; text-align: center; font-size: 2.25rem; font-weight: 700; line-height: 1; color: var(--play-ink); text-shadow: -2px -2px 0 var(--play-halo), 2px -2px 0 var(--play-halo), -2px 2px 0 var(--play-halo), 2px 2px 0 var(--play-halo), 0 0 6px var(--play-halo); pointer-events: none; }
+.play-board.is-run .play-count, .play-board.is-rope .play-count { top: 30%; }
+.play-tags { position: absolute; left: 6px; bottom: 6px; display: flex; flex-wrap: wrap; gap: 4px; pointer-events: none; }
+.grow-panel.is-big-play .grow-panel-body { justify-content: safe center; gap: 6px; } /* 판 고정 5차 1: safe center(넘쳐도 위가 잘리지 않게) */
+.grow-panel.is-big-play .grow-panel-title { text-align: center; }
+.play-how { font-size: .9375rem; line-height: 1.45; text-align: center; font-weight: 700; }
+.play-note { text-align: center; }
+.play-hud { font-size: 1.125rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; min-height: 1.5em; }
+.play-btns { display: grid; gap: 10px; }
+.play-btns.is-two { grid-template-columns: 1fr 1fr; }
+.play-btn { min-height: 76px; font-size: 1.25rem; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.big-part { font-size: .75rem; font-weight: 700; color: var(--muted); text-align: center; letter-spacing: .02em; }
+.big-mine { display: flex; flex-direction: column; gap: 0; border-top: 1px solid var(--line); padding-top: 4px; }
+.big-mine-line { display: flex; justify-content: center; align-items: baseline; gap: 10px; font-variant-numeric: tabular-nums; }
+.big-mine-line b { font-size: 1.0625rem; }
+.big-mine-week { font-size: .875rem; font-weight: 700; color: var(--ok); }
+.big-result-btns { display: grid; gap: 6px; }
+.big-result-btns:has(> :nth-child(2)) { grid-template-columns: 1fr 1.4fr; }
+.play-tabs { margin-bottom: 6px; }
+.play-me { font-weight: 700; text-align: center; }
+.play-rows, .play-book { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+.play-row { display: grid; grid-template-columns: 2.2em 1fr auto; gap: 8px; padding: 5px 4px; border-bottom: 1px solid var(--line); }
+.play-n { text-align: right; color: var(--muted); }
+.play-who { min-width: 0; } /* 글1: 닉네임은 낱말 가운데서 끊지 않는다 — 넘치면 fit.js 가 85% 까지(닉네임 칩) */
+.play-rec { font-weight: 700; white-space: nowrap; }
+.play-book-row { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "name rec" "at btn"; gap: 2px 10px; align-items: center; padding: 8px 2px; border-bottom: 1px solid var(--line); }
+.play-book-row > b { grid-area: name; }
+.play-book-row > .play-rec { grid-area: rec; }
+.play-book-row > small { grid-area: at; color: var(--muted); }
+.play-book-row > .btn { grid-area: btn; }
+
+/* ── G19 8~16살(설계서 05-saju-work/g6/G18-spec.md): 지금 판 · 단추 · 글꼴 그대로 — 새 꾸밈 없음. 그림은 슬롯(바탕 bg.stage.* · 결과 글자 ui.grade.* · 사주 결 칩 ui.way.* · 통지문 종이 ui.notice.paper)뿐 ──
+   방의 능력치 줄: 8살부터 여섯째 어울림(여섯 칸) · 큰 선택의 보기 옆 사주 결 칩(그림 — 비율 그대로 · 글자 크게면 함께 커진다 · 단추 줄이 넘치면 아래 줄로) ·
+   곁의 작은 정령(이성친구 · 그림자 — 같은 시트 · 이름표는 글) · 꿈 찾기 칸(글자판이 올라와도 칸 · 목록이 보이게 — 장면이 줄어든다) · 가정통지문(종이 비율 그대로 · 판 안에서 가장 크게) · 사주대로라면 · 두 정령의 표. */
+.grow-gauges:has(> li:nth-child(6)) { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0 4px; }
+.grow-gauges:has(> li:nth-child(6)) li { font-size: .625rem; }
+:root[data-text="large"] .grow-gauges:has(> li:nth-child(6)) .gauge-head { gap: 0; } /* ⑩ 2차(마스터 12-11 「사이 띄움만으로」): 크게에서 여섯 칸 — 이름 셋 + 숫자 둘(50.8px)이 칸 간격(폭 360 에서 49.3px)보다 길어 「26표현력」처럼 붙었다. 이름 · 숫자 사이를 빼고 */
+@media (max-width: 383.98px) { :root[data-text="large"] .grow-gauges:has(> li:nth-child(6)) { margin-inline: -6px; } } /* — 폭 384 아래는 줄을 판 안쪽 여백으로 6px 씩 넓힌다(칸 간격 51.3px · 숫자 → 다음 이름 잉크 사이 4px 남짓 — 보통 글자와 비슷) */
+.way-chip { display: block; flex: none; height: calc(1.35rem * var(--chip-k, 1)); width: auto; max-width: none; image-rendering: pixelated; pointer-events: none; }
+.grow-opt.has-chip { column-gap: 6px; }
+.grow-opt.has-chip > span { flex: 1 1 auto; } /* 글6(12-12): 보기 글이 칩 옆에 한 줄로 안 들면 칩이 다음 줄로(글이 칩 옆에서 두 줄이 되지 않게 — 옛 8em 은 폭 384~430 에서 「박자 맞춰 / 가볍게 뛰기」) */
+.grow-options.is-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 6px; }
+.grow-options.is-grid.is-one { grid-template-columns: minmax(0, 1fr); } /* ⑩ 12-12 B · C(글1 · 글6): 85% 로도 한 칸에 안 드는 이름이 있는 격자는 1열(fit.js oneColumn) — 「기술·가 / 정」 · 「컴퓨터활 / 용능력」 · 「바른 / 생활」 */
+.grow-options.is-grid > .btn { min-height: 36px; padding: 3px 8px; }
+.grow-options.is-grid .grow-opt > span { flex-basis: 3em; }
+.grow-options.is-grid .way-chip { height: 1.05rem; }
+.dream-way { display: flex; justify-content: center; }
+.dream-way .way-chip { height: 1.75rem; }
+/* G22a 꿈 피드백(태현님 11-13 「그 직업이 필요한 건 이건데 너의 정령은 이쪽으로 가고 있어」): 칩 아래 「{job}에 필요한 것」 막대 2~3(큰 사건 셋째 장의 줄 · 목표 깃발 그대로 — 높음/낮음 말 · 색 없음) ·
+   「지금 이쪽으로 가고 있어요」 한 줄 — 셋째 장처럼 판이 그만큼 커지고 장면이 줄어든다(스크롤 없이 · 정령 · 말풍선은 그대로 보인다) */
+.s-grow > .grow-panel.is-dream { min-height: max-content; }
+.grow-panel.is-dream .grow-panel-body { gap: 3px; padding: 5px 10px; }
+/* G34 꿈을 정한 뒤 한 장: 받아 주는 말 + 사실 세 줄 — 꿈 피드백처럼 판이 글만큼 커지고 장면이 줄어든다(작은 폰에서도 「다음」이 창 안) */
+.s-grow > .grow-panel.is-dream-set { min-height: max-content; }
+.grow-panel.is-dream-set .grow-panel-body { gap: 4px; padding: 5px 10px; }
+.dream-need { display: flex; flex-direction: column; gap: 0; }
+.dream-need-title { font-size: .8125rem; font-weight: 700; line-height: 1.3; text-align: center; }
+.big-row.is-need { grid-template-areas: "label bar num"; }
+.dream-heading { font-size: .8125rem; line-height: 1.4; text-align: center; }
+.grow-cast { display: flex; align-items: flex-end; justify-content: center; gap: 10px; }
+.cast-me, .cast-other { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.grow-cast { --cast-room: calc(100cqh - 16px - var(--keep-act)); --cast-least: 40px; --cast: max(var(--cast-least), min(110px, var(--cast-room))); }
+.s-grow.at-twin .grow-cast, .s-grow.at-final .grow-cast { --cast-room: calc(100cqh - 8px - 2px - (1.25 * .75rem + 5px)); --cast-least: 36px; } /* 표가 판을 넓게 쓰는 장 — 장면이 낮아도 두 정령이 보이게 · 잡는 몫은 아래 안쪽 8 + 사이 2 + 이름표 한 줄(글자 크기대로 — 옛 44px 고정) · 위 안쪽 8 은 정령 그림 칸의 빈 윗부분이 대신한다(정령 상자는 장면 안 — 장면 밖으로는 안 나감) */
+@supports (width: round(down, 1px, 1px)) { .grow-cast { --cast: max(calc(64px / var(--dpr, 1)), calc(round(down, calc(min(128px, var(--cast-room)) * var(--dpr, 1)), 64px) / var(--dpr, 1))); } } /* 원장 D27(마스터 12-12 실측 — 두 정령 판 84.92 · 97.42 · 110 은 도트가 정수배 아님): 내 정령도 64 기기 픽셀 단위 · 곁 정령은 아래 .cast-other */
+.grow-cast .grow-actor { --size: var(--cast); }
+.cast-other { --size: calc(var(--cast) * .62); }
+@supports (width: round(up, 1px, 1px)) { .cast-other { --size: calc(round(up, calc(var(--cast) * .62 * var(--dpr, 1)), 64px) / var(--dpr, 1)); } } /* 원장 D27: 곁 정령도 64 기기 픽셀 단위 — 내 정령의 0.62배에서 한 단 위로(옛 값보다 작아지지 않게 · 내 정령보다는 늘 한 단 아래) */
+.grow-cast.is-pair .cast-other { --size: var(--cast); }
+.cast-tag { font-size: .75rem; line-height: 1.25; font-weight: 700; background: var(--cream); border: 1.5px solid var(--edge); border-radius: 8px; padding: 1px 6px; white-space: nowrap; }
+.search-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; align-items: center; } /* G34 글자 칸 하나(분류 내림 상자는 단계 고르기가 대신) */
+.search-head-btns { display: flex; gap: 6px; flex: none; } /* G34 뒤로 · 닫기 나란히 */
+.search-box { display: block; }
+.search-box .textfield { width: 100%; }
+.s-grow > .grow-panel.is-search { flex: 6 1 0; }
+.s-grow.at-search > .grow-scene.grow { flex: 2 1 0 !important; min-height: 64px; }
+.grow-panel.is-search .grow-panel-body { overflow: hidden; }
+.search-list { flex: 1 1 auto !important; min-height: 72px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding: 2px; }
+.search-item { width: 100%; min-height: 36px; padding: 5px 10px; text-align: left; border: 1.5px solid var(--panel-line); border-radius: 8px; background: var(--cream); color: var(--ink); font-size: .875rem; }
+.search-item.is-step { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 700; } /* G34 큰 분류 · 분류 단추: 이름 · 직업 수 */
+.search-count { flex: none; font-size: .8125rem; font-weight: 400; }
+:root[data-kb="1"] .app { height: var(--vvh, 100dvh); }
+.s-grow > .grow-panel.is-notice { flex: 8 1 0; }
+.s-grow.at-notice > .grow-scene.grow, .s-grow.at-final > .grow-scene.grow, .s-grow.at-twin > .grow-scene.grow { flex: 2 1 0 !important; min-height: 90px; }
+.grow-panel.is-notice .grow-panel-body { height: 100%; }
+.notice-fit { flex: 1 1 auto !important; min-height: 0; display: grid; place-items: center; container-type: size; }
+.notice-paper { position: relative; width: min(100cqw, 100cqh * 1053 / 1406); height: min(100cqh, 100cqw * 1406 / 1053); background: var(--cream); border: 2px solid var(--edge); border-radius: 6px; color: var(--ink); }
+.notice-body { position: absolute; inset: 21% 7% 4% 7%; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; text-align: left; }
+.notice-title { font-size: .875rem; line-height: 1.15; font-weight: 700; text-align: center; }
+.notice-rows { margin: 0; display: flex; flex-direction: column; gap: 2px; } /* G22b: 강점 하나 · 약점 둘 · 줄마다 사주 결 줄 — 360×640 보통 글자에서 판 안 스크롤 없이 들게 글자 크기 · 줄 간격만 맞췄다 */
+.notice-row dt { font-size: .6875rem; line-height: 1.15; font-weight: 700; color: var(--sage-deep); }
+.notice-row dd { margin: 0; font-size: .8125rem; line-height: 1.2; }
+.notice-row dd.notice-way { margin: 0; font-size: .6875rem; line-height: 1.2; color: var(--way-with); } /* G22b 사주 결 줄(글로만 「사주 · 해설」 — 선생님 말 아래 다른 줄 · 저울 떠오르는 한 줄과 같은 흐린 색) */
+.notice-row dd.notice-way[data-way="off"] { color: var(--way-off); }
+.s-grow > .grow-panel.is-twin, .s-grow > .grow-panel.is-final { flex: 6 1 0; }
+.twin-table { width: 100%; border-collapse: collapse; font-size: .75rem; line-height: 1.35; table-layout: fixed; --bar-h: 10px; }
+.twin-table th, .twin-table td { padding: 3px 4px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+.twin-table thead th { font-size: .75rem; color: var(--sage-deep); }
+.twin-table tbody th { font-weight: 700; color: var(--muted); }
+.twin-table tr > :first-child { width: 3.9em; }
+.twin-table tbody th { word-break: keep-all; } /* G29 줄 이름(「고등학교」 · 「아르바이트」)은 낱말 가운데서 끊지 않는다 */
+.twin-table .twin-gap { width: 3.4em; padding-right: 6px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; } /* G21 능력치 쌍의 차이(지금 − 사주대로) — 숫자 옆 */
+/* 태현님 12-12 글 배치 규칙(글4 · 글5 · 글6 — docs/specs/2026-12-12-text-layout-rules.md): 사주대로라면 · 두 정령 표 — 줄 이름은 표 너비 머리 줄(.twin-sec)이라 첫 칸은
+   능력치 이름(세 글자) · 나이(「17살」)만 · 칸 안 여백 2px · 차이 칸 2.8em(「−100」) — 지금 · 사주대로 칸이 넓어져 칸 머리(「사주대로였다면」 · 닉네임 줄)와 해마다의 글이 한 줄에 */
+.twin-table:is(.is-twin, .is-final, .is-year) th, .twin-table:is(.is-twin, .is-final, .is-year) td { padding-inline: 2px; } /* is-year — 해 끝 판의 「이번 판에서 겪은 일을 사주대로 골랐다면」 표도 같은 칸(⑩ 12-12 A: 360 크게에서 칸 머리 「가나다라마바사 / 아」) */
+.twin-table:is(.is-twin, .is-final, .is-year) tr > :first-child { width: 3.4em; }
+.twin-table.is-text tr > :first-child { width: 2.4em; }
+.twin-table:is(.is-twin, .is-final, .is-year) .twin-gap { width: 2.8em; }
+.twin-table .twin-head-line { display: block; }
+.twin-table .twin-age { white-space: nowrap; }
+.twin-table .twin-pair > * { padding-block: 1px; }
+.twin-bar { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: center; gap: 4px; }
+.twin-diff { font-size: .8125rem; }
+.grow-panel.is-twin .grow-panel-body, .grow-panel.is-final .grow-panel-body { height: 100%; }
+.twin-scroll { flex: 1 1 auto !important; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+/* 원장 G5(12-06 · 「겹침만 고침」): 8살 앞 끝판(장면 한 줄이 있는 판 — 13 · 16 · 19살 판은 그대로)에서 표 칸을 굴리면 위 끝에 걸친 줄이 반쯤 잘린 채
+   바로 위 장면 한 줄에 붙어 겹쳐 읽혔다 — 장면 한 줄과 표 칸 사이를 한 칸 더 띄운다(판의 틈 6px + 6px) */
+.twin-scene + .twin-scroll { margin-top: 6px; }
+.twin-scroll > * { flex: none; }
+.grow-panel.is-stop .grow-panel-body, .grow-panel.is-line .grow-panel-body, .grow-panel.is-dream .grow-panel-body, .grow-panel.is-dream-set .grow-panel-body { justify-content: center; }
+:root[data-text="large"] { --chip-k: 1.1; }
+.s-school .grow-actor { --room: calc(100cqh - 16px - var(--keep-page, 0px)); }
+.s-school .grow-scene.has-caption { --keep-page: var(--keep-cap); } .s-school .grow-scene.has-bubble { --keep-page: var(--keep-bubble); } .s-school .grow-scene.has-caption.has-bubble { --keep-page: calc(var(--keep-cap) + var(--keep-bubble)); }
+.s-school .grow-cast { --cast-room: calc(100cqh - 16px - var(--keep-cap) - var(--keep-bubble)); } /* 원장 D27(탐침 p12 — 시험 과목 고르기 360×640 보통 42.67 · 크게 21.33 · 이성친구 학교 판 110): 학교 판(8~19살 장 — 꿈 · 진로 · 시험 고르기 · 고등학교 고르기 · 이성친구)의 장면에는 장면 위 한 칸(두 줄)과 말풍선뿐(글자 그림 · 첫 15분 한 줄 · 결과 글이 서지 않는다) — 장마다 그 장에 선 것만 잡는다(장이 바뀌면 판 높이도 바뀐다). 이성친구 판(두 정령)은 고른 뒤 말풍선이 생겨 늘 한 칸 + 말풍선 */
+.s-grow.at-notice .grow-actor, .s-grow.at-year-end .grow-actor { --room: calc(100cqh - 16px); } /* 통지문 · 해 끝 판이 판을 넓게 쓰는 동안에도 정령이 장면에 보이게 — 장면에는 정령뿐이라 잡는 몫은 위아래 안쪽 16 · 크기는 .grow-actor 그대로(64 기기 픽셀 단위 · 원장 D27 — 옛 max(40px, min(110px, 100cqh − 24px)) 은 정수배가 아니었고 해 끝 판(at-year-end)은 결과 차례 몫을 잡아 360×640 크게 21.33) */
+/* ── G23 게임의 맨 첫 화면(인트로 — 「사주보고 / 인생키우기」): 앱 칼럼을 가득(패딩까지) 덮는 장면 — 마을 띠(조각마다 영상 · 없으면 그림 — 조각끼리 겹쳐 잇는다)가 높이에 맞춰 가로로 흐르고,
+   가운데 새싹(G26: 게임의 걷기 시트 꼴 — 4px 격자의 도트 하나가 기기 픽셀 정수 개)이 제자리에서 걷는다 — 띠 · 새싹의 크기 · 자리 · 칸은 app.js 가 기기 픽셀에 맞춰 칠한다(vm/title.js titleFit — 소수 px · transform 가운데 맞추기 없음).
+   위에 제목 · 한 줄 소개 판, 아래 [게임 시작](나타날 때 한 번 떠오른다).
+   장면은 늘 밝은 낮 그림이라 밝은 화면의 색 변수(.skin-light)를 깐다 — 어둡게에서도 판 · 글이 그림 위에서 읽힌다. ── */
+.s-title { position: absolute; inset: 0; z-index: 1; overflow: hidden; gap: 0; container-type: size; background: var(--sunk); }
+.title-track { position: absolute; top: 0; left: 0; display: flex; will-change: transform; }
+.title-seg { position: relative; flex: none; overflow: hidden; }
+.title-bg, .title-video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.title-video { visibility: hidden; } /* G24: 재생 중인 영상만 보인다 — 화면 밖이라 멈춘 영상은 숨기고 그 자리의 그림이 보인다 */
+.title-video.is-on { visibility: visible; }
+.title-actor { position: absolute; left: calc(var(--x) * 100%); top: calc(var(--y) * 100%); width: calc(var(--s) * 100cqh); translate: calc(var(--pivot-x) * -100%) calc(var(--pivot-y) * -100%); }
+.title-sprout { position: absolute; z-index: 1; pointer-events: none; }
+.title-walk { position: absolute; left: 0; top: 0; opacity: 0; }
+.title-shadow { position: absolute; } /* G27 발밑 그림자 — 자리 · 크기는 칠하기(새싹과 같은 정수배) · 새싹 칸의 맨 앞 자식이라 새싹 뒤 */
+.title-top { position: absolute; top: 0; left: 0; right: 0; z-index: 2; display: flex; flex-direction: column; gap: 10px; padding: max(16px, 5cqh) var(--gutter) 0; pointer-events: none; }
+.title-name { display: flex; flex-direction: column; padding-inline: 6%; font-size: clamp(2rem, 11cqw, 2.75rem); line-height: 1.08; letter-spacing: -.01em; color: var(--ink); position: relative; }
+.title-line { text-shadow: 3px 0 var(--cream), -3px 0 var(--cream), 0 3px var(--cream), 0 -3px var(--cream), 2px 2px var(--cream), -2px 2px var(--cream), 2px -2px var(--cream), -2px -2px var(--cream); }
+.title-line.is-second { align-self: flex-end; }
+.title-name .slot-placeholder { position: absolute; inset: 0; }
+.title-name.has-logo { display: block; padding-inline: 0; margin-inline: calc(-1 * var(--gutter)); } /* G24 · G26: 제목 줄은 장면 왼쪽 · 제목 칸 위에서 기기 픽셀 정수만큼 띄워 놓는다(app.js — titleLogoFit · 칸 높이도) */
+/* G26 제목 줄 두 장(ui.logo.title.line1 · line2): 크기 · 자리 · 그리는 법(도트 그림이면 pixelated)은 app.js 가 원본 크기로 정하고, 차례로 통 떨어져 앉는다(titleLogoAt — 그 전에는 투명) ·
+   아래 줄은 위 줄 뒤로 떨어진다(앉은 위 줄 위에 겹쳐 그리지 않는다) */
+.title-logo { position: absolute; left: 0; top: 0; display: block; max-width: none; opacity: 0; }
+.title-logo[data-line="0"] { z-index: 1; }
+.title-name .slot-frame.title-logo { opacity: 1; } /* 개발 모드(?slots=1)의 이름표 틀 */
+/* G26 소개 두 단: 큰 줄(hook — 굵고 크게) · 작은 줄(sub) — 제목 밑에서 흘러나온다: 감싸개(.title-leadbox)의 위 끝에서 잘려 위에 숨은 판이 아래로 미끄러져 나오고(큰 줄 0.4초) 0.2초 뒤 작은 줄이 판 안에서
+   큰 줄 밑으로 같은 식으로(.title-subbox) — 몫은 app.js 가 프레임마다(titleLogoAt — 그 전에는 data-lead 로 숨겨 둔다 · 움직임 줄이기면 처음부터 2) */
+.title-leadbox { overflow: hidden; }
+.title-lead { position: relative; display: flex; flex-direction: column; gap: 3px; text-align: center; background: var(--cream); border: 2px solid var(--edge); border-radius: 10px; padding: 7px 10px; }
+.title-hook { font-size: 1rem; font-weight: 700; line-height: 1.4; letter-spacing: -.01em; }
+.title-hook-line { display: block; text-wrap: balance; } /* 쉼표 뒤에서 줄 바꿈(vm hookLines) · 그 줄이 넘치면 고르게 둘로 */
+.title-subbox { display: block; overflow: hidden; }
+.title-sub { display: block; font-size: .8125rem; line-height: 1.45; color: var(--muted); text-wrap: balance; }
+.title-lead[data-lead="0"] { transform: translateY(-100%); }
+.title-lead:not([data-lead="2"]) .title-sub { transform: translateY(-100%); }
+.title-start { position: absolute; left: 50%; bottom: max(14px, 3.5cqh); z-index: 3; width: min(260px, calc(100% - 2 * var(--gutter))); translate: -50% 0; opacity: 0; font-size: 1.125rem; }
+.title-start.is-ready { opacity: 1; animation: title-start-in .6s ease both; }
+@keyframes title-start-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+/* ── G29 17~20살(설계서 G28-spec): 방과 후 · 고등학교 · 스무 살 판은 보기를 숨기지 않고 판 안에서 내려 읽는다(장면과 반반) · 돈(위쪽 띠) · 인트로 소리 표지 ── */
+.s-grow > .grow-panel.is-long { flex: 6 1 0; min-height: 0; } /* 방과 후 · 갈래 · 분야 · 스무 살 목록 — 장면과 반반 · 판 안에서 내려 읽는다(보기를 숨기지 않는다) */
+.grow-panel.is-acts.is-many .grow-actions { gap: 4px; }
+.grow-panel.is-acts.is-many .btn.small { min-height: 32px; padding-block: 2px; } /* 고등학교 방 행동 여덟 · 아홉 — 한 화면 */
+/* 두 칸 목록(방과 후 · 고등학교 시험 고르기 — 이름이 긴 보기)의 보기: 첫 줄 이름(한 줄 · 낱말 가운데서 끊지 않음) · 둘째 줄 사주 결 칩과 가능성 말 */
+.grow-options.is-wide .grow-opt > span, .grow-options.is-stack .grow-opt > span { flex: 1 0 100%; word-break: keep-all; }
+.grow-options.is-wide .grow-opt > .way-chip, .grow-options.is-stack .grow-opt > .way-chip { order: 1; }
+.grow-options.is-wide .grow-opt > small:not(.opt-tag):not(.opt-line), .grow-options.is-stack .grow-opt > small:not(.opt-tag):not(.opt-line) { order: 2; margin-left: auto; }
+.grow-options.is-wide .grow-opt > small.opt-line, .grow-options.is-stack .grow-opt > small.opt-line { order: 3; } /* .is-stack: 한 줄의 보기 단추 하나라도 가능성 말이 이름 옆에 안 들면 그 줄 단추 모두 이 꼴(game/js/fit.js — 글6 12-12 · 같은 줄은 같은 꼴) */
+.after-group { display: flex; flex-direction: column; gap: 3px; }
+.btn.primary.grow-opt > small, .btn.primary.grow-opt > small.opt-tag { color: var(--ink); } /* 주 단추(「하던 것 계속하기」 — 연두 판) 위 작은 글은 짙게(대비 4.5:1) */
+.after-head { text-align: left; }
+.grow-opt > small.opt-line { flex: 1 0 100%; white-space: normal; text-align: left; color: var(--muted); font-size: .6875rem; line-height: 1.3; font-weight: 400; }
+.grow-opt > small.opt-saving { color: var(--sage-deep); }
+.grow-opt.is-failed > small { color: var(--bad); font-weight: 700; } /* 떨어진 스무 살 보기의 「떨어졌어요」 — 글 색만(누를 수 없음은 disabled) */
+.hs-list > .btn, .adult-list > .btn { min-height: 40px; }
+.buy-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; }
+.buy-name { font-size: 1rem; font-weight: 700; }
+.buy-price { font-size: .9375rem; font-weight: 700; color: var(--sage-deep); font-variant-numeric: tabular-nums; }
+.grow-panel.is-buy .grow-panel-body, .grow-panel.is-end .grow-panel-body { justify-content: center; }
+.btns > .btn.has-chip { flex-wrap: wrap; row-gap: 2px; } /* 글1(12-12 · 패널 P2 · P5): 구매 판 「참을래」 + 「사주와 달라요」 — 칩이 글 옆에 안 들면 칩이 다음 줄로(글은 한 줄 그대로) */
+.btns.is-stack > .btn, .btns.is-stack > .btn.primary { flex: 1 1 0; } /* 같은 줄 같은 꼴(fit.js stackRows): 한 단추라도 칩이 내려가면 그 줄 단추 모두 칩을 글 밑으로 · 폭을 같게(좁은 쪽 단추에서도 칩이 단추 안에) */
+.btns.is-stack > .btn.has-chip > span { flex: 1 0 100%; }
+/* 마침 장(태현님 12-05 지시 ①): 줄이 하나 늘 수 있어(그림자의 길에 나도 지원했다 떨어진 줄) 붐비는 판(꿈 · 큰 사건)과 같은 간격 · 그래도 넘치면(긴 이름 · 360×640) 제목이 잘리지 않게 위에서부터(safe — 모르는 브라우저는 위 center 그대로) */
+.grow-panel.is-end .grow-panel-body { justify-content: safe center; gap: 3px; padding: 5px 10px; }
+@media (max-width: 411.98px) { :root[data-text="large"] .grow-panel.is-end .grow-panel-body { gap: 2px; } :root[data-text="large"] .grow-panel.is-end .grow-then { line-height: 1.3; } } /* ⑩ 2차(판 고정 — 새 글꼴): 폭 412 아래 크게에서 마침 장의 「고른 길」 · 「사주대로였다면」 줄이 한 줄 → 두 줄(한글 한 자 = 글자 크기)이 되어 360×640 판 몸이 23px 넘쳤다(맨 아래 능력치 여섯이 잘림 — 브라우저 시험 school-hs) — 글 줄 간격 1.5 → 1.3 · 틈 3 → 2 */
+/* 돈: 위쪽 띠 오른쪽(아이콘 단추 앞) — 동전 그림은 4px 격자 26 도트라 기기 픽셀의 정수배(--dpr — app.js 가 단다)로만 키운다 · 금액은 게임 글꼴 */
+.grow-money { position: relative; display: flex; align-items: center; }
+.money-btn { display: flex; align-items: center; gap: 3px; min-height: 32px; padding: 2px 6px 2px 2px; border: 0; background: none; color: var(--ink); font: inherit; cursor: pointer; border-radius: 8px; }
+.money-btn:focus-visible { outline: 2px solid var(--edge); outline-offset: 1px; }
+.money-coin { --coin: 20px; display: block; width: var(--coin); height: var(--coin); flex: none; image-rendering: pixelated; }
+@supports (width: round(down, 1px, 1px)) { .money-coin { --coin: calc(round(nearest, calc(20px * var(--dpr, 1)), 26px) / var(--dpr, 1)); } } /* 원장 D29(마스터 12-12): round() 는 Chromium 125 부터 — 못 쓰는 브라우저(안드로이드 WebView 124 · 옛 삼성 인터넷)는 값이 무효가 되어 동전이 그림 제 크기로 커졌다(APK 사진 31-end-card1). 기본은 20px(.grow-actor 와 같은 꼴 — tools/test/css-support.test.js) */
+.money-text { font-size: .875rem; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 389.98px) { .money-text.is-long { font-size: .75rem; letter-spacing: -.03em; } } /* ⑩ 2차(판 고정 — 새 글꼴): 일곱 자리 돈(「9,999,990원」)은 여섯 자리보다 두 자 길어, 폭 390 아래에서 위쪽 띠의 「올해 남은 행동」이 두 줄이 되어 판 · 정령 크기가 바뀌었다(보통 70 · 크게 약 1640 차례) — 그 폭에서만 금액을 한 단 작게(여섯 자리와 같은 폭) */
+.money-toast { position: absolute; top: 100%; right: 0; z-index: 5; margin: 2px 0 0; padding: 2px 8px; width: max-content; max-width: calc(100vw - 2 * var(--gutter, 16px)); font-size: .75rem; font-weight: 700; color: var(--ok); background: var(--cream); border: 1.5px solid var(--panel-line); border-radius: 8px; pointer-events: none;
+  animation: money-toast var(--toast-ms, 2600ms) ease both; }
+@keyframes money-toast { 0% { opacity: 0; transform: translateY(-4px); } 12%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+:root[data-motion="reduce"] .money-toast { animation: none; }
+@media (prefers-reduced-motion: reduce) { .money-toast { animation: none; } }
+.money-rows { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.money-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 2px; border-bottom: 1px solid var(--line); }
+.money-row dt { color: var(--muted); }
+.money-row dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.money-row.is-main dd { font-size: 1.0625rem; color: var(--sage-deep); }
+.money-toast.is-out { color: var(--bad); } /* G35 저절로 쓴 돈 알림 — 나감은 이미 쓰는 강조 글자 색 */
+/* G35 최근 입출금 내역: 요약 네 줄은 위에 그대로 · 목록만 판 안에서 내려 읽는다(높이는 화면의 40% 까지 — 360×640 에서도 판이 창을 넘지 않게) */
+.money-log { display: flex; flex-direction: column; gap: 4px; min-height: 0; }
+.money-log-title { margin: 4px 0 0; font-size: .8125rem; font-weight: 700; color: var(--muted); }
+.money-lines { list-style: none; margin: 0; padding: 0 6px 0 0; max-height: 40vh; max-height: 40dvh; overflow-y: auto; overscroll-behavior: contain; }
+.money-lines:focus-visible { outline: 2px solid var(--edge); outline-offset: 1px; }
+.money-line { display: flex; align-items: baseline; gap: 8px; padding: 5px 2px; border-bottom: 1px solid var(--line); font-size: .8125rem; }
+.money-when { flex: none; min-width: 4.6em; color: var(--muted); font-size: .75rem; white-space: nowrap; } /* 「17살 봄」 · 「17살 겨울」 — 무엇 칸이 한 줄로 맞게 */
+.money-what { flex: 1 1 auto; min-width: 0; } /* 글1: 빈칸에서만 줄 바꿈 */
+.money-amount { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ok); }
+.money-line.is-out .money-amount { color: var(--bad); }
+.money-empty { margin: 0; color: var(--muted); font-size: .8125rem; }
+/* 인트로 「♪ 눌러서 소리 켜기」: 오른쪽 아래 구석 — 시작 단추(바닥 max(14px, 3.5cqh) · 높이 약 48px) 위 · 움직이지 않는다 */
+.title-sound { position: absolute; right: var(--gutter); bottom: calc(max(14px, 3.5cqh) + 60px); z-index: 3; display: flex; align-items: center; gap: 4px; margin: 0; padding: 3px 9px 3px 4px; background: var(--cream); border: 2px solid var(--edge); border-radius: 10px; font-size: .8125rem; font-weight: 700; color: var(--ink); pointer-events: none; }
+.title-sound-pic { display: block; width: 26px; height: 26px; flex: none; }
+
+/* ── G37 동의 판 · 약관 전문 판: 있는 판(ui.panel.sheet) · 단추(ui.btn.*) · 고르기 그림(ui.check.*) 그대로 — 여기는 줄 배치뿐(새 테두리 · 바탕 · 도형 없음) ── */
+.consent-rows { display: flex; flex-direction: column; gap: 6px; }
+.consent-row { display: flex; align-items: center; gap: 8px; }
+.consent-check { width: 100%; justify-content: flex-start; text-align: left; gap: 8px; }
+.consent-row > .consent-check { flex: 1 1 auto; min-width: 0; width: auto; }
+.consent-row > .btn { flex: none; }
+.consent-check > .icon { flex: none; }
+.consent-text { display: flex; flex-direction: column; min-width: 0; }
+.consent-text small { font-size: var(--fs-small); color: var(--muted); font-weight: 400; line-height: 1.35; }
+.is-consent .sheet-body > .btn.ghost { align-self: center; }
+.consent-lead { display: flex; flex-direction: column; gap: 2px; }
+.consent-lead p { margin: 0; font-size: var(--fs-small); line-height: 1.5; }
+.consent-note { margin: 0; text-align: center; color: var(--muted); }
+.legal-doc { display: flex; flex-direction: column; gap: 10px; }
+.legal-doc section { display: flex; flex-direction: column; gap: 4px; }
+.legal-doc h3, .legal-doc h4 { font-size: .9375rem; line-height: 1.35; margin: 0; }
+.legal-part { display: flex; flex-direction: column; gap: 10px; }
+.legal-part + .legal-part { margin-top: 12px; }
+.legal-doc .legal-part-title { font-size: 1.0625rem; }
+.legal-doc p { margin: 0; line-height: 1.6; }
+/* ── 12살 시제품(브리프 ⑨-2 · 설계 ⑧ 「12살 한 해 설계」 — 계획이 있는 해만): 지금 판 · 단추 · 글꼴 · 표 그대로 — 새 꾸밈 없음. 그림은 지금 슬롯(사주 결 칩 ui.way.* · 시험 등급 글자 ui.grade.* · 통지문 종이 ui.notice.paper)뿐 ──
+   ① 계획 판: 줄 셋은 보기 단추 꼴(칩은 줄 끝) · 열린 줄의 보기 전부는 팝업 판(원장 D28 — .plan-sheet: 방과 후 판의 묶음 · 두 칸 목록 그대로 · 팝업 몸 안에서 내려 읽는다 — 아래 판 · 장면 높이 그대로)
+   ② 「올해」 기록: 판 안의 줄 목록(새것이 위 · 새것부터 TEMPO.grow.watch.max 줄까지 — 원장 Y7)
+   ④ 해 끝 판: 시험 줄(이름 · 등급 글자 그림 — 비율 그대로) · 가장 크게 자란 것 · 통지문 종이 단추(종이 그림 — 비율 그대로) · 참고 경로 표(8살 앞 끝판 표 그대로) · 쌓인 차이 한 줄 · [{n}살로] —
+     꿈 피드백처럼 판이 글만큼 커지고 장면이 줄어든다(한 화면 · 「{n}살로」가 창 안) */
+.plan-rows, .plan-row, .plan-list { display: flex; flex-direction: column; gap: 4px; }
+.plan-rows { gap: 6px; }
+/* 판 고정 4차 1(마스터 12-07 「계획 판 요약(is-plan · is-long 아님)에서만 사이 띄움(줄 사이 · 판 안쪽 여백)을 줄여 ≥ 4px + 여유 2px」): 줄(단추) 높이 · 글자 크기 · 글은 그대로 — 판 안쪽 위아래 여백 8 → 6 · 줄 사이 6 → 4 · 줄 묶음 ↔ [이대로 시작] 6 → 4(모두 10px) · 판 바닥은 그대로 */
+.grow-panel.is-plan:not(.is-long) .grow-panel-body { padding-block: 6px; gap: 4px; }
+.grow-panel.is-plan:not(.is-long) .plan-rows { gap: 4px; }
+/* Keep the confirmation outside the choices' scrollport. A partially visible
+   choice can never be painted underneath, or tapped through, the start button. */
+.grow-panel.is-plan:not(.is-long) > .grow-panel-body { overflow: hidden; }
+.grow-panel.is-plan:not(.is-long) .plan-rows { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.grow-panel.is-plan:not(.is-long) .plan-row { flex: none; }
+@media (max-width: 359.98px) {
+  .grow-panel.is-plan:not(.is-long) > .grow-panel-body { padding-block: 3px; }
+  .grow-panel.is-plan:not(.is-long) .plan-line { padding-block: 3px; min-height: 44px; }
+}
+.plan-line > span { flex: 1 1 8em; }
+.year-log { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.year-line { font-size: .875rem; line-height: 1.4; }
+.s-grow > .grow-panel.is-year-end { min-height: max-content; }
+.grow-panel.is-year-end .grow-panel-body { gap: 3px; padding: 5px 10px; justify-content: center; }
+.s-grow > .grow-panel.is-year-end.has-m { flex: 6 1 0; min-height: 0; } /* 12살 측정판(검수 도구 — 브리프 ⑨-2 「만들 것」 3): 판마다 펼치는 기록이 길어지므로 표부터 기록까지는 판 안의 칸(.twin-scroll)에서 내려 읽고 [13살로]는 늘 판 아래에 — 첫 15분 8살 앞 끝판(.is-twin)과 같은 꼴 */
+.grow-panel.is-year-end.has-m .grow-panel-body { height: 100%; }
+.s-grow.at-year-end:has(> .grow-panel.has-m) > .grow-scene.grow { flex: 2 1 0 !important; min-height: 90px; }
+.year-exam { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: .9375rem; font-weight: 700; line-height: 1.3; }
+.year-grade { display: block; flex: none; height: 1.75rem; width: auto; max-width: none; }
+.year-grade-text { color: var(--sage-deep); }
+.year-notice { justify-content: flex-start; }
+.year-notice-pic { display: block; flex: none; height: 1.75rem; width: auto; max-width: none; }
+.notice-sheet .notice-fit { height: min(64dvh, calc((100vw - 2 * var(--gutter)) * 1406 / 1053)); }
+/* 16살 다른 선택(기능 플래그 실험 — screens/grow.js forkCompareSheet): 두 인생 비교 판의 줄 — 이름 · 첫 인생 칸 · 두 번째 인생 칸(돈 판 줄과 같은 선 · 글 크기) */
+.fork-rows { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.fork-row { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; padding: 6px 2px; border-bottom: 1px solid var(--line); }
+.fork-row dt { grid-column: 1 / -1; color: var(--muted); font-size: .8125rem; }
+.fork-row dd { margin: 0; font-weight: 700; line-height: 1.4; word-break: keep-all; }
+.fork-row dd > b { display: block; font-weight: 400; font-size: .75rem; color: var(--muted); }
+
+/* 360px phone review. Keep dedicated reading and Hanja faces. */
+.s-input .field-label {font-size:.875rem;letter-spacing:0}
+.s-input .field-label small,.s-input .tab,.s-input .privacy {font-size:.8125rem}
+.s-input .textfield::placeholder {opacity:1}
+.s-input .tab {min-height:32px}
+.s-input :is(.select,.seg-item,.check) {border-radius:3px;border-color:#876443}
+.s-input .privacy {border-radius:3px;color:var(--ink)}
+.s-input .form {justify-content:space-evenly;max-height:34rem}
+.s-input .title {letter-spacing:0}
+.grow-panel > .more-chip {font-size:.8125rem;box-shadow:none;border-radius:4px;border-color:#876443}
+:root:not([data-text="large"]) .grow-opt > small.opt-saving {font-size:.8125rem;line-height:1.25;color:var(--ink)}
+:root:not([data-text="large"]) .grow-opt:has(.opt-saving) {padding-block:4px; padding-inline:10px}
+:root:not([data-text="large"]) .grow-options:has(.opt-saving) {row-gap:5px}
+.grow-panel.is-many .grow-card-text {font-size:.875rem}
+.grow-panel .grow-then {text-wrap:pretty}
+:root:not([data-text="large"]) .grow-panel.is-many:has(#b-path-study) .grow-options > .btn {min-height:38px}
+:root:not([data-text="large"]) :is(.bubble:not(.is-hold),.scene-caption) {font-size:.875rem;font-weight:400;color:#302b31}
+.grow-gauges:not(:has(> li:nth-child(6))) .gauge-head {flex-direction:column;align-items:center;gap:0;line-height:1.1;margin-right:-8px}
+.grow-gauges:not(:has(> li:nth-child(6))) :is(.gauge-label,.graph-num) {font-size:.8125rem;font-weight:400;color:var(--ink)}
+
+:root[data-text="large"] .grow-opt:has(.opt-saving) {padding-block:3px; padding-inline:10px}
+:root[data-text="large"] .grow-opt > small.opt-saving {font-size:.8125rem;line-height:1.22;color:var(--ink)}
+:root[data-text="large"] .grow-options:has(.opt-saving) {row-gap:4px}
+.grow-panel.is-acts:has(.grow-gauges > li:nth-child(5)):not(:has(.grow-gauges > li:nth-child(6))) .grow-actions > .btn.small {min-height:36px}
+@media (min-height:740px) {
+  .grow-panel.is-acts:has(.grow-gauges > li:nth-child(5)):not(:has(.grow-gauges > li:nth-child(6))) .grow-actions > .btn.small {min-height:42px}
+  :root .grow-panel.is-many:has(#b-path-study) .grow-options > .btn {min-height:44px}
+}
+
+/* Input form spacing and contrast. */
+.s-input > header {border-bottom:2px solid #cdb58e;padding:4px 0 9px}
+.s-input .title {display:flex;align-items:center;gap:11px;font-size:1.16rem}
+.s-input .tabs {border-radius:4px;border:0;gap:3px}
+.s-input .tab {padding-inline:12px}
+.s-input .row2 {column-gap:12px}
+.s-input .field-label {line-height:1.3}
+.s-input .field {gap:5px}
+.s-input :is(.textfield,.select,.seg-item) {border-radius:3px;border-color:#876443}
+.s-input .textfield[aria-invalid="true"] {border-color:var(--bad)}
+.s-input .privacy {border-left:3px solid #7b8c4b;line-height:1.5}
+.s-input .row2.sex-mbti .field-label {min-height:2.6em;align-content:flex-end}
+.s-input .row2.sex-mbti .field-label small {flex-basis:100%;font-size:.75rem}
+.s-input .form {justify-content:space-evenly;max-height:38rem}
+@media (max-height:700px) {
+  .s-input .field {gap:3px}
+  .s-input .form {gap:4px}
+  .s-input > header {padding:2px 0 6px}
+}
+@media (min-height:740px) {
+  .s-input .textfield,.s-input .select,.s-input .seg-item,.s-input .row-pick .btn {min-height:44px}
+  .s-input .tab {min-height:36px}
+  .s-input .submit {min-height:48px}
+}
+.s-grow .grow-way .way-end {color:#434438}
+/* 통합(마스터 12-13): 위 짙은 색은 밝은 화면용 — 어두운 화면은 v2 전처럼 저울 글 색(--muted)을 물려받는다(#434438 은 어두운 바탕에서 1.66:1) */
+:root[data-theme="dark"] .s-grow .grow-way .way-end {color:inherit}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .s-grow .grow-way .way-end {color:inherit} }
+.grow-scene .bubble:not(.is-hold) {text-wrap:pretty}
+.grow-panel.is-adult .more-chip {min-height:32px;letter-spacing:0}
+.grow-panel.is-adult .grow-card-text,.grow-panel.is-choose .grow-card-text {text-align:left}
+.grow-panel.is-adult .grow-opt > small.opt-saving {text-wrap:pretty}
+.grow-panel.is-adult .grow-opt > small:not(.opt-line,.opt-tag) {color:#475243}
+.grow-panel.is-end .grow-panel-title {color:#4c5325}
+.grow-panel.is-end .grow-then {word-break:keep-all;overflow-wrap:anywhere}
+.grow-panel.is-acts .gauge-label {color:var(--ink)}
+/* Idle room uses only a caption and speech. Do not reserve result art here. */
+@media (min-height:620px) {
+  .s-grow:not(.s-school) > .grow-scene:not(.in-tut-year,.has-word,.has-head):has(+ .grow-panel.is-acts .grow-gauges > li:nth-child(5)):not(:has(+ .grow-panel .grow-gauges > li:nth-child(6))) .grow-actor {
+    --room: calc(100cqh - 16px - var(--keep-cap) - max(var(--keep-bubble), 72px));
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  :root:not([data-motion="reduce"]) .grow-panel.is-adult .btn:active,
+  :root:not([data-motion="reduce"]) .grow-actions .btn:active {transform:translateY(1px)}
+}
+/* 16살 다른 선택(기능 플래그 실험): 마침 장 둘째 카드의 「16살로 돌아가기」 · 「처음부터」 — 한 줄에 반씩(글은 낱말째 줄바꿈) */
+.end-row { display: flex; gap: 8px; }
+.btns.end-row > .btn { min-width: 0; word-break: keep-all; white-space: normal; line-height: 1.2; }
+.btns.end-row > .btn.end-fork { flex: 62 1 0; } .btns.end-row > .btn.end-restart { flex: 38 1 0; } /* 다른 선택 62 · 처음부터 38(두 글 모두 양쪽 여백 — 안 들면 낱말째 두 줄) */

@@ -3,7 +3,7 @@ var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,
 var kits=[['파도몰이','소라 나팔','주변 두 부대를 밀어내고 잠시 멈춘다'],['안개걸음','허수아비','잔상을 남겨 근처 부대를 2.4초 유인한다'],['붉은 깃발','총돌격','두 부대가 기절을 풀고 한 지점으로 돌진한다'],['그물지기','투망','3초 동안 지정 구역에서 도둑의 발을 묶는다']];
 var skill=['질주','나팔','잔상','포격','돌격','투망'];
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.log')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=501',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  var o=audio.createOscillator(),a=audio.createGain(),t=audio.currentTime;

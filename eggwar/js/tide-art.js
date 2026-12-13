@@ -14,7 +14,7 @@ function egg(x,y,s,c){at(x,y,s,0,function(){path('M0 -22C17 -22 28 20 0 20S-17 -
 function pirate(x,y,s,cap,flip,walk,action,variant){
 at(x,y,s,Math.sin(walk)*.05,function(){
  if(flip)g.scale(-1,1);
- var col=cap?red:aqua,b=Math.sin(walk)*9;
+ var col=colors[variant]||aqua,b=Math.sin(walk)*9;
  oval(-16+b,37,12,7,'#ac583a',ink,4);oval(17-b,37,12,7,'#ac583a',ink,4);
  path('M-25 -12Q-45 4 -60 -7L-50 6L-66 15Q-39 24 -19 3',col,ink,4);
  path('M-38 4C-38 -26 -14 -48 1 -48S39 -20 39 4Q39 37 0 37T-38 4','#ffefc8',ink,4);
@@ -32,10 +32,10 @@ at(x,y,s,Math.sin(walk)*.05,function(){
  }
  path('M-13 -7L6 -1L-3 4L-11 0ZM22 -3L36 -13L33 -4L26 2Z',ink);
  poly([3,5,17,0,29,6,16,13],gold,ink,3);
- if(variant)path('M-14 -4Q-11 11 4 0L-5 -5Z',ink);
+ if(variant%2)path('M-14 -4Q-11 11 4 0L-5 -5Z',ink);
  oval(-32,18,10,9,milk,ink,4);
  at(34,19,1,action?1.12:-.3,function(){
- if(cap){path('M-2 -5L1 -67',null,ink,8);path('M-2 -5L1 -67',null,gold,4);path('M3 -63L36 -54L24 -46L31 -35L2 -39Z',red,ink,3)}
+ if(!cap&&variant===1)path('M-5 -42Q31 -10 -5 20L-5 -42',null,ink,5);else if(!cap&&variant===2){poly([0,6,0,-48],null,ink,6);oval(0,-50,11,11,aqua,ink,4)}else if(!cap&&variant===3)oval(3,-9,20,19,red,ink,4);else if(cap){path('M-2 -5L1 -67',null,ink,8);path('M-2 -5L1 -67',null,gold,4);path('M3 -63L36 -54L24 -46L31 -35L2 -39Z',col,ink,3)}
  else{path('M-4 -5Q18 -21 8 -52Q35 -30 5 -2Z',milk,ink,4);path('M-10 -9L13 -3',null,ink,8);path('M-10 -9L13 -3',null,gold,4)}
  oval(0,2,9,8,milk,ink,4)})
 })}

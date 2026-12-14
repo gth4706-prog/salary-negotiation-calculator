@@ -275,6 +275,30 @@ function salvo822(s){
  }else r.escaped++
 }
 
+// One tap after an earned opening. Aimed skills and the ultimate stay independent.
+function ready826(s){
+ var b=s.duel;
+ return !!(b&&!s.over&&b.last&&b.last.earned&&!b.last.spent&&s.t<s.open814&&!s.cd[1]&&!s.lunge&&!s.chief.inv&&!s.hero.stun&&d(s.hero,s.chief)<=460)
+}
+function return826(s){
+ var b=s.duel,h=s.hero,u=s.chief,r=s.role,t=s.t;
+ var v={t:t,x:h.x,y:h.y,tx:u.x,ty:u.y,r:r};
+ b.last.spent=true;b.return826=v;b.queued=null;
+ h.roll=0;h.sw=8;h.special817=t;s.riposte=s.follow=0;s.miss=0;
+ if(r===0||r===3)toward(h,u,Math.max(0,d(h,u)-62));
+ v.hx=h.x;v.hy=h.y;
+ s.cd[1]=[90,60,90,78][r];
+ var n=hurt(s,u,h,[99,93,84,75][r],true,7);
+ v.damage=n;
+ if(n){
+  if(b.attacks===1&&b.route===b.last.kind&&b.last.goal826)b.first826=true;
+  b.returns=(b.returns||0)+1;b.returnDamage=(b.returnDamage||0)+n;
+  if(r===0)s.cd[0]=0;
+  if(r===1){v.gain=Math.min(22,100-s.power);s.power+=v.gain}
+  if(r===2){s.frost={x:u.x,y:u.y,r:116,t:t};s.frozen817=0;u.slow=80}
+  if(r===3){v.heal=Math.min(90,h.max-h.hp);h.hp+=v.heal;s.follow=t+36;s.cd[1]=0}
+ }
+}
 function captain(s,u){
  var h=s.hero,b=s.duel,t=s.t,a=b.attack,l=d(h,u);
  if(b.leap){
@@ -297,11 +321,12 @@ function captain(s,u){
   if(b.plates&&kind===1&&b.route===1&&!b.barrels.some(function(v){return !v.gone})){b.barrels[0]={x:635,y:407}}
   var length=Math.min(420,l+144),x=u.x+(h.x-u.x)*length/(l||1),y=u.y+(h.y-u.y)*length/(l||1);
   var span=kind===1?36:kind===0?30:34;
-  b.throwing=false;a=b.attack={kind:kind,t:t,due:t+span,ox:u.x,oy:u.y,x:kind===0?h.x:kind===1?bound(x,134,1180):u.x,y:kind===0?h.y:kind===1?bound(y,106,580):u.y};
+  b.throwing=false;a=b.attack={outside826:kind===2&&l>82,kind:kind,t:t,due:t+span,ox:u.x,oy:u.y,x:kind===0?h.x:kind===1?bound(x,134,1180):u.x,y:kind===0?h.y:kind===1?bound(y,106,580):u.y};
   if(b.plates&&kind===b.route){s.cd[0]=0;if(kind===2&&b.plates===1){a.outer=true;a.due+=10;span+=10}}
   u.wind=span;u.ax=a.x;u.ay=a.y;u.rad=kind===0?95:kind===1?46:200;
   return
  }
+ if(a.kind===2&&l>82)a.outside826=true;
  u.wind=Math.max(0,a.due-t);
  if(t<a.due)return;
  var hit=false,trap=false,rolling=h.inv>0;
@@ -320,6 +345,8 @@ function captain(s,u){
  }
  var perfect=!trap&&b.rolled!=null&&b.rolled>=a.t&&a.due-b.rolled>=0&&a.due-b.rolled<=7;
  if(b.plates)break818(s,a,perfect,trap);
+ b.last.goal826=a.kind===0?perfect:a.kind===1?trap&&b.burst.placed:a.outside826&&l<=82;
+ b.last.earned=!b.plates&&(perfect||trap&&b.burst.placed||a.kind===2&&!a.outer&&a.outside826&&l<=82);
  b.last.perfect=perfect;b.evades++;b.throwing=trap;s.open814=t+(trap?(b.burst.placed?28:43):perfect?40:24);u.stun=s.open814-t;
  if(trap){hurt(s,u,h,b.burst.placed?62:135,true,6);h.inv=Math.max(h.inv,5)}
  if(s.run822&&s.run822.guns&&(trap||perfect||a.kind===2&&l<=82)){s.run822.pending=s.run822.guns;s.run822.returnAt=t+5}
@@ -564,6 +591,7 @@ function order(s,side,a){
  if(s.trip&&(s.trip.land>s.t||s.trip.crab&&s.trip.k&&(s.trip.crab.due||s.trip.crab.open>s.t)&&k!==5))return;
  if(k===0){h.dx=bound(x,-100,100)/100;h.dy=bound(y,-100,100)/100;return}
  if(k===5){choose(s,x,y);return}if(k===4){if(targets(s).some(function(z){return z.id===x}))s.lock=s.lock===x?-1:x;return}
+ if(k===2&&Math.hypot(x,y)<7&&ready826(s)){return826(s);return}
  if(s.duel&&(k===1||k===2)){
  var remaining=s.cd[k-1],jump=s.duel.leap;
  if((remaining>0&&remaining<=4||jump&&k===2&&s.t-jump.t>=13)&&!s.lunge){
@@ -713,7 +741,7 @@ function project824(h){
  if(h.stun)h.stun--;if(h.slow)h.slow--;
  if(h.roll){h.roll--;move(h,h.rx*22,h.ry*22,22)}else if(!h.stun)move(h,h.dx*5.9,h.dy*5.9,h.slow?3.1:5.9)
 }
-return {speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
+return {ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
 })();
 
 var Sea=(function(){

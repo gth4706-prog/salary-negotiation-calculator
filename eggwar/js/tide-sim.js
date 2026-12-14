@@ -255,7 +255,7 @@ function salvo822(s){
  if(!v||v.due>t)return;
  r.shell=null;r.blast={x:v.x,y:v.y,t:t};
  if(d(v,h)<96&&!h.inv){
-  r.burn++;hurt(s,h,c,315,false,5)
+  r.burn++;hurt(s,h,c,315,false,5);if(s.over===2)r.cause=3
  }else r.escaped++
 }
 
@@ -299,7 +299,7 @@ function captain(s,u){
  u.sw=8;u.wind=0;u.atk=48;b.attack=null;s.slam814=t;b.attacks++;
  b.last={kind:a.kind,t:t,x:a.kind===0?a.x:u.x,y:a.kind===0?a.y:u.y,hit:hit,trap:trap};
  if(hit){
-  hurt(s,h,u,a.kind===1?235:202,true,5);
+  hurt(s,h,u,a.kind===1?235:202,true,5);if(s.over===2&&s.run822)s.run822.cause=a.kind;
   return
  }
  var perfect=!trap&&b.rolled!=null&&b.rolled>=a.t&&a.due-b.rolled>=0&&a.due-b.rolled<=7;

@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8220',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8221',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -707,7 +707,7 @@ function end822(win){
  compass822(242,197,62,won);
  text(won?'황금 나침반 획득':win?'대장 격파':'추격 종료',561,161,36,win?gold:milk);
  text('남은 체력 '+s.hero.hp+'    ·    포격 회피 '+r.escaped+'회    ·    함포 적중 '+r.hits+'발',561,210,18,milk);
- text('누적 '+((r.elapsed+s.t)/30).toFixed(1)+'초   /   '+(won?(saved?r.record?'직업 최고 기록!':'최고 '+(medals822[key]/30).toFixed(1)+'초':'저장 실패'):win?'마지막 대장이 기다립니다':s.reason==='시간 초과'?'시간 초과':r.burn?'포격 원에서 벗어나세요':'대장 공격을 피하고 반격하세요'),561,248,19,aqua);
+ text('누적 '+((r.elapsed+s.t)/30).toFixed(1)+'초   /   '+(won?(saved?r.record?'직업 최고 기록!':'최고 '+(medals822[key]/30).toFixed(1)+'초':'저장 실패'):win?'마지막 대장이 기다립니다':s.reason==='시간 초과'?'시간 초과':['내려찍기  ·  원 밖으로 회피','돌진  ·  옆으로 피하거나 차단','고리  ·  안쪽으로 들어가세요','포격  ·  십자선 밖으로 이동'][r.cause]||'대장 공격을 피하고 반격하세요'),561,248,19,aqua);
  text(Tide.jobs[s.role][0],242,294,21,milk);
  btn(162,333,170,55,'항해도',function(){go('chart')},milk);
  btn(347,333,190,55,'다시 보기',watch,milk);

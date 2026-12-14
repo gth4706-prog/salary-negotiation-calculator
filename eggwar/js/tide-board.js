@@ -1,3 +1,80 @@
+function point835(p){
+ return {x:(p.x-viewX)/viewScale,y:((p.y-viewY)/viewScale-34)/.81}
+}
+function inside835(p){
+ return p.x>=404&&p.x<=829&&p.y>=106&&p.y<=338
+}
+function message835(b,label){hint=label;hintEnd=b.t+37}
+function card835(e,i){
+ var b=ghost||s,p=loc(e),u=b.teams[i];
+ canvas.setPointerCapture(e.pointerId);
+ tap={id:e.pointerId,x:p.x,y:p.y,k:11+i,card:i,alive:!!u.hp,old:selected,oldAim:aim};
+ aim=-1;hintEnd=0
+}
+function settle835(a,b,ok){
+ selected=a.old;aim=a.oldAim;
+ var i=a.card,u=b.teams[i],cost=Tide.army[i][1];
+ if(!ok)return;
+ if(a.moved&&a.cancel){aim=-1;message835(b,'지시 취소');return}
+ if(!!u.hp!==a.alive){message835(b,u.hp?'이미 출전 중':'병사가 쓰러졌습니다');return}
+ if(a.moved&&u.hp){aim=-1;selected=a.k;order(a.k,a.tx,a.ty);return}
+ if(u.hp&&(u.rank===2||i===4)){message835(b,'끌어서 위치를 지시하세요');return}
+ if(i===4&&(b.bossUsed||b.t<(b.trip?450:900)||Tide.crew819(b))){message835(b,'거신 상태를 확인하세요');return}
+ if(b.energy<cost){message835(b,'지휘력 '+(cost-b.energy)+' 부족');return}
+ if(u.hp){aim=-1;order(5+i,u.x,u.y);return}
+ if(!a.moved){aim=aim===5+i?-1:5+i;return}
+ aim=-1;selected=a.k;var calls=b.calls;order(5+i,a.tx,a.ty);
+ if(i!==1&&b.calls===calls+1&&b.teams[i].hp)order(a.k,a.tx,a.ty)
+}
+function reach835(b,u,i,pos){
+ if(i===3)return 185;
+ if(i===2&&u.braced&&Tide.d(u,pos)<=5)return 310;
+ if(u.fused&4)return 277;
+ return Tide.army[i][3]
+}
+function preview835(b){
+ var a=tap;
+ if(!a||!a.moved||a.cancel||a.k<11||a.k>15)return;
+ var i=a.k-11,u=b.teams[i],x=a.tx,y=a.ty,heal=i===3,h=b.hero;
+ var pos={x:x,y:y},r=reach835(b,u,i,pos),target=h;
+ if(heal)target=b.teams.concat(b.chief).filter(function(v){return v!==u&&v.hp&&v.hp<v.max}).sort(function(v,w){return v.hp/v.max-w.hp/w.max})[0];
+ var near=target&&Tide.d(pos,target)<=r,clr=near?aqua:'#ffcd60';
+ g.save();g.beginPath();g.rect(0,35,960,331);g.clip();
+ oval(x,y,r,r,near?'#0dbba926':'#ffc75b1a',ink,3);
+ g.setLineDash([9,6]);oval(x,y,r,r,null,clr,2);
+ g.setLineDash([]);
+ if(i===2&&b.trip&&r===204){
+  g.setLineDash([4,7]);oval(x,y,310,310,null,'#976117',2);g.setLineDash([])
+ }
+ if(target){
+  if(near){poly([x,y,target.x,target.y],null,ink,5);poly([x,y,target.x,target.y],null,clr,2)}
+  oval(target.x,target.y+13,32,14,null,ink,5);oval(target.x,target.y+13,32,14,null,clr,2.5)
+ }
+ oval(x,y+10,23,10,'#06263acc',clr,3);
+ g.restore()
+}
+function label835(b){
+ var a=tap;if(!a||!a.moved||a.k<11||a.k>15||a.cancel)return;
+ var i=a.k-11,u=b.teams[i],x=a.tx,y=a.ty,r=reach835(b,u,i,{x:x,y:y}),heal=i===3;
+ var near=Tide.d({x:x,y:y},b.hero)<=r;
+ var label=heal?'치유 범위 '+r:!u.hp&&i===1?'즉시 돌진':near?'사거리 안':'사거리 밖';
+ if(i===2&&b.trip&&!near&&Tide.d({x:x,y:y},b.hero)<=310)label='조준 후 사격';
+ var color=heal||near?aqua:'#ffcd60',ly=y<180?y+67:y-74;
+ var crowd=b.teams.concat(b.hero,b.chief),best=Infinity,lx=x,preferred=ly;
+ [preferred,y+76,y-88,104,316].forEach(function(yy){
+  if(yy<100||yy>342)return;
+  [0,-124,124,-215,215].forEach(function(dx){
+   var xx=Math.max(104,Math.min(856,x+dx)),score=Math.abs(dx)+Math.abs(yy-preferred);
+   if(Math.abs(xx-x)<110&&Math.abs(yy-y)<58)return;
+   crowd.forEach(function(v){
+    if(v.hp&&Math.abs(v.x-xx)<130&&yy>=v.y-86&&yy<=v.y+45)score+=1000
+   });
+   if(score<best){best=score;lx=xx;ly=yy}
+  })
+ });
+ tag(lx-91,ly-16,182,32,ink);text(Tide.army[i][0]+'  ·  '+label,lx,ly,17,color);
+ if(!u.hp){g.save();g.globalAlpha=.83;pirate(x,y,.59,i===4,false,0,0,[5,3,1,6,7][i]);g.restore()}
+}
 function commandStart(e,k){
  var p=loc(e);
  canvas.setPointerCapture(e.pointerId);
@@ -5,9 +82,14 @@ function commandStart(e,k){
  selected=k;aim=-1
 }
 function commandMove(e){
- var p=loc(e),d=Tide.d(p,tap);
- if(d>13)tap.moved=true;
+ tap.pointer835={clientX:e.clientX,clientY:e.clientY};var p=loc(e),d=Tide.d(p,tap);
+ if(d>(tap.card!=null?19:13))tap.moved=true;
  tap.cancel=d<12||p.y<55||p.y>=343||p.x<0||p.x>=960;
+ if(tap.card!=null&&!tap.alive){
+  var q=point835(p);tap.cancel=tap.cancel||!inside835(q);
+  tap.tx=Math.round(Math.max(404,Math.min(813,q.x)));
+  tap.ty=Math.round(Math.max(113,Math.min(328,q.y)));return
+ }
  tap.tx=Math.max(134,Math.min(829,(p.x-viewX)/viewScale));
  tap.ty=Math.max(106,Math.min(338,((p.y-viewY)/viewScale-34)/.81))
 }
@@ -20,11 +102,13 @@ function commandEnd(e){
  var ok=e&&e.type==='pointerup'&&side&&!quit&&screenId==='play'&&Number.isFinite(e.clientX)&&Number.isFinite(e.clientY);
  if(ok)commandMove(e);
  tap=null;
+ if(a.card!=null){settle835(a,ghost||s,ok);return}
  if(!ok||a.moved&&a.cancel){selected=a.old;aim=a.oldAim;return}
  if(a.moved)order(a.k,a.tx,a.ty)
 }
 function commandRoute(b){
  if(!tap||!tap.moved||tap.cancel)return;
+ label835(b);
  var a=commandUnits(b,tap.k),x=tap.tx,y=tap.ty;
  if(!a.length)return;
  g.save();g.lineCap='round';g.setLineDash([9,8]);
@@ -53,7 +137,7 @@ function commander(b){
   zone(x,345,w,46,fn)
  }
  var info=aim===2?'포격 위치 선택':aim>=5?'오른쪽 진영에 배치':selected===10?'전체 이동':selected===4?'대장 이동':Tide.army[selected-11][0]+' 이동';
- if(b.t<142&&b.calls===0&&aim<0)info='병종 선택 후 오른쪽 터치';
+ if(b.t<142&&b.calls===0&&aim<0)info='오른쪽 진영에 배치';
  if(hintEnd>b.t)info=hint;
  if(b.trip&&b.trip.land>b.t&&aim<0)info='상륙 지점 터치로 차단';
  if(b.trip&&b.trip.k&&hintEnd<=b.t)info=Formation.tip(b,aim,selected,info);
@@ -71,9 +155,13 @@ function commander(b){
   var squad=commandUnits(b,selected),moving=squad.filter(function(u){return u.mark&&Tide.d(u,{x:u.tx,y:u.ty})>10});
   if(online&&!host&&orders.length)info='명령 전달 중';
   else if(moving.length)info=selected===10?'대형 이동 중 · '+moving.length+'명':(selected===4?'대장':Tide.army[selected-11][0])+' 이동 중';
-  else if(squad.some(function(u){return u.mark}))info='위치 사수 중'
+  else if(selected>=11&&squad.length&&squad[0].mark){
+   var soldier=squad[0],left=Math.ceil(soldier.mark/30);
+   info=soldier.braced?'조준 완료 · '+left+'초':soldier.wind?'공격 중 · '+left+'초':'사수 중 · '+left+'초'
+  }else if(squad.some(function(u){return u.mark}))info='위치 사수 중'
  }
  if(tap&&tap.moved)info=tap.cancel?'놓으면 취소':!commandUnits(b,tap.k).length?'이동할 아군 없음':tap.k===10?'전원 이동 · 아래로 취소':'이동 · 아래로 취소';
+ if(tap&&tap.card!=null)info=tap.moved?(tap.cancel?'놓으면 취소':tap.alive?'이동 · 비용 없음':tap.card===1?'놓으면 돌진':'4초간 위치 사수'):(tap.alive?'끌어서 이동':'오른쪽으로 끌기');
  rail811(332,149,false);timber811(0,394,960,9);
  text('지휘 '+b.energy,60,363,19,brass);
  for(var i=0;i<10;i++)box(21+8*i,379,6,6,i<b.energy?gold:'#324853');
@@ -95,27 +183,30 @@ function commander(b){
   var x=12+i*124,u=b.teams[i],cost=z[1],giant=b.trip?450:900,wait=i===4&&!b.bossUsed&&b.t<giant,full=i===4?b.bossUsed:u.hp&&u.rank===2;
   var crew=i===4&&Tide.crew819(b),merge=crew&&Tide.twins(b),bits=crew?Tide.traits819(crew):u.fused;
   if(crew){cost=2;wait=false}
-  var active=aim===5+i,enabled=!!crew||b.energy>=cost&&!wait&&!full;
+  var active=aim===5+i||tap&&tap.card===i,enabled=!!crew||b.energy>=cost&&!wait&&!full;
   var sub=i===4&&b.bossUsed?u.hp?'출전 중':'전사':crew?b.link819?b.t<300?'예약 '+Math.ceil((300-b.t)/30)+'초':b.energy<2?'충전 대기':'집결 중':merge&&b.energy>=2?'합체':'합체 예약':wait?Math.ceil((giant-b.t)/TICKS_PER_SECOND)+'초 후':full?i===4?'소환 완료':'정예':active?'배치 중':u.hp?'진화 ↑':enabled?'소환':'충전 중';
+  if(tap&&tap.card===i&&tap.moved)sub=tap.cancel?'취소':tap.alive?'이동':'소환';
+  else if(u.hp&&!crew&&!enabled&&!full)sub='끌어 이동';
   if(crew)active=true;panel(x,406,120,66,active,enabled);
   oval(x+27,436,20,20,night,active?ink:enabled?brass:'#546b70',1.5);
   g.save();
-  if(!enabled&&!full)g.globalAlpha=.61;
+  if(!enabled&&!full&&!u.hp)g.globalAlpha=.61;
   if(bits&&painted('giants'))modelPose(x+27,451,.34,false,mixes819.indexOf(bits),0,paint.giants);else pirate(x+27,441,.36,i===4,false,0,0,[5,3,1,6,7][i]);
   g.restore();
   if(u.hp){
    star(x+(u.rank===2?20:27),456,8,brass);
    if(u.rank===2)star(x+34,456,8,brass)
   }
-  text(bits?fusionNames819[bits]:z[0],x+69,426,18,active?night:enabled||full?pale:muted);
+  text(bits?fusionNames819[bits]:z[0],x+69,426,18,active?night:enabled||full||u.hp?pale:muted);
   oval(x+101,425,11,11,night,enabled||active?brass:'#537173',1);
   text(i===4&&b.bossUsed?'✓':cost,x+101,426,16,enabled||active?gold:muted);
-  text(sub,x+80,453,17,active?night:full?brass:enabled?aqua:muted);
+  text(sub,x+80,453,17,active?night:full?brass:enabled||u.hp?aqua:muted);
   zone(x,404,120,72,function(){
    if(!enabled){hint=wait?'거신은 '+Math.ceil((giant-b.t)/TICKS_PER_SECOND)+'초 후 합류':full?'이미 최종 단계':'지휘력 '+(cost-b.energy)+' 부족';hintEnd=b.t+36;return}
    if(crew){order(!b.link819&&merge&&b.energy>=2?21:24,0,0);aim=-1;return}
    if(u.hp){order(5+i,u.x,u.y);aim=-1}else aim=active?-1:5+i
-  })
+  });
+  if(!crew&&(enabled||u.hp))buttons[buttons.length-1].card835=i
  });
  [2,3].forEach(function(k,j){
   var x=637+158*j,cd=b.cd[k],active=aim===k,r=1-Math.min(1,cd/(j?222:126));
@@ -390,7 +481,7 @@ function warn(x,y,r,k,friendly){
 function cue810(b){
  if(!learning810()||b.trip&&(!b.trip.j||b.trip.crab)||b.offer&&!side||b.t>420&&!(side&&b.salvo>b.t))return;
  var danger=!side&&b.teams.concat(b.chief).some(function(u){return u.hp&&u.wind&&Math.hypot(u.ax-b.hero.x,u.ay-b.hero.y)<u.rad});
- var prompt=side?(!b.calls?(aim>=5?'오른쪽 모래밭을 터치':'아래에서 병종을 선택'):b.t<125?'병사를 끌어 이동':''):danger?'빗금 밖으로 이동':b.t<75?'왼쪽을 밀어 이동':b.t<155?(b.direct?'공격을 누르고 조준':'가까이 가면 자동 공격'):'';
+ var prompt=side?(tap&&tap.moved?'':!b.calls?(aim>=5?'청록색 안을 터치':'카드를 끌어서 소환'):b.t<125?'병사나 카드를 끌어 이동':''):danger?'빗금 밖으로 이동':b.t<75?'왼쪽을 밀어 이동':b.t<155?(b.direct?'공격을 누르고 조준':'가까이 가면 자동 공격'):'';
  if(side&&b.salvo>b.t)prompt=b.salvo-b.t<=9&&b.salvo-b.t>=3?'지금 기폭!':'포격 버튼을 다시 눌러 기폭';if(!prompt)return;
  var x=480;if((b.hero.y<165&&Math.abs(b.hero.x-x)<150)||(b.chief.y<165&&Math.abs(b.chief.x-x)<150))x=b.hero.x>460?280:700;
  rim(x-110,63,220,36,danger?'#891532':'#071a2a','#fff3d6',2);
@@ -651,7 +742,7 @@ function hitCamera(){
  }
  }
  var t=(time-kickAt)/(.135+.045*kickPower);
- var k=calm||t<0||t>=1||screenId!=='play'&&screenId!=='strike'?0:(1-t)*(1-t)*kickPower;
+ var k=calm||side&&tap&&tap.moved||t<0||t>=1||screenId!=='play'&&screenId!=='strike'?0:(1-t)*(1-t)*kickPower;
  viewScale=1+.021*k;
  viewX=kickX*(1-viewScale)+1.7*k*Math.cos(22*t);
  viewY=kickY*(1-viewScale)+1.15*k*Math.sin(25*t);
@@ -923,11 +1014,12 @@ function board(){
  g.save();if(side){g.translate(0,34);g.scale(1,.81)}
  if(!b.over&&b.tactics)chain817(b);
  tracks89(b);supply830(b);
- if(side&&aim>=5){rim(404,107,421,227,'#20aca433','#135a69',3);g.setLineDash([9,7]);rim(407,110,415,221,null,milk,2);g.setLineDash([])}
+ if(side&&((aim>=5&&aim<=9)||aim===16||tap&&tap.card!=null&&!tap.alive)){rim(404,107,425,231,'#20aca433','#135a69',3);g.setLineDash([9,7]);rim(407,110,415,221,null,milk,2);g.setLineDash([])}
  if(side){
   var pair=Tide.twins(b);
   if(pair&&!b.link819){poly([pair[0].x,pair[0].y+9,pair[1].x,pair[1].y+9],null,gold,4);pair.forEach(function(u){oval(u.x,u.y+10,23,10,null,gold,3)})}
  }
+ if(side&&tap&&tap.moved&&tap.pointer835)commandMove(tap.pointer835);if(side)preview835(b);
  if(side&&selected>=11&&b.teams[selected-11].hp){var sel=b.teams[selected-11];oval(sel.x,sel.y+15,28,11,null,blue)}
  
  if(b.trip){hazards(b);landing(b)}if(b.trip&&b.trip.k)Formation.draw(b);var units=b.teams.concat(c);
@@ -1031,6 +1123,7 @@ canvas.onpointerdown=function(e){
  e.preventDefault();if(!audio)try{audio=new(window.AudioContext||window.webkitAudioContext)()}catch(ignore){}if(audio&&audio.state==='suspended')audio.resume();
  prime814();if(tap||unavailable829())return;var p=loc(e),i;
  for(i=buttons.length-1;i>=0;i--){var b=buttons[i];if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h){beep(560,.065);
+ if(side&&screenId==='play'&&!quit&&b.card835!=null){card835(e,b.card835);return}
  if(side&&screenId==='play'&&!quit&&b.y===345&&b.w===97&&(b.x===288||b.x===388))commandStart(e,b.x===288?10:4);
  b.f();return}}
  if(choosing810()||quit||screenId!=='play'||p.y<51)return;
@@ -1043,6 +1136,11 @@ canvas.onpointerdown=function(e){
  var pick=state.teams.findIndex(function(u){return u.hp&&Tide.d(p,u)<31});
  if(pick>=0){commandStart(e,11+pick);return}
  if(Tide.d(p,state.chief)<34){commandStart(e,4);return}
+ }
+ if(aim>=5&&aim<=9){
+  if(!inside835(p)){message835(state,'청록색 안에 배치');return}
+  if(state.teams[aim-5].hp){aim=-1;message835(state,'이미 출전 중');return}
+  selected=aim+6;hintEnd=0
  }
  order(aim<0?selected:aim,p.x,p.y);aim=-1;return
  }

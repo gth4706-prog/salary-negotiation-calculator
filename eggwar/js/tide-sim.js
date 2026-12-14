@@ -98,6 +98,7 @@ function island(s,route){
 // A keg may be rolled onto a charge lane or spent on a vulnerable captain.
 function keg816(s){
  var b=s.duel,a=b.attack,c=s.chief;
+ if(b.plates&&b.route===1&&!a)return null;
  if(!a&&!(s.open814-s.t>6)||a&&(a.kind!==1||a.due-s.t<7))return null;
  var intercept=!!a,px=intercept?a.ox+(a.x-a.ox)*.18:c.x,py=intercept?a.oy+(a.y-a.oy)*.18:c.y;
  var best=null;
@@ -130,7 +131,7 @@ function flight816(s){
 }
 function danger816(a,h){
  if(a.kind===1)return segment816(h,a.ox,a.oy,a.x,a.y)<48;
- var l=d(a,h);return a.kind===0?l<95:l>82&&l<200
+ var l=d(a,h);if(a.outer)return l<200;return a.kind===0?l<95:l>82&&l<200
 }
 function segment816(v,x,y,tx,ty){
  var dx=tx-x,dy=ty-y,k=Math.max(0,Math.min(1,((v.x-x)*dx+(v.y-y)*dy)/(dx*dx+dy*dy||1)));
@@ -194,6 +195,17 @@ function edge817(s,t){
  if(role===0&&s.riposte>s.t){s.cd[0]=0;s.parry817=s.t+16}
 }
 
+function seal818(s){
+ var b=s.duel;if(!b||b.elite||s.t||s.over)return;
+ b.elite=true;b.plates=2
+}
+function break818(s,a,perfect,trap){
+ var b=s.duel;
+ if(a.kind!==b.route||!(a.kind===0?perfect:a.kind===1?trap&&b.burst.placed:b.plates===2?d(s.hero,s.chief)<=82:d(s.hero,s.chief)>=200))return;
+ b.plates--;b.crack=s.t;
+ s.power=Math.min(100,s.power+30);s.cd[0]=0
+}
+
 function captain(s,u){
  var h=s.hero,b=s.duel,t=s.t,a=b.attack,l=d(h,u);
  if(b.leap){
@@ -211,11 +223,13 @@ function captain(s,u){
    if(l>115)toward(u,h,u.slow?1.9:3.85);
    return
   }
-  var kind=read817(s,l);b.n++;
+  var kind=b.plates&&b.n%2===0?b.route:read817(s,l);b.n++;
   if(kind===2&&l>190){if(l>270&&b.route!==2)kind=1;else{b.n--;toward(u,h,6.3);return}}
+  if(b.plates&&kind===1&&b.route===1&&!b.barrels.some(function(v){return !v.gone})){b.barrels[0]={x:635,y:407}}
   var length=Math.min(420,l+144),x=u.x+(h.x-u.x)*length/(l||1),y=u.y+(h.y-u.y)*length/(l||1);
   var span=kind===1?36:kind===0?30:34;
   b.throwing=false;a=b.attack={kind:kind,t:t,due:t+span,ox:u.x,oy:u.y,x:kind===0?h.x:kind===1?bound(x,134,1180):u.x,y:kind===0?h.y:kind===1?bound(y,106,580):u.y};
+  if(b.plates&&kind===b.route){s.cd[0]=0;if(kind===2&&b.plates===1){a.outer=true;a.due+=10;span+=10}}
   u.wind=span;u.ax=a.x;u.ay=a.y;u.rad=kind===0?95:kind===1?46:200;
   return
  }
@@ -236,6 +250,7 @@ function captain(s,u){
   return
  }
  var perfect=!trap&&b.rolled!=null&&b.rolled>=a.t&&a.due-b.rolled>=0&&a.due-b.rolled<=7;
+ if(b.plates)break818(s,a,perfect,trap);
  b.last.perfect=perfect;b.evades++;b.throwing=trap;s.open814=t+(trap?(b.burst.placed?28:43):perfect?40:24);u.stun=s.open814-t;
  if(trap){hurt(s,u,h,b.burst.placed?62:135,true,6);h.inv=Math.max(h.inv,5)}
  if(perfect){b.clean++;s.power=Math.min(100,s.power+24);s.cd[0]=0;h.atk=0}
@@ -294,6 +309,7 @@ function hurt(s,u,a,n,heavy,style){
  if(hero&&s.easy===1)n*=.55;
  if(!hero&&s.easy===2)n*=.94;
  n=Math.min(u.hp,Math.max(1,Math.round(n*(s.t>2250?2:s.t>1950?1.28:1))));
+ if(u===s.chief&&s.duel&&s.duel.plates){var floorHp=s.duel.plates===2?Math.ceil(u.max*.56):Math.ceil(u.max*.18);n=Math.min(n,u.hp-floorHp);if(n<=0){s.duel.blocked=s.t;return 0}}
  if(hero&&s.wardEnd>s.t&&s.ward>0){
   var absorb=Math.min(n,s.ward);n-=absorb;s.ward-=absorb;s.savedHp=(s.savedHp||0)+absorb;
   if(!n)return 0
@@ -484,7 +500,8 @@ function order(s,side,a){
  if(k===1){
  if(s.duel&&s.duel.attack&&Math.hypot(x,y)<7&&Math.hypot(h.dx,h.dy)<.01){
  var tell=s.duel.attack,dx=tell.x-tell.ox,dy=tell.y-tell.oy,len=Math.hypot(dx,dy)||1;
- if(tell.kind===1){
+ if(tell.outer){var away=d(h,tell)||1;v={x:(h.x-tell.x)/away,y:(h.y-tell.y)/away};if(away<2)v={x:h.x>657?-1:1,y:0}}
+ else if(tell.kind===1){
  var sign=(337-h.y)*dx-(657-h.x)*dy>0?1:-1;
  v={x:-sign*dy/len,y:sign*dx/len}
  }else if(tell.kind===0){
@@ -608,7 +625,7 @@ function bot(s,side,hard){if(s.over)return;
  if(hard&&s.blasts.length&&s.blasts[0][2]<10)order(s,0,[1,0,h.y>220?-30:30]);
  if(!s.easy||s.t%33===0)order(s,0,[2,0,0]);order(s,0,[3,0,0])
  }}
-return {danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
+return {seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
 })();
 
 var Sea=(function(){

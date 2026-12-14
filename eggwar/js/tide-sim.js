@@ -58,14 +58,43 @@ function pulse819(s){
  }
 }
 
+function lane846(u,target){
+ var dx=target.x-u.x,dy=target.y-u.y,l=Math.hypot(dx,dy);
+ if(l<1){dx=u.x>480?-1:1;dy=0;l=1}
+ dx/=l;dy/=l;
+ var range=Math.min(264,dx?(dx>0?829-u.x:134-u.x)/dx:264,dy?(dy>0?338-u.y:106-u.y)/dy:264);
+ return {x:u.x+dx*range,y:u.y+dy*range}
+}
+function danger846(s){
+ var u=s.teams[1],a=u.line846;
+ return !!(a&&u.hp&&segment816(s.hero,u.x,u.y,a.x,a.y)<=38)
+}
+function rush846(s,u,h){
+ var a=u.line846;
+ if(s.t<a.live)return;
+ var x=u.x,y=u.y;
+ toward(u,a,22);
+ var hit=segment816(h,x,y,u.x,u.y)<=38;
+ if(hit||d(u,a)<1||s.t>=a.live+12){
+  u.line846=null;u.rush=0;u.atk=15;
+  var n=hit?hurt(s,h,u,32,false,5):0;
+  if(n){h.slow=Math.max(h.slow,18);u.sw=6}
+  else if(hit&&h.roll){s.power=Math.min(100,s.power+12)}
+  s.result846={t:s.t,x:u.x,y:u.y,n:n,slip:!!(hit&&h.roll&&!n)}
+ }
+}
 function recruit(s,i,x,y){
  var u=s.teams[i],z=army[i],h=s.hero;
+ if(u&&u.hp&&u.line846)return;
  if(!z||s.energy<z[1]||i===4&&(s.t<(s.trip&&s.trip.k?450:900)||s.bossUsed)||u.hp&&u.rank>=2)return;
  s.energy-=z[1];s.calls++;
  if(u.hp){u.rank=2;u.max+=Math.round(z[2]*.65);u.hp=Math.min(u.max,u.hp+z[2]);u.pop=18;return}
  if(i===4)s.bossUsed=true;
  var p=unit(u.id,bound(x,404,813),bound(y,113,328),z[2]);p.kind=i;p.rank=1;p.pop=18;p.atk=12;
- if(i===1)p.rush=27;
+ if(i===1){
+  p.rush=27;
+  if(s.lane846&&!s.trip){var lane=lane846(p,h);lane.live=s.t+42;lane.lock=s.t+26;p.line846=lane}
+ }
  s.teams[i]=p
 }
 function choose(s,i,level){
@@ -89,6 +118,7 @@ function slots825(a,x,y){
  })
 }
 function redirect825(u){
+ if(u.line846)u.line846=null;
  u.rush=0;u.extra825=65;
  if(u.wind){u.wind=0;u.atk=Math.max(u.atk,5)}
 }
@@ -103,7 +133,14 @@ function command(s,k,x,y){
  u.mark=105;if(s.trip&&s.trip.k&&y===2)Formation.rally(s,u)
  });return
  }
- if(k>=11&&k<=15){var u=s.teams[k-11];if(u&&u.hp){redirect825(u);u.tx=bound(x,134,829);u.ty=bound(y,106,338);u.mark=120}}
+ if(k>=11&&k<=15){var u=s.teams[k-11];
+ if(u&&u.hp&&u.line846){
+  var a=u.line846;
+  if(s.t<a.lock){
+   var end=lane846(u,{x:x,y:y});a.x=end.x;a.y=end.y;a.aimed=true
+  }
+  return
+ }if(u&&u.hp){redirect825(u);u.tx=bound(x,134,829);u.ty=bound(y,106,338);u.mark=120}}
 }
 function threshold(s){return (s.trip&&!s.trip.k?[130,550,1190]:[130,405,825])[s.path.length]||1}
 function phase(s){
@@ -845,6 +882,12 @@ function order(s,side,a){
  if(k===2&&soloHero(s)&&r>=2){castJob(s,x,y);return}
  t=nearest(s);v=facing(s,x,y,k);
  if(k===1){
+ if(s.lane846&&danger846(s)&&!s.snare&&Math.hypot(x,y)<7&&Math.hypot(h.dx,h.dy)<.01){
+  var unit846=s.teams[1],track=unit846.line846;
+  var ux=track.x-unit846.x,uy=track.y-unit846.y,size=Math.hypot(ux,uy)||1;
+  var dir=(222-h.y)*ux-(480-h.x)*uy<0?-1:1;
+  if(size>1)v={x:-dir*uy/size,y:dir*ux/size}
+ }
  if(s.duel&&s.duel.attack&&Math.hypot(x,y)<7&&Math.hypot(h.dx,h.dy)<.01){
  var tell=s.duel.attack,dx=tell.x-tell.ox,dy=tell.y-tell.oy,len=Math.hypot(dx,dy)||1;
  if(tell.outer){var away=d(h,tell)||1;v={x:(h.x-tell.x)/away,y:(h.y-tell.y)/away};if(away<2)v={x:h.x>657?-1:1,y:0}}
@@ -912,7 +955,7 @@ function order(s,side,a){
  var aid=s.cap===2?medic838(s):null;
  if(aid&&!aid.total)return;
  s.cd[3]=222;
- if(!s.cap)targets(s).forEach(function(u){u.rush=31;u.mark=0;u.stun=0});
+ if(!s.cap)targets(s).forEach(function(u){if(u.line846)return;u.rush=31;u.mark=0;u.stun=0});
  if(s.cap===1)s.guard=75;
  if(aid){
   s.aid838=[s.t,aid.total,aid.count];
@@ -979,6 +1022,7 @@ function step(s){
  
  if(s.trip&&s.trip.crab&&s.trip.crab.due&&s.trip.crab.binder===u.kind&&u.binding>=s.trip.crab.start){toward(u,s.trip.crab.anchor,5.7);return}
  if(support(s,u)&&!u.mark)return;
+ if(u.line846){rush846(s,u,h);return}
  if(u.rush){u.rush--;toward(u,h,9);if(d(u,h)<68){u.rush=0;hurt(s,h,u,16,false)}return}
  if(s.duel&&u===c){captain(s,u);return}
  if(u.wind){if(!--u.wind){u.sw=6;u.atk=m[7];if(d(h,{x:u.ax,y:u.ay})<u.rad)hurt(s,h,u,m[6],u.id===2)}return}
@@ -989,7 +1033,7 @@ function step(s){
  if(d(u,dest)>(u.mark?2:u.braced?m[5]:m[5]*.68))toward(u,dest,speed825(u,c)*(u.mark?1.5:1));
  if((!s.deck827||!s.deck827.anchor&&!s.blasts.length&&!s.trip.w.length&&(!s.deck827.at||s.t-s.deck827.at>9))&&(!u.mark||d(u,dest)<10)&&!u.atk&&d(h,u)<=m[5]&&!(s.hunt814&&s.trip.f===1&&u===c)){u.ax=h.x;u.ay=h.y;u.wind=s.windTicks||10;u.rad=u.id===2?76:u.kind===4?116:70}
  });
- a.forEach(function(u,i){[h].concat(a.slice(0,i)).forEach(function(v){if(!(s.duel&&u===c&&s.duel.attack)&&d(u,v)<49)move(u,(u.x-v.x)||1,u.y-v.y,4)})});
+ a.forEach(function(u,i){[h].concat(a.slice(0,i)).forEach(function(v){if(!u.line846&&!(s.duel&&u===c&&s.duel.attack)&&d(u,v)<49)move(u,(u.x-v.x)||1,u.y-v.y,4)})});
  if(s.aid838&&s.t-s.aid838[0]>=32)delete s.aid838;
  if(s.tactics){net817(s);if(s.over)return}
  s.blasts=s.blasts.filter(function(b){if(--b[2]>0)return true;
@@ -1071,7 +1115,7 @@ function project824(h){
  if(h.stun)h.stun--;if(h.slow)h.slow--;
  if(h.roll){h.roll--;move(h,h.rx*22,h.ry*22,22)}else if(!h.stun)move(h,h.dx*5.9,h.dy*5.9,h.slow?3.1:5.9)
 }
-return {storm844:storm844,wind843:wind843,link842:link842,stop840:stop840,exit840:exit840,fin839:fin839,medic838:medic838,pair836:pair836,threat827:threat827,ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
+return {lane846:lane846,danger846:danger846,storm844:storm844,wind843:wind843,link842:link842,stop840:stop840,exit840:exit840,fin839:fin839,medic838:medic838,pair836:pair836,threat827:threat827,ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
 })();
 
 var Sea=(function(){

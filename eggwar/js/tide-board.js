@@ -186,7 +186,48 @@ function incoming827(b,v){
  });
  if(!v[8])ball827(x,y-(calm?0:96*(1-pct)),.93)
 }
+function point828(a,t){
+ var dist=calm?0:Math.max(0,1-(t-a.t)/(a.due-a.t)*1.9);
+ return {x:a.x+(a.ox-a.x)*dist,y:a.y+(a.oy-a.y)*dist-(calm?0:Math.min(1,(a.due-t)/11)*(52+Math.sin(dist*Math.PI)*57)),spin:dist*3}
+}
+function anchorZone828(b){
+ var m=b.deck827,a=m.anchor,t=b.t,d=m.drop,h=b.hero;
+ if(b.over)return;
+ if(a){
+  var p=(t-a.t)/(a.due-a.t),safe=Tide.d(h,a)>=a.r,hot=a.due-t<=12;
+  var edge=safe?'#ffc455':'#ff6752',x=a.x,y=a.y,r=a.r;
+  g.save();
+  oval(x,y,r,r,'#a91f3542',ink,5);ring(x,y,r-4,p,edge);
+  g.setLineDash([5,7]);oval(x,y,r-11,r-11,null,'#932634',2);g.setLineDash([]);
+  for(var i=0;i<4;i++)at(x,y,1,.785+1.571*i,function(){poly([r+3,-9,r-14,0,r+3,9],edge,ink,2)});
+  if(!safe){
+   var way=x<480?1:-1;
+   at(x,y,1,way>0?0:Math.PI,function(){
+    for(var i=0;i<2;i++){var off=r+13+i*17;poly([off-9,-12,off+2,0,off-9,12,off,12,off+12,0,off,-12],aqua,ink,2)}
+   })
+  }
+  var pt=point828(a,t),tx=pt.x,ty=pt.y;
+  g.globalAlpha=.65;oval(x,y,20+12*p,10+4*p,'#40172b75');
+  g.globalAlpha=1;
+  if(!calm){
+   for(var j=0;j<6;j++)oval(tx,ty-23-j*11,j%2?2:5,7,null,ink,3)
+  }
+  at(tx,ty,1,pt.spin,function(){
+   oval(0,0,21,21,'#263a4a',ink,3);anchor811(0,0,1.1,hot?gold:milk)
+  });
+  g.restore()
+ }else if(d&&t-d.t<15){
+  var k=(t-d.t)/15;
+  g.save();g.globalAlpha=1-k;
+  oval(d.x,d.y,calm?d.r:d.r*(.4+.6*k),calm?d.r:d.r*(.4+.6*k),null,d.hit?'#ed5844':aqua,6);
+  anchor811(d.x,d.y,1.4,ink);g.restore()
+ }
+ if(screenId!=='play')return;
+ if(a&&anchorZone828.tell!==a){anchorZone828.tell=a;sample814(2,.33,.7,0,.38);sample814(2,.21,.9,.14,.32)}
+ if(d&&anchorZone828.crash!==d&&t-d.t<5){anchorZone828.crash=d;sample814(3,.54,.61,0,.48);sample814(4,.36,.78,.04,.35)}
+}
 function volley827(b){
+ anchorZone828(b);
  var m=b.deck827,h=b.hero,c=b.chief,f=m.shot,a=m.impact;
  if(f){
   var p=(b.t-f.t)/(f.end-f.t);
@@ -208,6 +249,14 @@ function volley827(b){
 function tip827(b){
  var d=b.deck827,v=Tide.threat827(b);
  if(b.over)return null;
+ if(d.anchor){
+  var a=d.anchor,safe=Tide.d(b.hero,a)>=a.r;
+  return ['닻 낙하  ·  '+((a.due-b.t)/30).toFixed(1)+'초',safe?'안전  ·  적을 원 안에 남겨 두세요':b.cd[0]?'화살표 쪽으로 이동하세요':'원 밖으로 이동하거나 회피하세요']
+ }
+ if(!v&&d.drop&&b.t-d.drop.t<32){
+  var q=d.drop;
+  return [q.hit?'닻에 피격':q.pinned?'대장 발 묶기 성공':'닻 회피 성공',q.hit?'다음에는 원 밖으로 이동하세요':q.victims?'적 병사 '+q.victims+'명 명중':b.cd[1]?'대장을 공격하세요':'스킬 재사용 가능']
+ }
  if(v)return ['대장 포격',b.cd[0]?'원 밖으로 이동하세요':v[2]<=7?'지금 회피!':'금색에 회피하면 포탄을 잡습니다'];
  if(d.until>b.t)return ['포탄 확보  ·  '+((d.until-b.t)/30).toFixed(1)+'초','금색 반격을 탭해 대장에게 발사'];
  if(d.shot)return ['포탄 반격','대장 주변의 병사도 함께 맞습니다'];
@@ -1136,7 +1185,7 @@ function hud814(b){
  if(b.teams.concat(c).some(function(v){return v.hp&&v.wind&&Math.hypot(v.ax-h.x,v.ay-h.y)<v.rad})||b.blasts.some(function(a){return Math.hypot(h.x-a[0],h.y-a[1])<a[3]}))tip='위험!  빗금 밖으로 회피';
  if(b.duel&&b.duel.elite&&!b.over)sealHud818(b);
  if(b.deck827){
-  var deckHint=tip827(b);if(deckHint){focus=deckHint[0];if(tip.indexOf("위험")!==0||Tide.threat827(b)||b.deck827.until>b.t)tip=deckHint[1]}
+  var deckHint=tip827(b);if(deckHint){focus=deckHint[0];if(b.deck827.anchor||tip.indexOf("위험")!==0||Tide.threat827(b)||b.deck827.until>b.t)tip=deckHint[1]}
  }
  if(b.duel){deck816(b);var hint815=advice815(b);if(hint815){tip=hint815[1];focus=hint815[0]}}
  text(focus,b.duel?317:364,418,b.duel?20:22,milk);text(tip,b.duel?317:364,451,b.duel?16:19,tip.indexOf('위험')===0?'#ff9273':gold);
@@ -1452,6 +1501,7 @@ function loadCaptains823(){
 }
 function pose823(b,u,a){
  var m=b.duel,t=b.t;
+ if(b.deck827&&b.deck827.anchor&&u.hp&&!b.over&&!calm&&t-b.deck827.anchor.t<10)return 28+Math.min(6,Math.floor((t-b.deck827.anchor.t)*.75));
  if(!m||!u.hp||b.over)return a.pose;
  var attack=m.attack;
  if(m.leap)return t-m.leap.t<10?21:22;
@@ -1491,6 +1541,7 @@ function occupied823(b,x,y,w,h,labels){
  [b.hero,b.chief].forEach(function(u){
   var boss=u===b.chief;test(viewX+u.x*s,viewY+(u.y-(boss?28:16))*s,(boss?43:31)*s,(boss?47:34)*s)
  });
+ if(b.deck827&&b.deck827.anchor){var pt=point828(b.deck827.anchor,b.t);test(viewX+pt.x*s,viewY+pt.y*s,23*s,23*s)}
  if(b.deck827)b.teams.forEach(function(u){if(u.hp)test(viewX+u.x*s,viewY+(u.y-19)*s,25*s,30*s)});
  if(b.duel&&b.duel.elite)test(733,83,138,23);
  labels.forEach(function(q){test(q[0],q[1],q[2],q[3])});

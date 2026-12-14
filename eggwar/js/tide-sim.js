@@ -490,6 +490,11 @@ function hurt(s,u,a,n,heavy,style,relative){
  n=Math.min(u.hp,Math.max(1,Math.round(n*(relative?1:s.t>2250?2:s.t>1950?1.28:1))));
  if(s.drill834&&u===s.chief&&s.duel.attack){n=Math.min(n,u.hp-1);if(!n)return 0}
  if(u===s.chief&&s.duel&&s.duel.plates){var floorHp=s.duel.plates===2?Math.ceil(u.max*.56):Math.ceil(u.max*.18);n=Math.min(n,u.hp-floorHp);if(n<=0){s.duel.blocked=s.t;return 0}}
+ if(hero&&s.shell839>0&&s.until839>s.t){
+  var blocked839=Math.min(n,s.shell839);
+  n-=blocked839;s.shell839-=blocked839;s.savedHp=(s.savedHp||0)+blocked839;
+  s.absorb831=[s.t,blocked839];if(!n)return 0
+ }
  if(hero&&s.wardEnd>s.t&&s.ward>0){
   var absorb=Math.min(n,s.ward);n-=absorb;s.ward-=absorb;s.savedHp=(s.savedHp||0)+absorb;
   if(s.hunt814)s.absorb831=[s.t,absorb];
@@ -645,6 +650,36 @@ function timingOrder(s,side,k){
  }
 }
 
+function fin839(s){
+ var h=s.hero,u=nearest(s),r=s.role,l=d(h,u),reach=[386,480,408,320][r];
+ return {u:u,far:l>reach,bonus:r===1&&l>=210,range:reach,l:l}
+}
+function cast839(s){
+ var a=fin839(s),r=s.role,h=s.hero,u=a.u,m=s.duel;
+ if(a.far||u.inv||m.plates&&u===s.chief&&u.hp<=Math.ceil(u.max*(m.plates===2?.56:.18))){s.miss=s.t+22;return}
+ var v={r:r,t:s.t,x:h.x,y:h.y,tx:u.x,ty:u.y,id:u.id,bonus:a.bonus};
+ if(r===0||r===3){toward(h,u,Math.max(0,a.l-62));h.roll=0}
+ var stun839=u.stun;var n=hurt(s,u,h,[85,a.bonus?108:73,60,80][r],true,6);
+ if(!n)return;
+ u.stun=Math.max(stun839,u.stun);v.damage=n;m.fin839=v;
+ s.events814[s.events814.length-1][13]=true;
+ m.total839=(m.total839||0)+n;h.special817=s.t;h.sw=8;s.power=0;s.miss=0;
+ if(r===0){s.cd[0]=0;h.inv=Math.max(h.inv,10)}
+ if(r===2){u.slow=Math.max(u.slow,66);v.due=s.t+18}
+ if(r===3){
+  v.shield=Math.min(200,100+Math.round((h.max-h.hp)*.22));
+  v.span=s.run822?24:90;
+  if(s.run822&&!(s.open814>s.t))v.shield=18;
+  s.shell839=v.shield;s.until839=s.t+v.span
+ }
+}
+function echo839(s){
+ var v=s.duel.fin839;if(!v||v.r!==2||s.t!==v.due)return;
+ var u=v.id===s.chief.id?s.chief:s.teams[0];
+ v.echo=u.hp&&d(u,{x:v.tx,y:v.ty})<=121?hurt(s,u,s.hero,55,true,3):0;
+ if(v.echo){s.events814[s.events814.length-1][13]=true;s.duel.total839+=v.echo}
+ v.damage+=v.echo
+}
 function medic838(s){
  var m={count:0,total:0,chief:0,crew:0,amount:[]};
  s.teams.concat(s.chief).forEach(function(u,i){
@@ -705,6 +740,7 @@ function order(s,side,a){
  if(s.lunge||s.duel&&s.duel.leap&&k!==1)return;
  if(k!==1&&k!==2&&k!==3)return;
  if(k===3?s.power<100:s.cd[k-1])return;
+ if(k===3&&s.duel&&!s.drill834){cast839(s);return}
  if(k===2&&soloHero(s)&&r>=2){castJob(s,x,y);return}
  t=nearest(s);v=facing(s,x,y,k);
  if(k===1){
@@ -781,8 +817,9 @@ function step(s){
  var h=s.hero,c=s.chief,j=jobs[s.role],a=targets(s),t=nearest(s),i;
  for(i=0;i<4;i++)if(s.cd[i])s.cd[i]--;
  if(s.duel){
+ if(s.until839<=s.t)s.shell839=0;
  if(s.run822){salvo822(s);if(s.over)return}
- flight816(s);if(s.over)return;
+ flight816(s);if(s.over)return;echo839(s);if(s.over)return;
  var q=s.duel.queued;
  if(q&&s.t>q.until)s.duel.queued=null;
  else if(q&&!s.cd[q.k-1]&&!s.lunge&&!(q.k===2&&s.duel.leap)){
@@ -915,7 +952,7 @@ function project824(h){
  if(h.stun)h.stun--;if(h.slow)h.slow--;
  if(h.roll){h.roll--;move(h,h.rx*22,h.ry*22,22)}else if(!h.stun)move(h,h.dx*5.9,h.dy*5.9,h.slow?3.1:5.9)
 }
-return {medic838:medic838,pair836:pair836,threat827:threat827,ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
+return {fin839:fin839,medic838:medic838,pair836:pair836,threat827:threat827,ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
 })();
 
 var Sea=(function(){

@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8440',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8450',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -892,8 +892,8 @@ function offer822(){
   else if(k===2)sailIcon843(cx,199,1,col);
   else{oval(cx,199,19,19,'#16634d',col,2);box(cx-12,195,24,8,milk);box(cx-4,187,8,24,milk)}
   text(['응급 치료','함포 지원',(s.role===1?'질풍 화살':s.role===2?'빙하 낙하':'폭풍 돛')+(sails?' 강화':'')][k],cx,247,25,col);
-  text(['최대 체력의 38% 회복','방어 성공 시 자동 포격',s.role===1?'금색 회피 또는 포격 차단':'금색에 포격 회피 후'][k],cx,286,18,milk);
-  text(['남는 회복량은 보호막으로','정밀 회피 · 차단 · 고리 진입',s.role===1?'돛 탭 · 멀리서 쏘면 +90':s.role===2?'돛 탭 · 빙결 지대에 +75':'회피를 다시 눌러 돌진'][k],cx,311,17,milk);
+  text(['최대 체력의 38% 회복','방어 성공 시 자동 포격','금색 회피 1회 또는 이탈 2회'][k],cx,286,18,milk);
+  text(['남는 회복량은 보호막으로','정밀 회피 · 차단 · 고리 진입',s.role===1?'차단도 충전 · 원거리 +90':s.role===2?'돛 탭 · 빙결 지대에 +75':'회피를 다시 눌러 돌진'][k],cx,311,17,milk);
   text(['체력 '+n.hp+(n.ward?'  +  보호막 '+n.ward:''),'지원 포탄 '+guns+' → '+(guns+1)+'발',s.role===2?(sails?'피해 280 → 425':'기본 피해 280'):sails?'기본 피해 205 → 350':'기본 피해 205'][k],cx,340,18,col);
   btn(x,371,262,55,['치료 후 출항','함포 싣기','돛 올리기'][k],function(){sail822(k)},col,21)
  })

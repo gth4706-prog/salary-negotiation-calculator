@@ -349,7 +349,12 @@ function salvo822(s){
  if(d(v,h)<96&&!h.inv){
   r.burn++;hurt(s,h,c,315,false,5);if(s.over===2)r.cause=3
  }else{
-  r.escaped++;if(v.sail843&&r.sails843)r.wind843=t+39;
+  r.escaped++;
+  if(r.sails843){
+   if(v.sail843||d(v,h)>=96&&r.walk845){
+    r.walk845=0;r.wind843=t+39;r.charged845=t
+   }else if(d(v,h)>=96){r.walk845=1;r.half845=t}
+  }
   if(d(v,h)>=96&&d(v,c)<96&&!c.inv){
    var n=hurt(s,c,h,100,false,6);
    if(n){
@@ -888,7 +893,7 @@ function order(s,side,a){
   var r840=s.run822;
   r840.stopped840=(r840.stopped840||0)+1;
   r840.cut840={x:r840.shell.x,y:r840.shell.y,t:s.t};
-  if(r840.sails843)r840.wind843=s.t+39;
+  if(r840.sails843){r840.walk845=0;r840.wind843=s.t+39}
   r840.shell=null
  }
  if(shot&&n){

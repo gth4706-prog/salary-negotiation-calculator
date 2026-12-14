@@ -500,6 +500,9 @@ function helm(b){
   var y=pressed?423:418,fg=ready?'#071f38':'#c7d3de';
   port811(x,y,49,ready);oval(x,y,43,43,wash(x,y-43,94,86,ready?'#f4f2ec':'#274354',ready?tint:'#101723'),iron811,2);
   if(ready)oval(x,y,41,41,null,'#ffffff28',1);
+  if(i===0&&b.run822&&b.run822.sails843&&!wind&&b.run822.walk845){
+   tag(x-43,y-84,86,26,ink);text('돛  1 / 2',x,y-71,16,'#88ebff')
+  }
   if(wind)ring(x,y,47,(b.run822.wind843-b.t)/39,'#55eeff');
   if(early)ring(x,y,47,Math.max(.1,(b.duel.attack.due-b.t+1)/7),tint);
   if(rip)ring(x,y,47,(b.open814-b.t)/(b.open814-b.duel.last.t),"#ffcb46");
@@ -1979,6 +1982,7 @@ function advice840(b){
  var v=r.shell,h=b.hero,c=b.chief,a=b.duel.attack;
  var boss=a&&Tide.danger816(a,h)&&a.due-b.t<=8;
  if(!v){
+  if(r.walk845&&b.t-r.half845<32&&!a&&!Tide.ready826(b))return ['폭풍 돛  ·  1 / 2','포격 원을 한 번 더 벗어나세요'];
   if(r.dashing843&&!boss)return ['폭풍 돛  ·  돌진 중','대장에게 접근합니다'];
   var shot=r.shot844;
   if(!boss&&Tide.wind843(b)&&(b.role===1||b.role===2)){
@@ -1999,6 +2003,7 @@ function advice840(b){
  if(r.sails843&&inside&&!b.cd[0]&&!h.roll&&!boss)return ['폭풍 돛  ·  포격 회피',left<=9?'지금 회피 후 돛 탭!':'금색에 회피하면 돛 충전'];
  var title=marked?'대장 포착  ·  유인 기회':'함선 포격';
  if(Tide.stop840(b)&&!b.cd[1]&&!Tide.ready826(b))return [title,r.sails843?'포격 차단 후 파란 돛 탭':b.cd[0]?'관통 사격으로 포격 차단':'포격 차단 또는 원 밖으로 회피'];
+ if(!inside&&r.sails843&&!marked)return [title,r.walk845?'원 밖을 유지하면 돛 충전':'원 밖을 유지하면 돛 절반 충전'];
  if(!inside)return [title,marked?'대장 포착  ·  원 밖을 유지하세요':'원 밖입니다  ·  여기서 공격하세요'];
  if(h.roll)return [title,'포격 원 밖으로 이동 중'];
  var p=Tide.exit840(b);

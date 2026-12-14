@@ -262,10 +262,15 @@ function tie817(s,i,j){
  if(!pair)return;
  s.energy-=2;s.snare=pair;s.tieCd=s.t+210
 }
+function bowMin849(s){return s.deck827&&s.trip.f>=5?170:215}
+function bow849(s,u){
+ var l=d(s.hero,u),lo=bowMin849(s),hi=jobs[1][5];
+ return {distance:l,lo:lo,hi:hi,band:l>hi?1:l<lo?-1:0}
+}
 function edge817(s,t){
  if(!s.hunt814||!t.hp||s.over||t.inv)return;
  var h=s.hero,role=s.role;
- if(role===1&&d(h,t)>=(s.deck827&&s.trip.f>=5?170:215)){
+ if(role===1&&d(h,t)>=bowMin849(s)){
   hurt(s,t,h,11,false,2);s.far817=s.t+18
  }
  if(role===2&&s.frost&&d(s.frost,t)<=s.frost.r&&t.slow){
@@ -1128,7 +1133,7 @@ function project824(h){
  if(h.stun)h.stun--;if(h.slow)h.slow--;
  if(h.roll){h.roll--;move(h,h.rx*22,h.ry*22,22)}else if(!h.stun)move(h,h.dx*5.9,h.dy*5.9,h.slow?3.1:5.9)
 }
-return {lane846:lane846,danger846:danger846,storm844:storm844,wind843:wind843,link842:link842,stop840:stop840,exit840:exit840,fin839:fin839,medic838:medic838,pair836:pair836,threat827:threat827,ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
+return {bow849:bow849,lane846:lane846,danger846:danger846,storm844:storm844,wind843:wind843,link842:link842,stop840:stop840,exit840:exit840,fin839:fin839,medic838:medic838,pair836:pair836,threat827:threat827,ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
 })();
 
 var Sea=(function(){

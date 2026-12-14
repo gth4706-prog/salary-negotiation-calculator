@@ -967,6 +967,7 @@ function sparks(f,t,x,y){
  var angle=Math.atan2(y-f[3],x-f[2]),style=f[9],enemy=(f[8]===3)!==!!side;
  var job=f[8]===3?4:s.role,ice=job===2,arrow=job===1;
  var col=enemy?'#ff764e':style===7?aqua:ice?'#70e4ff':job===3?'#ff933c':gold;
+ if(arrow&&twin849(s,f))col='#ffbc27';
  var travel=p*(2-p),zoom=calm?.68:1;
  g.save();g.globalAlpha=(1-p*p)*(calm?.49:.88);
  at(x,y,zoom,angle,function(){
@@ -1178,7 +1179,11 @@ function fireGuide88(b){
   var p=(b.t-z.t)/6;
   at(h.x,h.y,1,Math.atan2(z.y,z.x),function(){
    g.globalAlpha=1-p;
-   if(b.role===1||b.role===2)poly([15+z.r*p,0,z.r,0],null,b.role===1?gold:'#9bffff',5);
+   if(b.role===1&&b.duel&&b.far817===z.t+18){
+    var point=18+(z.r-18)*p;
+    poly([point,0,z.r,0],null,ink,6);poly([point,0,z.r,0],null,'#ffbf29',3);
+    poly([z.r-19,-7,z.r,0,z.r-19,7,z.r-14,0],'#ffdf68',ink,1.5)
+   }else if(b.role===1||b.role===2)poly([15+z.r*p,0,z.r,0],null,b.role===1?gold:'#9bffff',5);
    else{g.translate(Math.min(74,z.r),0);g.rotate(p*1.7-.85);path('M-22 -50 Q34 -1 -15 50 Q10 1 -22 -50',milk,b.role===0?aqua:gold,2)}
   })
  }
@@ -1467,6 +1472,9 @@ function pick821(pair,f){
  function priority(h){return (h[10]?64:0)+(h[8]===2||h[8]===3?32:0)+weight(h)*8+Math.min(7,h[6]/24)}
  if(!pair[i]||priority(f)>priority(pair[i]))pair[i]=f
 }
+function twin849(b,f){
+ return b.duel&&b.role===1&&f[8]!==3&&b.far817===f[1]+18&&f[12]===b.hero.id&&f[9]===2
+}
 function mix821(pair){
  if(!bank814||!sound||!audio||audio.state!=='running')return;
  if(mix821.game!==match||mix821.ctx!==audio||mix821.owner!==s){
@@ -1495,7 +1503,7 @@ function mix821(pair){
   }else{
    var texture=side?(f[9]===5||f[9]===8?3:6):[2,6,5,8][s.role];
    sample814(heavy?1:f[0]%2?9:0,.45*gain,rate,0,.34);
-   sample814(texture,.36*gain,heavy?.8:rate,.012,.41);
+   sample814(texture,.36*gain,heavy?.8:twin849(s,f)?rate*1.18:rate,.012,.41);
    if(heavy&&texture!==3)sample814(3,.23*gain,.8,.034,.48)
   }
   sample814.pan=0;
@@ -1576,7 +1584,8 @@ function hits814(b){
  tag(x-15,y-19,30,16,ink);text(me?'나':'표적',x,y-11,12,me?aqua:gold)
  }
  });
- b.fx.forEach(function(f){
+ b.fx.forEach(function(f,i){
+  var prev=b.fx[i-1];if(prev&&twin849(b,f)&&prev[8]===f[8]&&prev[1]===f[1]&&prev[12]===f[12])return;
   var v=b.duel&&b.duel.return826;
   var ice=b.run822&&b.run822.shot844;if(ice&&!ice.bow&&ice.damage&&f[8]===2&&Math.abs(ice.due-f[1])<=4)return;
   if(v&&f[8]===2&&Math.abs(v.t-f[1])<=4&&b.t-v.t<9)return;
@@ -1584,6 +1593,23 @@ function hits814(b){
  });if(b.duel)feet816(b);if(!b.over){var sh=b.shatter817,hp=b.hero;
  if(!calm&&sh&&b.t-sh.t<12){var radius=18+(b.t-sh.t)*3;for(var ii=0;ii<8;ii++){var ang=ii*Math.PI/4;poly([sh.x+radius*Math.cos(ang),sh.y+radius*Math.sin(ang),sh.x+(radius+12)*Math.cos(ang),sh.y+(radius+12)*Math.sin(ang)],null,'#a5fcff',4)}}
  }
+}
+function sight849(b,u){
+ var a=Tide.bow849(b,u),ok=!a.band,held=b.direct&&fire88&&!fire88.cancel;
+ var blocked=u.inv||b.duel.leap,off=held&&!Tide.reticle88(b,Math.round(fire88.dx),Math.round(fire88.dy)).target;
+ var hazard=b.duel.attack||b.duel.throwing||b.run822&&b.run822.shell;
+ var label=blocked?'공격 대기':a.band>0?'사거리 밖':off?'조준 빗나감':ok?'기본 화살 강화':hazard?'일반 화살':'물러서면 강화';
+ var col=ok&&!blocked&&!off?'#ffd054':milk;
+ var px=22,py=67;
+ if(u.x*viewScale+viewX<205&&u.y*viewScale+viewY<204)return;
+ tag(px,py,163,48,ink);
+ text(label,px+81,py+15,17,col);
+ var x=px+17,y=py+33;
+ function tick(l){return x+Math.min(128,Math.max(0,(l-a.lo+105)*128/(a.hi-a.lo+170)))}
+ box(x,y,128,5,'#577889');box(tick(a.lo),y-1,tick(a.hi)-tick(a.lo),7,'#ffc331');
+ var p=tick(a.distance);
+ poly([p-5,y-5,p+5,y-5,p,y+3],milk,ink,1.5);
+ if(ok&&!off&&!blocked&&b.far817>b.t)box(tick(a.lo),y+7,tick(a.hi)-tick(a.lo),2,'#fff4bf')
 }
 function hud814(b){
  var h=b.hero,c=b.chief,u=Tide.nearest(b),dist=Tide.d(h,u),reach=Tide.jobs[b.role][5],boss=u===c,
@@ -1652,9 +1678,11 @@ function hud814(b){
  g.restore()
  });
  var sh=b.shatter817,msg=b.leech817>b.t&&b.heal817?'+'+b.heal817:b.far817>b.t?'원거리 명중':b.parry817>b.t?'회피 충전':sh&&b.t-sh.t<18?'쇄빙':'';
- if(msg&&!b.over){tag(20,66,136,34,ink);text(msg,88,83,18,aqua)}
+ var bowHUD849=b.role===1&&b.duel&&!b.over&&!b.drill834;
+ if(bowHUD849)sight849(b,u);
+ else if(msg&&!b.over){tag(20,66,136,34,ink);text(msg,88,83,18,aqua)}
  var kill=recent.find(function(f){return f[10]&&f[8]!==3&&b.t-f[1]<44});
- if(!msg&&kill&&kill[8]!==2){tag(18,68,177,38,ink);text((kill[11]==='거신'?'거신':kill[11]+'병')+' 처치  ×'+b.kills,106,87,20,gold)}
+ if(!bowHUD849&&!msg&&kill&&kill[8]!==2){tag(18,68,177,38,ink);text((kill[11]==='거신'?'거신':kill[11]+'병')+' 처치  ×'+b.kills,106,87,20,gold)}
 }
 
 function shore815(b){

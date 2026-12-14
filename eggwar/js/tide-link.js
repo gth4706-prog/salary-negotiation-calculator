@@ -38,7 +38,11 @@ function signal(a){
 }
 function ignore(){}
 function describe(s){return pc.setLocalDescription(s).then(function(){relay({sig:{s:s}})})}
-function bind(c){dc=c;c.onmessage=function(e){var m;try{m=JSON.parse(e.data)}catch(e2){return}receive(m)};c.onopen=function(){if(!bypass820){emit('path','RTC');inspect820()}};c.onclose=function(){emit('path','WS')}}
+function direct841(m){
+ if(dead||!dc||dc.readyState!=='open'||dc.bufferedAmount>16384)return false;
+ try{dc.send(JSON.stringify(m));return true}catch(e){return false}
+}
+function bind(c){dc=c;c.onmessage=function(e){var m;try{m=JSON.parse(e.data)}catch(e2){return}if(m&&m.test841){if(c===dc)emit('probe841',m);return}receive(m)};c.onopen=function(){if(!bypass820){emit('path','RTC');inspect820()}};c.onclose=function(){emit('path','WS')}}
 function connect(){
  if(setting||onlyWS||!window.RTCPeerConnection)return;setting=true;
  Promise.race([fetch(base+'/ice',{cache:'no-store',headers:ticket?{Authorization:'Bearer '+ticket}:{}}).then(function(r){return r.json()}).catch(ignore),new Promise(function(done){setTimeout(done,1250)})]).then(function(data){
@@ -94,5 +98,5 @@ function open(mode,c){
 }
 
 var pulse=setInterval(function(){if(dead)return;if(started&&!tv){if(Date.now()-lastStats820>=6000)inspect820();send({ping:Date.now()});}post({t:'ping',n:++last})},2000);
-return {path820:path820,open:open,send:send,sure:relay,close:function(){dead=true;clearInterval(pulse);post({t:'bye'});if(ws)ws.close();if(pc)pc.close()}}
+return {direct841:direct841,path820:path820,open:open,send:send,sure:relay,close:function(){dead=true;clearInterval(pulse);post({t:'bye'});if(ws)ws.close();if(pc)pc.close()}}
 }

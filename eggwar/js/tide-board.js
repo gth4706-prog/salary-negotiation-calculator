@@ -1220,7 +1220,7 @@ function board(){
  cabin811(405,-16,140,72);tack811(418,25,3);tack811(532,25,3);text(drill834?'연습':Math.floor(secs/60)+':'+('0'+secs%60).slice(-2),475,26,29,drill834?aqua:secs<=10?red:milk);btn(855,7,92,37,'나가기',function(){if(drill834){back834(false);return}quit=true;fire88=drag=cast=null;if(!side)order(0,0,0)},milk,15);
  if((b.run822||b.supply830&&b.wardEnd>b.t)&&b.ward>0)text('보호막 '+b.ward,350,26,15,aqua);
  if(online||diag&&!b.run822&&!b.supply830)text((online?(route==='RTC'?ice820:route)+' '+(rtt?rtt+'ms':'…'):'연습'),352,26,13,milk);
- if(diag&&online&&rescue820){var q820=rescue820;tag(269,59,422,25,ink);text((host?'호스트':confirm832()+'  ·  간격 최대 '+Math.round(q820.gap||0)+'ms')+(q820.locked?'  ·  WS 전환 '+(q820.reason||''):'')+(host?'':'  ·  대기 '+orders.length),480,71,14,milk)}
+ if(diag&&online&&rescue820){var q820=rescue820;tag(269,59,422,25,ink);text((host?'호스트':confirm832()+'  ·  간격 최대 '+Math.round(q820.gap||0)+'ms')+(q820.locked?'  ·  WS 전환 '+(q820.reason||''):q820.restored841?'  ·  복귀 '+q820.restored841:'')+(host?'':'  ·  대기 '+orders.length),480,71,14,milk)}
  if(!side)rail811(394,86,false);
  box(24,47,272*Math.min(1,b.xp/Tide.threshold(b)),4,gold);
  if(side)box(0,343,960,55,ink);

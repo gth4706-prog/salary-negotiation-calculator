@@ -6,7 +6,7 @@ var jobs=[
  ['서리 마도사','얼음 폭풍','표적 주변에 피해를 주고 둔화시킵니다','광역  ·  기본 공격도 주변에 적중',402,215,21,23],
  ['닻 권투가','흡수 강타','가까운 적을 강타하고 체력을 회복합니다','근접  ·  빠른 연타와 체력 회복',545,92,13,10],
  ['돌격 대장','총돌격','아군 전원이 영웅을 향해 돌진합니다','기동  ·  돌진 중 첫 충돌로 피해',365,138,18,32],
- ['철갑 대장','철벽 진형','아군 전체 피해를 2.5초간 절반으로 줄입니다','방어  ·  체력이 가장 높은 대장',435,110,18,35],
+ ['철갑 대장','철벽 진형','잠시 아군이 받는 피해를 절반으로 줄입니다','방어  ·  체력이 가장 높은 대장',435,110,18,35],
  ['의무 대장','긴급 치료','살아있는 아군의 체력을 회복합니다','지원  ·  부대가 쓰러지기 전에 치료',338,175,13,34],
  ['화산 대장','연쇄 폭발','영웅 주변에 세 번 폭발을 일으킵니다','지역 장악  ·  적의 퇴로를 차단',326,210,18,34]
 ];
@@ -366,7 +366,7 @@ function step(s){
  if(s.trip&&s.trip.land>s.t&&!u.mark)return;
  if(u===c&&s.trip&&s.trip.k&&!u.mark&&d(u,h)>m[5]&&s.trip.tower&&s.trip.tower.hp&&d(s.trip.tower,h)>226)dest=s.trip.tower;
  if(d(u,dest)>(u.mark?2:u.braced?m[5]:m[5]*.68))toward(u,dest,(u.slow?1.45:u===c?2.35:u.kind===1?4.6:3.25)*(u.mark?1.5:1));
- if(!u.atk&&d(h,u)<=m[5]){u.ax=h.x;u.ay=h.y;u.wind=10;u.rad=u.id===2?76:u.kind===4?116:70}
+ if(!u.atk&&d(h,u)<=m[5]){u.ax=h.x;u.ay=h.y;u.wind=s.windTicks||10;u.rad=u.id===2?76:u.kind===4?116:70}
  });
  a.forEach(function(u,i){[h].concat(a.slice(0,i)).forEach(function(v){if(d(u,v)<49)move(u,(u.x-v.x)||1,u.y-v.y,4)})});
  s.blasts=s.blasts.filter(function(b){if(--b[2]>0)return true;if(b[5])targets(s).forEach(function(u){if(d(u,{x:b[0],y:b[1]})<b[3])hurt(s,u,h,38,true)});if(!s.over&&d(h,{x:b[0],y:b[1]})<b[3])hurt(s,h,c,b[4],true,5);return false});

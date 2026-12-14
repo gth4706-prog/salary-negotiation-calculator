@@ -12,8 +12,8 @@ function tag(x,y,w,h,c,b){if(c===ink&&w>225&&h>75){rim(x,y,w,h,wash(x,y,w,h,'#1b
 function star(x,y,s,c){poly([x,y-s,x+s*.24,y-s*.22,x+s,y,x+s*.24,y+s*.23,x,y+s,x-s*.22,y+s*.2,x-s,y,x-s*.25,y-s*.2],c)}
 function egg(x,y,s,c){at(x,y,s,0,function(){path('M0 -22C17 -22 28 20 0 20S-17 -22 0 -22',c,ink,3);oval(-5,-8,4,7,'#ffffdf');path('M-10 11Q3 16 13 4Q10 20 -10 11','#de8434')})}
 var paint={};
-if(typeof Image!=='undefined')['home','crew','strike','run','beach','deck','king','isles','beasts'].forEach(function(k){
- var img=new Image();paint[k]=img;img.src='assets/'+k+'-84.webp'
+if(typeof Image!=='undefined')['home','portraits','claws','mates','beach','deck','isles','beasts'].forEach(function(k){
+ var img=new Image();paint[k]=img;img.src='assets/'+k+(/^(mates|portraits|claws)$/.test(k)?'-85.webp':'-84.webp')
 });
 function tile(name,i,x,y,size){
  var im=paint[name],w=im.naturalWidth/5,h=im.naturalHeight/2;
@@ -36,25 +36,24 @@ function medal(x,y,w,h,c){
  if(h>=48&&w>=120){oval(x+11,y+h/2,2,2,'#694328');oval(x+w-11,y+h/2,2,2,'#694328')}
 }
 function paintedPirate(x,y,size,flip,walk,action,i){
- var kind=action&&painted('strike')?'strike':walk&&Math.sin(walk)>.04&&painted('run')?'run':'crew';
- var im=paint[kind],w=im.naturalWidth/4,h=im.naturalHeight/2,row=i>3?1:0,atk=kind==='strike';
- var y0=(row?(atk?.99:.971):0)*h,y1=(row?2:atk?1:.968)*h;
- var left=atk?[0,1.013,2,3.03]:kind==='run'?[0,1,2,3.032]:[0,1,2,3];
- var ix=i%4,sx=w*left[ix],sw=(w*(left[ix+1]||4)-sx);
- var zoom=atk?1.17:1,z=size*(size<1?119:110)*zoom;
- g.save();g.translate(x,y+size*44);if(flip)g.scale(-1,1);
- var stride=walk?Math.abs(Math.sin(walk)):0;
- if(size>=1)oval(0,-1,z*.37,z*.065,'#170e1e55');
- g.translate(0,-stride*size*5);
- g.drawImage(im,sx+1,y0+1,sw-2,y1-y0-2,-z*(atk?.414:.5),-z*(atk?.89:.987),z,z);
- g.restore()
+ if(painted('portraits')){
+  var im=paint.portraits,w=im.naturalWidth/4,z=size*145;
+  oval(x+size*6,y+size*43,size*34,size*7,'#24142755');
+  g.drawImage(im,i%4*w,((i>3?1:0)+(flip?2:0))*w,w,w,x-z/2,y+size*44-z*130/162,z,z)
+ }else modelPose(x,y+size*44,size,flip,i,action?12:0)
+}
+function modelPose(x,base,scale,left,i,pose){
+ var w=paint.mates.naturalWidth/7,z=scale*145,k=pose+(left?21:0);
+ oval(x+7*scale,base+scale,scale*40,scale*9,'#32162940');
+ oval(x,base-1,scale*26,scale*5,'#240e2466');
+ g.drawImage(paint.mates,k%7*w,(6*i+Math.floor(k/7))*w,w,w,x-z/2,base-z*130/162,z,z)
 }
 function splash(){
  g.drawImage(paint.home,0,0,960,480);
  var shade=g.createLinearGradient(0,0,510,0);shade.addColorStop(0,'#020e22ac');shade.addColorStop(.65,'#08132775');shade.addColorStop(1,'#09182500');box(0,0,510,480,shade);
  g.save();g.shadowColor='#120a14a0';g.shadowBlur=15;g.shadowOffsetY=9;
- pirate(746,258,2.83,1,true,0,0,4);
- pirate(506,288,2.65,0,false,0,0,0);
+ pirate(745,251,2.61,1,true,0,0,4);
+ pirate(509,276,2.39,0,false,0,0,0);
  g.restore();
  text('계 란 들 의  전 쟁',196,44,19,'#fde6af');
  poly([50,44,109,44],null,'#c39252',2);poly([283,44,341,44],null,'#c39252',2);
@@ -64,7 +63,7 @@ function splash(){
 }
 
 function pirate(x,y,s,cap,flip,walk,action,variant){
- if(painted('crew'))return paintedPirate(x,y,s,flip,walk,action,variant||0);
+ if(painted('portraits')||painted('mates'))return paintedPirate(x,y,s,flip,walk,action,variant||0);
 at(x,y,s,Math.sin(walk)*.05,function(){
  if(flip)g.scale(-1,1);
  var col=colors[variant]||aqua,b=Math.sin(walk)*9;

@@ -49,14 +49,46 @@ function fighter(u,b){
  if(!side)return unitArt(u,b);
  g.save();g.translate(0,u.y);g.scale(1,1/.81);g.translate(0,-u.y);unitArt(u,b);g.restore()
 }
+// Rendering only. Never add motion data to a simulation snapshot.
+var footwork={};
+function stridePose(u,b,slot,scale,dx){
+ var a=footwork[slot],dt=a?b.t-a.t:0;
+ if(!a||dt<0||dt>12||b.t===0||(!a.alive&&u.hp)){
+  a=footwork[slot]={x:u.x,y:u.y,t:b.t,phase:0,last:-99,left:dx<0,sw:0};
+ }
+ var target=dx<0,vx=u.x-a.x,vy=u.y-a.y,len=Math.hypot(vx,vy);
+ if(dt>0){
+  if(len>.12&&len<dt*13&&!u.stun){
+   if(Math.abs(vx)>.4&&!u.sw&&!u.wind)a.left=vx<0;
+   a.phase=(a.phase+len/(76*scale*145/162))%1;
+   a.last=b.t
+  }else if(b.t-a.last>2&&Math.abs(dx)>5)a.left=target;
+  if(u.sw||u.wind)a.left=target;
+  if(u.sw>a.sw)a.start=b.t;
+  a.sw=u.sw;a.t=b.t;a.x=u.x;a.y=u.y
+ }
+ a.alive=!!u.hp;
+ var pose=!u.hp?16+Math.min(3,Math.floor((17-u.fall)/4)):u.sw?Math.min(15,12+Math.floor((b.t-(a.start==null?b.t:a.start))*.68)):u.wind?11:b.t-a.last<2?1+Math.floor(a.phase*10):Math.sin((b.t+slot*5)*.115)>.45?20:0;
+ return {pose:pose,left:a.left}
+}
 function unitArt(u,b){
+ var main=u===b.hero,chief=u===b.chief,kind=main?b.role:chief?4+b.cap:[5,3,1,6,7][u.kind],sz=main||chief?.65:u.kind===4?.77:u.rank===2?.51:.405;
+ if(!u.hp&&!u.fall)return;
+ var foe=main?Tide.nearest(b):b.hero,move=stridePose(u,b,main?8:chief?9:u.kind,sz,foe.x-u.x);
+ if(main&&!u.sw&&!u.stun&&u.atk>0&&u.atk<=2&&Tide.d(u,foe)<=Tide.jobs[b.role][5]){
+  move.pose=11;move.left=foe.x<u.x
+ }
+ if(!u.hp&&painted('mates')){
+  g.save();g.globalAlpha=Math.min(1,u.fall/6);modelPose(u.x,u.y+17,sz,move.left,kind,move.pose);g.restore();return
+ }
  if(!u.hp){if(u.fall>0){g.save();g.globalAlpha=u.fall/17;at(u.x,u.y,1,(17-u.fall)*.095,function(){pirate(0,0,.46,false,false,0,0,0)});g.restore()}return}
  if(b.trip&&!b.trip.j&&u===(b.trip.k?b.hero:b.chief)){beast(u,b);return}var h=u===b.hero,boss=u===b.chief,c=h!==!!side?aqua:red,i=h?b.role:boss?4+b.cap:[5,3,1,6,7][u.kind],st=h?u.dx||u.dy:u.mark&&Tide.d(u,{x:u.tx,y:u.ty})>4||!u.mark&&!u.braced&&Tide.d(b.hero,u)>145;
  var j=u.hit>=6?6:u.hit===5?3:0;
- oval(u.x,u.y+17,boss||h?32:21,10,'#89562266');
+ if(!painted("mates"))oval(u.x,u.y+17,boss||h?32:21,10,'#89562266');
  if(u.id===b.lock)oval(u.x,u.y+16,35,13,null,ink,3);
  if(u.inv||(!h&&b.guard))oval(u.x,u.y-3,37,40,'#38b6ff28',blue,3);
- pirate(u.x+(h?-j:j),u.y+(j?2:0),boss||h?.63:u.kind===4?.77:u.rank===2?.51:.39,boss||u.kind===4,h?Tide.nearest(b).x<u.x:b.hero.x<u.x,st&&!u.hit?time*15:0,u.sw>0?u.sw:0,i);
+ if(painted('mates'))modelPose(u.x+(move.left?j:-j),u.y+18,sz,move.left,kind,move.pose);
+ else pirate(u.x+(h?-j:j),u.y+(j?2:0),boss||h?.63:u.kind===4?.77:u.rank===2?.51:.39,boss||u.kind===4,h?Tide.nearest(b).x<u.x:b.hero.x<u.x,st&&!u.hit?time*15:0,u.sw>0?u.sw:0,i);
  if(h||boss)return;var w=28;
  box(u.x-w/2,u.y-47,w,6,ink,ink,2);box(u.x-w/2,u.y-47,w*u.hp/u.max,6,c);
  if(!boss&&!h){if(u.kind===0)pathShield(u);if(u.kind===3){box(u.x-6,u.y-31,12,4,milk);box(u.x-2,u.y-35,4,12,milk)}if(u.pop)ring(u.x,u.y,35,u.pop/18,gold)}if(!h){oval(u.x-w/2-7,u.y-44,11,11,ink);text(boss?'장':u.rank===2?'★':Tide.army[u.kind][0][0],u.x-w/2-7,u.y-44,14,milk)}

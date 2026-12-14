@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=840',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=850',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  var o=audio.createOscillator(),a=audio.createGain(),t=audio.currentTime;
@@ -74,7 +74,14 @@ function titleBar(label,back){
  box(0,0,960,58,ink);text(label,480,31,23);text('EGG WAR   /   II',930,31,14,gold,'right');btn(19,8,103,38,'‹  돌아가기',back,milk,16)
 }
 var hunt=false,trophies=readPort('ew.harbor83',[{},{}]);
-function harborCrab(x,y,size,t,pose,broken){if(painted('king')){var im=paint.king,w=im.naturalWidth*.5,z=size*166;oval(x,y+z*.17,z*.39,z*.09,'#461e1955');g.drawImage(im,pose>.24?w:0,0,w,im.naturalHeight,x-z/2,y-z*.67,z,z);if(broken){star(x-28,y-30,8,gold);star(x+21,y-25,6,gold)}return}
+function harborCrab(x,y,size,t,pose,broken,step,slam){
+ if(painted('claws')){
+  var im=paint.claws,w=im.naturalWidth/4,z=136*size,n=slam?14:broken?15:pose>0?8+Math.min(5,Math.floor(pose*6)):step||0;
+  oval(x+size*5,y+size*26,z*.37,z*.075,'#30183166');
+  g.drawImage(im,n%4*w,Math.floor(n/4)*w,w,w,x-z/2,y+size*26-z*130/162,z,z);
+  if(broken){star(x-28,y-30,8,gold);star(x+21,y-25,6,gold)}
+  return
+ }
  at(x,y,size,0,function(){
  oval(0,30,63,13,'#47152c44');
  var shell=broken?'#e59267':'#eb4b31';
@@ -156,7 +163,7 @@ function crabNote(b){
  var hx=480;if(b.hero.y<155&&Math.abs(b.hero.x-480)<195||b.chief.y<155&&Math.abs(b.chief.x-480)<195)hx=(b.trip.k?b.chief:b.hero).x>531?337:746;if(b.trip.k&&c.due&&c.sent){var unit=b.teams[c.binder];msg=unit&&unit.hp&&unit.binding>=c.start?(Tide.d(unit,c.anchor)<78?'닻 고정 · 유지하세요':'닻으로 이동 중'):'병사 손실 · 닻을 다시 눌러요'}if(c.due&&b.trip.k&&!b.teams.some(function(u){return u.hp}))msg='먼저 병사를 소환하세요';tag(hx-145,59,290,35,ink);text(msg,hx,76,17,c.due?gold:c.open>b.t?aqua:milk)
 }
 
-function portHome(){if(painted('home')&&painted('crew'))splash();else{
+function portHome(){if(painted('home')&&painted('portraits'))splash();else{
  ocean();
  oval(716,242,277,263,'#0b5366');oval(716,242,251,239,'#fde39b');oval(716,242,232,222,'#ffad4b');
  for(var i=0;i<18;i++)at(716,242,1,i*.349,function(){poly([0,0,213,-24,213,24],'#ffbf57')});
@@ -307,7 +314,7 @@ function watchView(){
  btn(702,378,213,55,'결과로',function(){go('result')},milk)
 }
 function beast(u,b){
- if(b.trip.b&&painted('beasts')){tile('beasts',b.trip.b,u.x,u.y-10-(u.sw?6:0),u.sw?115:99);return}if(b.trip.crab){var cc=b.trip.crab;harborCrab(u.x,u.y,.79,b.t,cc.due?1-(cc.due-b.t)/(cc.due-cc.start):0,cc.open>b.t);return}
+ if(b.trip.b&&painted('beasts')){tile('beasts',b.trip.b,u.x,u.y-10-(u.sw?6:0),u.sw?115:99);return}if(b.trip.crab){var cc=b.trip.crab;harborCrab(u.x,u.y,.79,b.t,cc.due?1-(cc.due-b.t)/(cc.due-cc.start):0,cc.open>b.t,Math.floor(footwork[u===b.hero?8:9].phase*8),cc.count&&b.t-cc.due>=0&&!cc.due&&b.t-cc.start<(b.trip.k?72:43)-(cc.hot?9:0)+4);return}
  var a=b.trip,t=b.t,ix=a.b,x=u.x,y=u.y,col=Sea.color[ix],k=.79+.07*a.phase;
  if(t<23)k*=.65+.35*t/23;
  var swing=u.sw?u.sw*.12:0;

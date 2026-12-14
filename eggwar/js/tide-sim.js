@@ -180,7 +180,7 @@ function island(s,route){
 // A keg may be rolled onto a charge lane or spent on a vulnerable captain.
 function keg816(s){
  var b=s.duel,a=b.attack,c=s.chief;
- if(b.plates&&b.route===1&&!a)return null;
+ if(b.plates&&(b.flag850||b.route===1)&&!a)return null;
  if(!a&&!(s.open814-s.t>6)||a&&(a.kind!==1||a.due-s.t<7))return null;
  var intercept=!!a,px=intercept?a.ox+(a.x-a.ox)*.18:c.x,py=intercept?a.oy+(a.y-a.oy)*.18:c.y;
  var best=null;
@@ -287,13 +287,24 @@ function edge817(s,t){
  if(role===0&&s.riposte>s.t){s.cd[0]=0;s.parry817=s.t+16}
 }
 
+function challenge850(s){
+ if(!s.duel||s.duel.elite||s.run822||s.t||s.over)return;
+ seal818(s);
+ var m=s.duel;
+ m.flag850=true;m.plates=3;m.faults850=0;
+ m.order850=[[0,1,2],[1,2,0],[2,0,1]][m.route].slice()
+}
+function goal850(m){return m.flag850?m.order850[3-m.plates]:m.route}
+function floor850(m){return m.flag850?[0,.14,.39,.66][m.plates]:m.plates===2?.56:.18}
 function seal818(s){
  var b=s.duel;if(!b||b.elite||s.t||s.over)return;
  b.elite=true;b.plates=2
 }
 function break818(s,a,perfect,trap){
  var b=s.duel;
- if(a.kind!==b.route||!(a.kind===0?perfect:a.kind===1?trap&&b.burst.placed:b.plates===2?d(s.hero,s.chief)<=82:d(s.hero,s.chief)>=200))return;
+ if(b.flag850){
+  if(a.kind!==goal850(b)||!(a.kind===0?perfect:a.kind===1?trap&&b.burst.placed:d(s.hero,s.chief)<=82))return
+ }else if(a.kind!==b.route||!(a.kind===0?perfect:a.kind===1?trap&&b.burst.placed:b.plates===2?d(s.hero,s.chief)<=82:d(s.hero,s.chief)>=200))return;
  b.plates--;b.crack=s.t;
  s.power=Math.min(100,s.power+30);s.cd[0]=0
 }
@@ -528,13 +539,14 @@ function captain(s,u){
    if(l>115)toward(u,h,u.slow?1.9:3.85);
    return
   }
-  var kind=b.plates&&b.n%2===0?b.route:read817(s,l);b.n++;
-  if(kind===2&&l>190){if(l>270&&b.route!==2)kind=1;else{b.n--;toward(u,h,6.3);return}}
-  if(b.plates&&kind===1&&b.route===1&&!b.barrels.some(function(v){return !v.gone})){b.barrels[0]={x:635,y:407}}
+  var kind=b.flag850&&b.plates?goal850(b):b.plates&&b.n%2===0?b.route:read817(s,l);b.n++;
+  if(kind===2&&l>190){if(l>270&&b.route!==2&&!(b.flag850&&b.plates))kind=1;else{b.n--;toward(u,h,6.3);return}}
+  if(b.plates&&kind===1&&goal850(b)===1&&!b.barrels.some(function(v){return !v.gone})){b.barrels[0]={x:635,y:407}}
   var length=Math.min(420,l+144),x=u.x+(h.x-u.x)*length/(l||1),y=u.y+(h.y-u.y)*length/(l||1);
   var span=kind===1?36:kind===0?30:34;
   b.throwing=false;a=b.attack={outside826:kind===2&&l>82,kind:kind,t:t,due:t+span,ox:u.x,oy:u.y,x:kind===0?h.x:kind===1?bound(x,134,1180):u.x,y:kind===0?h.y:kind===1?bound(y,106,580):u.y};
-  if(b.plates&&kind===b.route){s.cd[0]=0;if(kind===2&&b.plates===1){a.outer=true;a.due+=10;span+=10}}
+  if(b.flag850&&b.plates&&kind===0){var wait850=b.faults850%2?5:10;span+=wait850;a.due+=wait850}
+  if(b.plates&&kind===goal850(b)){s.cd[0]=0;if(!b.flag850&&kind===2&&b.plates===1){a.outer=true;a.due+=10;span+=10}}
   u.wind=span;u.ax=a.x;u.ay=a.y;u.rad=kind===0?95:kind===1?46:200;
   return
  }
@@ -545,12 +557,16 @@ function captain(s,u){
  if(a.kind===1){
   var prevX=u.x,prevY=u.y,k=Math.min(1,(t-a.due+1)/11);
   u.x=a.ox+(a.x-a.ox)*k;u.y=a.oy+(a.y-a.oy)*k;
-  b.barrels.forEach(function(v){if(!trap&&!v.gone&&!v.flight&&segment816(v,prevX,prevY,u.x,u.y)<54){v.gone=t;trap=true;b.traps++;if(v.placed)b.blocks=(b.blocks||0)+1;b.burst={x:v.x,y:v.y,t:t,placed:!!v.placed}}});
+  b.barrels.forEach(function(v){if(!trap&&!v.gone&&!v.flight&&(!(b.flag850&&b.plates&&b.throwing)||v.placed)&&segment816(v,prevX,prevY,u.x,u.y)<54){v.gone=t;trap=true;b.traps++;if(v.placed)b.blocks=(b.blocks||0)+1;b.burst={x:v.x,y:v.y,t:t,placed:!!v.placed}}});
   if(!trap&&segment816(h,prevX,prevY,u.x,u.y)<48){if(!rolling)hit=true;else a.slip=true}
   if(!trap&&!hit&&k<1)return
  }else hit=!rolling&&danger816(a,h);
  u.sw=8;u.wind=0;u.atk=48;b.attack=null;s.slam814=t;b.attacks++;
  b.last={kind:a.kind,t:t,x:a.kind===0?a.x:u.x,y:a.kind===0?a.y:u.y,hit:hit,trap:trap};
+ if(b.flag850&&b.plates){
+  if(hit)b.faults850++;
+  if(a.kind===0&&b.rolled!=null&&b.rolled>=a.t)b.last.early850=Math.max(0,a.due-b.rolled-7)
+ }
  if(hit){
   var taken842=hurt(s,h,u,a.kind===1?235:202,true,5);
   if(taken842&&h.hp&&!s.drill834){
@@ -561,9 +577,12 @@ function captain(s,u){
   return
  }
  var perfect=!trap&&b.rolled!=null&&b.rolled>=a.t&&a.due-b.rolled>=0&&a.due-b.rolled<=7;
- if(b.plates)break818(s,a,perfect,trap);
+ if(b.plates){
+  break818(s,a,perfect,trap);
+  if(b.flag850&&b.crack!==t)b.faults850++
+ }
  b.last.goal826=a.kind===0?perfect:a.kind===1?trap&&b.burst.placed:a.outside826&&l<=82;
- b.last.earned=!b.plates&&(perfect||trap&&b.burst.placed||a.kind===2&&!a.outer&&a.outside826&&l<=82);
+ b.last.earned=b.flag850&&b.crack===t||!b.plates&&(perfect||trap&&b.burst.placed||a.kind===2&&!a.outer&&a.outside826&&l<=82);
  b.last.perfect=perfect;b.evades++;b.throwing=trap;s.open814=t+(trap?(b.burst.placed?28:43):perfect?40:24);u.stun=s.open814-t;
  if(trap){hurt(s,u,h,b.burst.placed?62:135,true,6);h.inv=Math.max(h.inv,5)}
  if(s.run822&&s.run822.guns&&(trap||perfect||a.kind===2&&l<=82)){s.run822.pending=s.run822.guns;s.run822.returnAt=t+5}
@@ -629,7 +648,7 @@ function hurt(s,u,a,n,heavy,style,relative){
  if(!hero&&s.easy===2)n*=.94;
  n=Math.min(u.hp,Math.max(1,Math.round(n*(relative?1:s.t>2250?2:s.t>1950?1.28:1))));
  if(s.drill834&&u===s.chief&&s.duel.attack){n=Math.min(n,u.hp-1);if(!n)return 0}
- if(u===s.chief&&s.duel&&s.duel.plates){var floorHp=s.duel.plates===2?Math.ceil(u.max*.56):Math.ceil(u.max*.18);n=Math.min(n,u.hp-floorHp);if(n<=0){s.duel.blocked=s.t;return 0}}
+ if(u===s.chief&&s.duel&&s.duel.plates){var floorHp=Math.ceil(u.max*floor850(s.duel));n=Math.min(n,u.hp-floorHp);if(n<=0){s.duel.blocked=s.t;return 0}}
  if(hero&&s.shell839>0&&s.until839>s.t){
   var blocked839=Math.min(n,s.shell839);
   n-=blocked839;s.shell839-=blocked839;s.savedHp=(s.savedHp||0)+blocked839;
@@ -796,7 +815,7 @@ function fin839(s){
 }
 function cast839(s){
  var a=fin839(s),r=s.role,h=s.hero,u=a.u,m=s.duel;
- if(a.far||u.inv||m.plates&&u===s.chief&&u.hp<=Math.ceil(u.max*(m.plates===2?.56:.18))){s.miss=s.t+22;return}
+ if(a.far||u.inv||m.plates&&u===s.chief&&u.hp<=Math.ceil(u.max*floor850(m))){s.miss=s.t+22;return}
  var v={r:r,t:s.t,x:h.x,y:h.y,tx:u.x,ty:u.y,id:u.id,bonus:a.bonus};
  if(r===0||r===3){toward(h,u,Math.max(0,a.l-62));h.roll=0}
  var stun839=u.stun;var n=hurt(s,u,h,[85,a.bonus?108:73,60,80][r],true,6);
@@ -1133,7 +1152,7 @@ function project824(h){
  if(h.stun)h.stun--;if(h.slow)h.slow--;
  if(h.roll){h.roll--;move(h,h.rx*22,h.ry*22,22)}else if(!h.stun)move(h,h.dx*5.9,h.dy*5.9,h.slow?3.1:5.9)
 }
-return {bow849:bow849,lane846:lane846,danger846:danger846,storm844:storm844,wind843:wind843,link842:link842,stop840:stop840,exit840:exit840,fin839:fin839,medic838:medic838,pair836:pair836,threat827:threat827,ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
+return {challenge850:challenge850,goal850:goal850,bow849:bow849,lane846:lane846,danger846:danger846,storm844:storm844,wind843:wind843,link842:link842,stop840:stop840,exit840:exit840,fin839:fin839,medic838:medic838,pair836:pair836,threat827:threat827,ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
 })();
 
 var Sea=(function(){

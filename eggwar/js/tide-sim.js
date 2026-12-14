@@ -840,7 +840,7 @@ function bot(s,side,hard){if(s.over)return;
  if(side){
  if(s.trip&&s.trip.j===6&&s.t%150===0)order(s,1,[8,640,260]);if(s.t>=900&&!s.bossUsed&&s.energy>=8)order(s,1,[9,512,220]);
  if(s.t%(hard?25:66)===0&&(!s.easy||s.t>50)){
- var ids=[0,2,1,3,2,0,1,3],index=ids[(s.calls+s.cap)%8];
+ var ids=[0,2,1,3,2,0,1,3],index=ids[(s.calls+s.cap)%8];if(hard&&s.aim836&&!s.trip&&(s.cap===3||s.cap===2)&&!s.teams[0].hp)index=0;
  if(s.teams[index].hp&&s.teams[index].rank===2)index=s.teams.slice(0,4).findIndex(function(u){return !u.hp||u.rank<2});
  if(index>=0)order(s,1,[5+index,index===0?s.chief.x-55:index===1?h.x+111:645,index%2?145:300])
  }
@@ -850,11 +850,14 @@ function bot(s,side,hard){if(s.over)return;
    if(segment816(h,left.x,left.y,right.x,right.y)<(hard?110:74))tie817(s)
   }
  }
+ if(hard&&s.aim836&&!s.trip&&s.cap>=2&&!s.snare&&s.teams[0].hp&&d(s.chief,s.teams[0])>115&&s.t%20===0){order(s,1,[11,s.chief.x-50,s.chief.y])}
  if(s.aim836&&s.snare)sweep836(s,hard);
  if(s.deck827&&(s.deck827.anchor||s.deck827.drop&&s.t-s.deck827.drop.t<16))return;
  if(s.t>75&&(!s.easy||s.t%22===0)&&(!s.deck827||!s.blasts.length&&!s.trip.w.length&&s.trip.next-s.t>39))order(s,1,[2,h.x+(hard?h.dx*67:0),h.y+(hard?h.dy*67:0)]);
- if(s.t>101&&(!s.deck827||s.cap!==3||!s.blasts.length&&!s.trip.w.length&&s.trip.next-s.t>40)&&d(h,s.chief)<310&&(s.cap!==2||s.chief.hp<s.chief.max-40))order(s,1,[3,0,0]);
- if(hard&&!s.snare&&s.t%145===0)order(s,1,[10,0,1])
+ var rush837=hard&&s.aim836&&!s.trip&&s.cap===0;
+ var ready837=!rush837||s.chief.hp<s.chief.max*.3||s.teams.some(function(u){return u.hp>0});
+ if(ready837&&s.t>101&&(!s.deck827||s.cap!==3||!s.blasts.length&&!s.trip.w.length&&s.trip.next-s.t>40)&&d(h,s.chief)<(rush837?210:310)&&(s.cap!==2||s.chief.hp<s.chief.max-40))order(s,1,[3,0,0]);
+ if((!s.aim836||s.trip||s.cap<2)&&hard&&!s.snare&&s.t%145===0)order(s,1,[10,0,1])
  }else{
  if(s.offer)order(s,0,[5,h.hp<h.max*.5?1:0,s.path.length]);var v=d(h,t),k=v>jobs[s.role][5]*.76?1:v<jobs[s.role][5]*.5?-1:0;
  var vx=(t.x-h.x)*k,vy=(t.y-h.y)*k+Math.cos(s.t/26)*50;
@@ -865,6 +868,15 @@ function bot(s,side,hard){if(s.over)return;
  if(s.trip&&s.trip.k){
  if(h.x<175&&vx<=0||h.x>785&&vx>=0){vx=h.x<480?40:-40;vy=h.y<220?90:-90}
  if(h.y<135&&vy<=0||h.y>308&&vy>=0){vy=h.y<220?44:-44;vx=h.x<480?90:-90}
+ }
+ if(hard&&s.aim836&&!s.trip&&s.role===1){
+  // Sidestep telegraphed danger. Keep normal bow spacing outside the warning.
+  var danger=s.blasts.some(function(b){return b[2]<=25&&Math.hypot(b[0]-h.x,b[1]-h.y)<b[3]+30})||
+   targets(s).some(function(u){return u.wind&&Math.hypot(u.ax-h.x,u.ay-h.y)<u.rad+15});
+  if(danger){
+   vy=h.y<=139?100:h.y>=305?-100:(h.dy<0?-95:95);
+   
+  }
  }
  order(s,0,[0,vx,vy]);
  if(hard&&s.aim836&&s.snare&&s.snare.live-s.t<=5&&!s.cd[0]){

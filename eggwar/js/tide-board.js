@@ -471,6 +471,31 @@ function readChoice810(b){
   zone(x,213,233,128,function(){if(choosing810()){order(5,i,k);clock=0;stamp=performance.now()}})
  })
 }
+function target837(b,p){
+ var hit=null,best=39;
+ var point={x:(p.x-viewX)/viewScale,y:(p.y-viewY)/viewScale};
+ b.teams.concat(b.chief).forEach(function(u){
+  if(!u.hp)return;
+  var dist=Tide.d(point,u);
+  if(dist<best){hit=u;best=dist}
+ });
+ return hit
+}
+function weak837(b){
+ if(!b.tactics||!b.aim836||!b.snare)return null;
+ var a=b.teams[b.snare.i],c=b.teams[b.snare.j],h=b.hero,r=Tide.jobs[b.role][5];
+ if(!a.hp||!c.hp)return null;
+ if(a.id===b.lock)return a;if(c.id===b.lock)return c;
+ var da=Tide.d(a,h),dc=Tide.d(c,h);
+ if((da<=r)!==(dc<=r))return da<=r?a:c;
+ return a.hp===c.hp?(da<=dc?a:c):a.hp<c.hp?a:c
+}
+function break837(b,u){
+ var current=ghost||s;
+ if(!current||current.over||current.offer||!current.snare||!u.hp||side||quit)return;
+ if(current.teams[current.snare.i].id!==u.id&&current.teams[current.snare.j].id!==u.id)return;
+ if(current.lock!==u.id)order(4,u.id,0)
+}
 function growth(b){
  var level=b.path.length;
  if(b.offer&&level<3){
@@ -482,6 +507,15 @@ function growth(b){
  });
  if(choosing810()){rim(166,349,346,43,ink,gold,2);text('일시정지  ·  아래 특성 하나를 선택',339,371,19,milk)}else{tag(b.direct?145:208,358,b.direct?208:235,35,ink);text('성장 선택   ·   '+Math.ceil((210-b.t+b.offer)/TICKS_PER_SECOND)+'초',b.direct?249:325,376,17,gold)}
  }else{
+ var prey=weak837(b);
+ if(prey&&!b.over){
+  var focus=b.lock===prey.id,close=Tide.d(prey,b.hero)<=Tide.jobs[b.role][5];
+  var name=Tide.army[prey.kind][0];
+  text(focus?name+' 집중 공격 중':'병사를 쓰러뜨리면 포위 해제',307,423,17,focus?'#57e2cc':milk);
+  text(name+'  '+prey.hp+' HP   ·   '+(!close?'사거리 밖':b.direct?'공격 버튼으로 타격':'자동 공격 거리'),307,451,16,gold);
+  btn(436,408,144,58,focus?'집중 해제':name+' 조준',function(){if(focus){if((ghost||s).lock===prey.id)order(4,prey.id,0)}else break837(b,prey)},focus?'#57e2cc':'#ffca52',18);
+  return
+ }
  var desc=b.path.map(function(k,i){return Tide.talents[i][k][0]}).join('  ·  ');
  text(b.follow>b.t?'마무리  '+((b.follow-b.t)/TICKS_PER_SECOND).toFixed(1)+'초':b.riposte>b.t?'돌진 베기  '+((b.riposte-b.t)/TICKS_PER_SECOND).toFixed(1)+'초':b.riposteHit>b.t?'반격 성공':b.refund>b.t?'관통 성공 · 재사용 단축':b.miss>b.t?'조금 더 가까이!':b.perfect>b.t?'완벽 회피  ·  반격 준비':desc||'적을 쓰러뜨리고 특성을 선택하세요',360,425,18,gold);
  text(b.lock>=0?'집중 공격 중':b.direct?'공격을 누르고 방향 조준  ·  놓으면 정지':b.trip&&b.role===2?'폭풍을 끌어 적이 올 곳에 놓기':b.trip&&b.role===3?'돌진 적중 후 한 번 더 눌러 마무리':b.trip&&b.role===1?'관통 사격을 끌어 금색 조준선 맞추기':b.trip&&b.role===0?'공격 직전 회피하면 돌진 베기':level===3?'최종 성장 완료':'자동 공격   ·   적을 탭해 집중 공격',360,454,15,milk);
@@ -1194,9 +1228,9 @@ canvas.onpointerdown=function(e){
  }
  cast={id:e.pointerId,k:p.x<739?1:p.x<849?2:3,x:p.x,y:p.y,dx:0,dy:0};return
  }
- var all=state.teams.concat(state.chief),touch={x:(p.x-viewX)/viewScale,y:(p.y-viewY)/viewScale};
- for(i=0;i<all.length;i++)if(all[i].hp&&Tide.d(touch,all[i])<39&&p.x>335){order(4,all[i].id,0);return}
- if(!drag){canvas.setPointerCapture(e.pointerId);drag={x:p.x,y:p.y,dx:0,dy:0,id:e.pointerId}}
+ var picked=target837(state,p);
+ if(picked&&p.x>335){order(4,picked.id,0);return}
+ if(!drag){canvas.setPointerCapture(e.pointerId);drag={x:p.x,y:p.y,dx:0,dy:0,id:e.pointerId,picked837:picked?picked.id:null}}
 };
 canvas.onpointermove=function(e){if(fire88&&e.pointerId===fire88.id){fireMove88(e);return}if(tap&&tap.id===e.pointerId){commandMove(e);return}
  var a=cast&&cast.id===e.pointerId?cast:drag;
@@ -1214,7 +1248,7 @@ function lift(e){
  if(cast&&cast.id===e.pointerId){
  if(e.type==='pointerup'){if(Number.isFinite(e.clientX)&&Number.isFinite(e.clientY))canvas.onpointermove(e);if(!cast.cancel){if(cast.k===2&&!cast.aimed&&(Tide.ready826(s)||s.deck827&&s.deck827.until>s.t)&&Math.hypot(cast.dx,cast.dy)<14)use(2,0,0);else use(cast.k,cast.dx,cast.dy)}}cast=null
  }
- if(drag&&drag.id===e.pointerId){var tapX=drag.x,tapY=drag.y,moved=drag.moved;drag=null;steer(true);if(!moved&&!s.duel&&e.type==='pointerup'){(ghost||s).teams.concat((ghost||s).chief).forEach(function(u){if(u.hp&&Tide.d(u,{x:tapX,y:tapY})<38)order(4,u.id,0)})}}
+ if(drag&&drag.id===e.pointerId){var pick=drag.picked837,moved=drag.moved;drag=null;steer(true);if(!moved&&pick!=null&&!s.duel&&!quit&&e.type==='pointerup')order(4,pick,0)}
 }
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=lift;
 window.addEventListener('keydown',function(e){if(choosing810()||screenId!=='play'||side||e.repeat)return;var k=e.key.toLowerCase();if(k==='f'&&s.direct){use(20,0,0);return}keys[k]=1;if(k===' '||k==='q'||k==='e')use(k===' '?1:k==='q'?2:3);else steer(true)});
@@ -1655,6 +1689,10 @@ function netHud836(b){
   tone=remain>0?'#ffcd55':side?aqua:'#ff8874';
   txt=remain>0?'발동까지 '+secs+'초':'포위선 '+secs+'초';
   txt+='   ·   '+(side?(threat?'적을 선 위에 유지하세요':'병사를 움직여 적을 가두세요'):threat?(b.cd[0]?'선 밖으로 이동하세요':dodge836(b)?'지금 회피!':'선 밖으로 이동하세요'):b.cd[0]?'선을 피하세요':'회피로 통과하면 기술 충전')
+  if(!side&&!b.offer&&b.aim836&&threat&&!dodge836(b)){
+   var weak=weak837(b);
+   if(remain>0&&weak&&Tide.d(weak,b.hero)<=Tide.jobs[b.role][5])txt='발동까지 '+secs+'초   ·   선 이탈 또는 '+Tide.army[weak.kind][0]+' 처치'
+  }
  }else if(b.slipped>b.t)txt=side?'돌파 허용   ·   영웅 기술 충전':'돌파 성공   ·   기술 준비'+(b.gain836?'   필살기 +'+b.gain836:'');
  else if(b.caught>b.t){txt=side?'포획 성공   ·   지금 집중 공격하세요':'포획당했습니다   ·   이동 둔화';tone=side?aqua:'#ff9077'}
  else if(b.escape836>b.t)txt=b.broken836?'병사 전사   ·   포위선 해제':side?'포위 종료   ·   적이 빠져나갔습니다':'포위 탈출 성공';
@@ -1695,9 +1733,14 @@ function chain817(b){
  g.save();g.lineCap='round';poly([a.x,a.y,c.x,c.y],null,hot?'#dd362840':'#ffc95430',48);
  if(!hot)g.setLineDash([8,8]);
  poly([a.x,a.y,c.x,c.y],null,ink,8);poly([a.x,a.y,c.x,c.y],null,col,4);
- g.setLineDash([]);g.restore()
+ g.setLineDash([]);
+ var prey=!side&&!b.offer&&weak837(b);
+ if(prey){
+  oval(prey.x,prey.y+13,33,15,null,ink,8);
+  oval(prey.x,prey.y+13,33,15,null,b.lock===prey.id?'#57e2cc':'#ffca52',4)
+ }
+ g.restore()
 }
-
 
 function sealHud818(b){
  var m=b.duel,p=m.plates,flash=m.crack!=null&&b.t-m.crack<32;

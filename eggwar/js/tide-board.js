@@ -863,7 +863,7 @@ function frame(now){
  if(online&&(s.t%(route==='WS'?3:2)===0||s.over))pack();
  if(s.over){if(online)wire.sure({m:match,s:s,a:recv});finishBlow()}
  }else{
- if(ghost&&!ghost.over&&ghost.t<s.t+6)Tide.step(ghost);
+ step824();
  if(++lag%3===0){monitor820(now);sendOrders()}
  if(now-netAt>12000)leave('판정 신호가 12초간 도착하지 않았습니다')
  }

@@ -692,7 +692,11 @@ function bot(s,side,hard){if(s.over)return;
  if(hard&&s.blasts.length&&s.blasts[0][2]<10)order(s,0,[1,0,h.y>220?-30:30]);
  if(!s.easy||s.t%33===0)order(s,0,[2,0,0]);order(s,0,[3,0,0])
  }}
-return {pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
+function project824(h){
+ if(h.stun)h.stun--;if(h.slow)h.slow--;
+ if(h.roll){h.roll--;move(h,h.rx*22,h.ry*22,22)}else if(!h.stun)move(h,h.dx*5.9,h.dy*5.9,h.slow?3.1:5.9)
+}
+return {project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
 })();
 
 var Sea=(function(){

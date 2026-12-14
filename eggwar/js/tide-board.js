@@ -786,7 +786,7 @@ function board(){
  if(b.trip){hazards(b);landing(b)}if(b.trip&&b.trip.k)Formation.draw(b);var units=b.teams.concat(c);
  units.forEach(function(u){if(!u.hp)return;if(u.mark&&Tide.d(u,{x:u.tx,y:u.ty})>9){g.setLineDash([5,6]);poly([u.x,u.y,u.tx,u.ty],null,ink,2);g.setLineDash([]);oval(u.tx,u.ty,9,9,red,ink,2)}if(u.wind&&!(b.duel&&u===c))warn(u.ax,u.ay,u.rad,1-u.wind/(b.hunt814&&b.trip.f===1&&u===c?28:b.windTicks||10),side)});
  b.blasts.forEach(function(v){warn(v[0],v[1],v[3],1-v[2]/36,side&&!v[5]);icon(3,v[0],v[1],.7,ink)});
- if(b.hunt814){mark814(b);if(!b.over&&b.duel)danger815(b);if(!b.duel&&b.slam814&&b.t-b.slam814<12){var wave=(b.t-b.slam814)/12;g.save();g.globalAlpha=1-wave;oval(c.ax,c.ay,85*wave,85*wave,null,'#ab321a',7);oval(c.ax,c.ay,85*wave+4,85*wave+4,null,'#ffcd74',3);g.restore()}}fireGuide88(b);tactics(b,h,units);salvoArt(b);
+ if(b.hunt814){mark814(b);if(!b.over&&b.duel){if(b.run822)artillery822(b);danger815(b)}if(!b.duel&&b.slam814&&b.t-b.slam814<12){var wave=(b.t-b.slam814)/12;g.save();g.globalAlpha=1-wave;oval(c.ax,c.ay,85*wave,85*wave,null,'#ab321a',7);oval(c.ax,c.ay,85*wave+4,85*wave+4,null,'#ffcd74',3);g.restore()}}fireGuide88(b);tactics(b,h,units);salvoArt(b);
  if(cast&&!cast.cancel&&cast.k===2&&b.role===1&&!b.cd[1]){
  var line=Tide.aim(b,cast.dx,cast.dy),tone=line.reward?'#ffca43':milk;
  at(h.x,h.y,1,Math.atan2(line.y,line.x),function(){box(0,-54,430,108,line.reward?'#ffbf1844':'#10568544');poly([0,0,430,0],null,ink,5);poly([0,0,430,0],null,tone,2)});
@@ -811,10 +811,11 @@ function board(){
  box(x,33,272*Math.min(1,(u.hp+lost)/u.max),8,milk);
  box(x,33,272*u.hp/u.max,8,col);
  for(var m=1;m<5;m++)box(x+54.4*m,33,2,8,'#10243499')}
- hp(h,24,'Lv.'+(1+b.path.length)+'  '+(b.trip&&!b.trip.j&&side?Sea.names[b.trip.b]:job[0]),side?'#ff8190':'#59edff');hp(c,561,b.hunt814&&b.shield814?'대장  ·  방패 보호 중':b.hunt814&&b.trip.j?'격파 목표  ·  '+Tide.jobs[b.cap+4][0]:b.trip&&!b.trip.j&&!side?Sea.names[b.trip.b]:Tide.jobs[b.cap+4][0],side?'#59edff':'#ff8190');
+ hp(h,24,'Lv.'+(1+b.path.length)+'  '+(b.trip&&!b.trip.j&&side?Sea.names[b.trip.b]:job[0]),side?'#ff8190':'#59edff');hp(c,561,b.run822?'추격 '+b.run822.leg+'/3  ·  '+Tide.jobs[b.cap+4][0]:b.hunt814&&b.shield814?'대장  ·  방패 보호 중':b.hunt814&&b.trip.j?'격파 목표  ·  '+Tide.jobs[b.cap+4][0]:b.trip&&!b.trip.j&&!side?Sea.names[b.trip.b]:Tide.jobs[b.cap+4][0],side?'#59edff':'#ff8190');
  var secs=Math.ceil(((b.trip?b.trip.limit:2700)-b.t)/TICKS_PER_SECOND);
  cabin811(405,-16,140,72);tack811(418,25,3);tack811(532,25,3);text(Math.floor(secs/60)+':'+('0'+secs%60).slice(-2),475,26,29,secs<=10?red:milk);btn(855,7,92,37,'나가기',function(){quit=true;fire88=drag=cast=null;if(!side)order(0,0,0)},milk,15);
- if(online||diag)text((online?(route==='RTC'?ice820:route)+' '+(rtt?rtt+'ms':'…'):'연습'),352,26,13,milk);
+ if(b.run822&&b.ward>0)text('보호막 '+b.ward,350,26,15,aqua);
+ if(online||diag&&!b.run822)text((online?(route==='RTC'?ice820:route)+' '+(rtt?rtt+'ms':'…'):'연습'),352,26,13,milk);
  if(diag&&online&&rescue820){var q820=rescue820;tag(315,59,330,25,ink);text((host?'호스트':'게스트  ·  최대 간격 '+Math.round(q820.gap||0)+'ms')+(q820.locked?'  ·  WS 전환 '+(q820.reason||''):'')+(host?'':'  ·  대기 '+orders.length),480,71,14,milk)}
  if(!side)rail811(394,86,false);
  box(24,47,272*Math.min(1,b.xp/Tide.threshold(b)),4,gold);
@@ -1028,7 +1029,7 @@ function hud814(b){
  var tip=dist>reach?'왼쪽을 끌어 '+name+'에게 접근':b.direct?'공격 버튼을 길게 누르세요':name+' 자동 공격 중';
  if(b.open814>b.t)tip='대장 무방비  ·  지금 공격하면 피해 2배';
  if(b.miss>b.t)tip='사거리 밖입니다  ·  더 가까이!';
- if(!(b.open814>b.t)&&b.grew&&b.t-b.grew<58)tip=['공격력 +16%',b.duel?'회피 대기시간 단축':'주변 적에게도 추가 피해','필살기 즉시 충전'][b.path.length-1]+'  ·  체력 회복';
+ if(!(b.open814>b.t)&&b.grew&&b.t-b.grew<58)tip=['공격력 +16%',b.duel?'회피 대기시간 단축':'주변 적에게도 추가 피해','필살기 즉시 충전'][b.path.length-1]+(b.run822?'':'  ·  체력 회복');
  if(b.teams.concat(c).some(function(v){return v.hp&&v.wind&&Math.hypot(v.ax-h.x,v.ay-h.y)<v.rad})||b.blasts.some(function(a){return Math.hypot(h.x-a[0],h.y-a[1])<a[3]}))tip='위험!  빗금 밖으로 회피';
  if(b.duel&&b.duel.elite&&!b.over)sealHud818(b);
  if(b.duel){deck816(b);var hint815=advice815(b);if(hint815){tip=hint815[1];focus=hint815[0]}}
@@ -1120,6 +1121,7 @@ function danger815(b){if(b.over)return;
 function advice815(b){if(b.over)return b.over===1?['대장 처치','항로를 확보했습니다']:['패배','다시 도전하세요'];
  var m=b.duel,a=m.attack,h=b.hero,c=b.chief;
  if(b.shield814)return null;
+ if(b.run822&&b.run822.shell&&Tide.d(h,b.run822.shell)<96&&(!a||a.due>b.run822.shell.due))return ['적 함선 포격','십자선 밖으로 이동하세요'];
  if(m.plates&&a&&a.kind===m.route){if(a.kind===0)return ['내려찍기  ·  정밀 회피',Tide.danger816(a,h)?a.due-b.t<=7?'지금 회피!':'발밑이 금색일 때 회피':'다음 내려찍기 때 원 안에서 회피'];if(a.kind===1)return ['돌진  ·  폭약통 차단',m.throwing?'차단 준비 완료':Tide.keg816(b)?'금색 차단 버튼을 누르세요':'옆으로 회피하세요'];if(a.outer)return ['고리  ·  바깥 탈출',Tide.d(c,h)>=200?'여기서 기다리세요':'대장 반대쪽으로 회피하세요'];return ['고리  ·  중심 점령',Tide.d(c,h)<=82?'이 안에서 공격하세요':'대장에게 바짝 붙으세요']}
  if(m.leap)return ['대장이 이동합니다','착지 지점을 따라가세요'];
  if(a){
@@ -1300,4 +1302,33 @@ function glow819(b){
  if(m&4&&u.sw){g.globalAlpha=.7;poly([u.x,u.y,u.ax,u.ay],null,ink,7);poly([u.x,u.y,u.ax,u.ay],null,gold,4)}
  if(b.healed819&&b.t-b.healed819.t<22){var p=b.healed819;g.globalAlpha=1;text('+'+p.n,p.x+32,p.y-32,19,col[3])}
  g.restore()
+}
+
+function artillery822(b){
+ var r=b.run822,t=b.t,v=r.shell;
+ if(v){
+  if(screenId==='play'&&artillery822.warn!==v){artillery822.warn=v;sample814(6,.22,.63,0,.36);sample814(6,.18,.87,.13,.36)}
+  var k=(t-v.t)/39;
+  warn(v.x,v.y,96,k,false);
+  at(v.x,v.y,1,0,function(){
+   for(var i=0;i<4;i++)at(0,0,1,i*Math.PI/2,function(){poly([0,-110,0,-80],null,ink,6);poly([0,-108,0,-82],null,'#ffb94f',3)});
+   oval(0,0,9+12*k,6+9*k,'#29091d66');
+   if(k>.55){
+    var y=-360*(1-k);
+    poly([23*(1-k),y-54,-8,y,8,y],'#ff963ba0');
+    oval(0,y,12,12,'#294051',ink,3);oval(-4,y-4,4,3,'#aecbd8')
+   }
+  })
+ }
+ ;[r.blast,r.counter].forEach(function(q,i){
+  if(!q||t-q.t>16)return;
+  var p=(t-q.t)/17,hue=i?aqua:'#ff8c44';
+  if(screenId==='play'&&artillery822[i]!==q){artillery822[i]=q;sample814(i?2:3,.23,i?.75:.64,0,.39)}
+  g.save();g.globalAlpha=1-p;
+  oval(q.x,q.y,18+84*p,11+63*p,null,hue,6);
+  for(var j=0;j<8;j++)at(q.x,q.y,1,j*.785,function(){
+   poly([0,-15-54*p,5,-24-55*p,0,-60-50*p,-5,-24-55*p],hue,ink,2)
+  });
+  g.restore()
+ })
 }

@@ -74,7 +74,7 @@ function choose(s,i,level){
  if(level===2&&i===1)s.revive=true;
  if(level===2&&i===2)s.power=100;
  if(level===1&&i===2)s.cd[0]=0;
- s.hero.hp=Math.min(s.hero.max,s.hero.hp+Math.floor(s.hero.max*.1))
+ if(!s.run822)s.hero.hp=Math.min(s.hero.max,s.hero.hp+Math.floor(s.hero.max*.1))
 }
 function command(s,k,x,y){
  if(k>=5&&k<=9){recruit(s,k-5,x,y);return}
@@ -235,6 +235,30 @@ function break818(s,a,perfect,trap){
  s.power=Math.min(100,s.power+30);s.cd[0]=0
 }
 
+function pursuit822(s,run){
+ if(!s.duel||s.duel.elite||s.t||s.over||s.run822||!run)return;
+ s.run822=run;s.hero.hp=run.hp;s.ward=run.ward||0;s.wardEnd=1350;s.shield814=false;s.teams[0].hp=0;
+ s.chief.x=750;s.chief.hp=s.chief.max=run.leg===2?2700:3450;
+ s.trip.limit=1350;s.chief.atk=0
+}
+function salvo822(s){
+ var r=s.run822,h=s.hero,c=s.chief,t=s.t,b=s.duel;
+ if(r.returnAt&&t>=r.returnAt){
+  r.returnAt=--r.pending?t+6:0;r.counter={x:c.x,y:c.y,t:t};
+  if(!c.inv){r.hits++;hurt(s,c,h,75,false,6)}
+  if(s.over)return
+ }
+ if(!r.shell&&t>=r.next&&!b.leap&&d(h,c)<330){
+  r.shell={x:h.x,y:h.y,t:t,due:t+39};r.next=t+(r.leg===2?119:96)
+ }
+ var v=r.shell;
+ if(!v||v.due>t)return;
+ r.shell=null;r.blast={x:v.x,y:v.y,t:t};
+ if(d(v,h)<96&&!h.inv){
+  r.burn++;hurt(s,h,c,315,false,5)
+ }else r.escaped++
+}
+
 function captain(s,u){
  var h=s.hero,b=s.duel,t=s.t,a=b.attack,l=d(h,u);
  if(b.leap){
@@ -282,6 +306,7 @@ function captain(s,u){
  if(b.plates)break818(s,a,perfect,trap);
  b.last.perfect=perfect;b.evades++;b.throwing=trap;s.open814=t+(trap?(b.burst.placed?28:43):perfect?40:24);u.stun=s.open814-t;
  if(trap){hurt(s,u,h,b.burst.placed?62:135,true,6);h.inv=Math.max(h.inv,5)}
+ if(s.run822&&s.run822.guns&&(trap||perfect||a.kind===2&&l<=82)){s.run822.pending=s.run822.guns;s.run822.returnAt=t+5}
  if(perfect){b.clean++;s.power=Math.min(100,s.power+24);s.cd[0]=0;h.atk=0}
  s.cd[1]=0;
  if(s.role===0){s.riposte=s.open814}
@@ -323,6 +348,7 @@ function hurt(s,u,a,n,heavy,style){
  if(hero!==!!s.trip.k)n*=.54+.003*Math.min(s.trip.f,120);
  else n*=1+s.trip.b*(s.trip.k?.048:.032)
  }if(s.duel&&u===s.chief&&s.open814>s.t)n*=s.duel.last.perfect?2.5:2;
+ if(hero&&s.run822&&a===s.chief)n*=s.run822.leg===3?1.65:1.38;
  if(hero){n*=[1.08,.85,.73,1.2][s.role];
  n*=a===s.chief?1.6:3.5;
  if(a.rank===2)n*=1.5;
@@ -591,6 +617,7 @@ function step(s){
  var h=s.hero,c=s.chief,j=jobs[s.role],a=targets(s),t=nearest(s),i;
  for(i=0;i<4;i++)if(s.cd[i])s.cd[i]--;
  if(s.duel){
+ if(s.run822){salvo822(s);if(s.over)return}
  flight816(s);if(s.over)return;
  var q=s.duel.queued;
  if(q&&s.t>q.until)s.duel.queued=null;
@@ -665,7 +692,7 @@ function bot(s,side,hard){if(s.over)return;
  if(hard&&s.blasts.length&&s.blasts[0][2]<10)order(s,0,[1,0,h.y>220?-30:30]);
  if(!s.easy||s.t%33===0)order(s,0,[2,0,0]);order(s,0,[3,0,0])
  }}
-return {crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
+return {pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
 })();
 
 var Sea=(function(){

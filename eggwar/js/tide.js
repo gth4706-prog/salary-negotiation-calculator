@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8320',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8330',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -10,7 +10,46 @@ function beep(f,d,n,v){
  o.type=n||'sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(v||f*.6,t+d);a.gain.setValueAtTime(.075,t);a.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(a);a.connect(audio.destination);o.start(t);o.stop(t+d)
 }
 function chime(win){[0,1,2,3].forEach(function(i){setTimeout(function(){beep((win?[440,554,659,880]:[392,330,262,196])[i],.32,'triangle')},i*95)})}
-var partner817=false;
+var partner817=false,compact833=false,retry833=null;
+// Independent snapshots. Keep the first slots immutable for v1. Extend only via the tail object.
+var fields833='id x y hp max dx dy atk wind stun slow hit sw mark roll inv combo kind tx ty ax ay rad rank fall rush counter'.split(' ');
+function unit833(u){
+ var values=[],extra={},bits=0;
+ Object.keys(u).forEach(function(k){
+  if(fields833.indexOf(k)<0)extra[k]=u[k]
+ });
+ for(var i=0;i<fields833.length;i++){
+  var v=u[fields833[i]];
+  if(v!==undefined){bits|=1<<i;values.push(v)}
+ }
+ values.unshift(bits);if(Object.keys(extra).length)values.push(extra);
+ return values
+}
+function expand833(a){
+ if(!Array.isArray(a)||!Number.isInteger(a[0])||a[0]<31||a[0]>=134217728||(a[0]&31)!==31)return null;
+ var u={},j=1;
+ for(var i=0;i<fields833.length;i++)if(a[0]&(1<<i))u[fields833[i]]=a[j++];
+ if(j===a.length-1){
+  var ext=a[j];if(!ext||typeof ext!=='object'||Array.isArray(ext))return null;
+  Object.keys(ext).forEach(function(k){if(k!=='__proto__'&&k!=='constructor'&&k!=='prototype'&&fields833.indexOf(k)<0)u[k]=ext[k]})
+ }else if(j!==a.length)return null;
+ return [u.id,u.x,u.y,u.hp,u.max].every(Number.isFinite)?u:null
+}
+function shape833(b,fn){
+ if(!b||!Array.isArray(b.teams)||b.teams.length!==5)return null;
+ var q=Object.assign({},b);
+ q.hero=fn(b.hero);q.chief=fn(b.chief);q.teams=b.teams.map(fn);
+ return q.hero&&q.chief&&q.teams.every(Boolean)?q:null
+}
+function early833(token){
+ if(retry833!==token||!online||host||screenId!=='play'||route!=='RTC'||!wire||!orders.length)return;
+ if(orders[0][0]<=token.last)sendOrders()
+}
+function resend833(){
+ if(!orders.length){retry833=null;return}
+ if(route!=='RTC'){retry833=null;if(lag%3===0)sendOrders();return}
+ if(!retry833||lag>=retry833.next&&performance.now()-retry833.at>=23)sendOrders()
+}
 var partner88=false,guestDirect88=false,manual88=readPort('ew.manual88',false);
 function go(k){pause829=null;fire88=null;screenId=k;hintEnd=0;cast=null;keys={};lastDir='';buttons=[];drag=tap=null;quit=false;aim=-1;selected=4;field.style.display=k==='enter'?'block':'none';if(k==='enter'){field.value='';field.focus()}draw()}
 function leave(msg){book819=false;hunt=false;meReady=opReady=false;stopTV();viewing=false;voyage=false;season=[0,0];if(wire)wire.close();wire=null;online=false;ready=false;notice=msg||'';go(msg?'lobby':'home')}
@@ -110,7 +149,9 @@ function due832(){
 }
 function pack(){
  if(sync832){sync832.ack=recv;sync832.local=false;sync832.sent=s.t}
- wire.send({m:match,s:JSON.parse(JSON.stringify(s,function(k,v){return typeof v==='number'?Math.round(v*100)/100:v})),a:recv,tick824:received824})}
+ var msg={m:match,a:recv,tick824:received824};
+ msg[compact833?'c833':'s']=JSON.parse(JSON.stringify(compact833?shape833(s,unit833):s,function(k,v){return typeof v==='number'?Math.round(v*100)/100:v}));
+ wire.send(msg)}
 var rescue820=null,ice820='RTC';
 function lock820(){
  if(!rescue820||rescue820.locked)return;
@@ -129,10 +170,19 @@ function monitor820(now){
  wire.sure({resync:true,m:match,fallback820:q.locked})
 }
 
-function sendOrders(){if(orders.length)wire.send({m:match,o:orders.slice(0,14)})}
+function sendOrders(){
+ if(!orders.length)return;
+ var batch=orders.slice(0,14),last=batch[batch.length-1][0];
+ if(route==='RTC'){
+  var fresh=!retry833||last>retry833.last;
+  retry833={last:last,next:lag+(fresh?1:3),at:performance.now()};
+  if(fresh)setTimeout(early833.bind(null,retry833),24)
+ }
+ wire.send({m:match,o:batch})
+}
 function beginNet(){
  if(!host||!meReady||!opReady||ready)return;
- var direct=partner88&&(side?guestDirect88:manual88);ready=true;match++;wire.sure({direct88:direct,crew817:partner817,play:match,map:terrain,h:side,p:side?remoteKit:kit,q:side?kit:remoteKit});start(side?remoteKit:kit,side?kit:remoteKit,terrain,direct)
+ var direct=partner88&&(side?guestDirect88:manual88);ready=true;match++;wire.sure({direct88:direct,w833:compact833?1:0,crew817:partner817,play:match,map:terrain,h:side,p:side?remoteKit:kit,q:side?kit:remoteKit});start(side?remoteKit:kit,side?kit:remoteKit,terrain,direct)
 }
 function nextNet(){
  if(!again||!otherAgain)return;if(Math.max.apply(null,season)===2)season=[0,0];
@@ -146,17 +196,18 @@ function network(k,v){
  if(k==='rtt')rtt=v;
  if(k==='fail'){if(screenId==='result'||screenId==='replay'){stopTV();wire.close();wire=null;otherAgain=false;return}leave(v);return}
  if(k==='paired')phase='상대 발견 · 출항 준비 중';
- if(k==='start'){match=0;side=host?side:1;ready=opReady=meReady=false;if(host)wire.sure({seat:side,ranked:ranked});else phase='역할 배정 중';if(host)go('pick')}
+ if(k==='start'){compact833=false;match=0;side=host?side:1;ready=opReady=meReady=false;if(host)wire.sure({seat:side,ranked:ranked});else phase='역할 배정 중';if(host)go('pick')}
  if(k!=='data'||!v)return;
  if(v.seat!==undefined&&!host&&screenId==='waiting'){ranked=ranked&&!!v.ranked;side=v.seat?0:1;go('pick')}
- if(v.pick!==undefined&&host&&screenId==='pick'&&v.m===match){partner88=v.v88===1;partner817=v.crew817===true;guestDirect88=v.direct88===true;remoteKit=jobId(v.pick);opReady=true;beginNet()}
- if(v.play===match+1&&!host&&meReady&&screenId==='pick'){match=v.play;partner817=v.crew817===true;side=v.h?0:1;ready=true;start(jobId(v.p),jobId(v.q),v.map,v.direct88===true)}
+ if(v.pick!==undefined&&host&&screenId==='pick'&&v.m===match){compact833=v.w833===1;partner88=v.v88===1;partner817=v.crew817===true;guestDirect88=v.direct88===true;remoteKit=jobId(v.pick);opReady=true;beginNet()}
+ if(v.play===match+1&&!host&&meReady&&screenId==='pick'){match=v.play;compact833=v.w833===1;partner817=v.crew817===true;side=v.h?0:1;ready=true;start(jobId(v.p),jobId(v.q),v.map,v.direct88===true)}
  if(v.resync&&host&&screenId==='play'&&(v.m===match||v.m===undefined)){if(v.fallback820)lock820();wire.sure({m:match,s:s,a:recv,tick824:received824});return}if(v.m!==match)return;
  if(v.again){otherAgain=true;if(screenId==='result')nextNet()}
  if(screenId!=='play')return;
  if(host&&Array.isArray(v.o)){
  v.o.slice(0,14).forEach(function(e){if(Array.isArray(e)&&e[0]===recv+1){recv++;received824=s.t;Tide.order(s,1-side,e.slice(1))}});netAt=performance.now()
  }
+ if(!host&&compact833&&v.c833&&!v.s)v.s=shape833(v.c833,expand833);
  if(!host&&v.s&&Array.isArray(v.s.teams)&&v.s.teams.length===5&&Array.isArray(v.s.path)&&v.s.chief&&Array.isArray(v.s.blasts)&&Array.isArray(v.s.fx)&&Array.isArray(v.s.cd)&&v.s.hero&&(v.s.t>lastSnap||v.s.over&&v.s.t===lastSnap)&&v.s.t<=2700){
  if(rescue820){rescue820.gap=Math.max(rescue820.gap||0,performance.now()-netAt)}
  if(rescue820&&v.a>rescue820.ack&&v.a<=seq){rescue820.ack=v.a;rescue820.pending=v.a<seq?performance.now():null}
@@ -387,7 +438,7 @@ function pick(){
  btn(island818?569:397,368,island818?343:515,66,online&&meReady?'상대 선택 대기 중…':'전투 시작     ›',function(){
  var enemy=Math.floor(Math.random()*4);
  if(voyage)raidStart();else if(!online)start(side?enemy:kit,side?kit:enemy);
- else if(!meReady){meReady=true;if(host)beginNet();else wire.sure({m:match,pick:kit,v88:1,crew817:true,direct88:!side&&manual88})}
+ else if(!meReady){meReady=true;if(host)beginNet();else wire.sure({m:match,pick:kit,w833:1,v88:1,crew817:true,direct88:!side&&manual88})}
  },aqua,24)
 }
 
@@ -791,7 +842,7 @@ function end822(win){
 
 var motion824=null,received824=0;
 function begin824(){
- received824=0;meter832=diag&&online&&!host?{recent:[],wait:[],label:'입력 대기'}:null;sync832=online&&host?{tick:0,sent:0,credit:30,ack:0,local:false}:null;
+ received824=0;retry833=null;meter832=diag&&online&&!host?{recent:[],wait:[],label:'입력 대기'}:null;sync832=online&&host?{tick:0,sent:0,credit:30,ack:0,local:false}:null;
  motion824=online&&!host&&!side?{when:{},ack:0,at:0,px:0,py:0,age:0,offsets:{}}:null;
  age825=0;offset825=[];if(online&&!host)ghost=JSON.parse(JSON.stringify(s))
 }

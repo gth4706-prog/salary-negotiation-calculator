@@ -1005,7 +1005,7 @@ function frame(now){
  if(s.over){if(online)wire.sure({m:match,s:s,a:recv});finishBlow()}
  }else{
  step824();
- if(++lag%3===0){monitor820(now);sendOrders()}
+ if(++lag%3===0)monitor820(now);resend833()
  if(now-netAt>12000)leave('판정 신호가 12초간 도착하지 않았습니다')
  }
  }

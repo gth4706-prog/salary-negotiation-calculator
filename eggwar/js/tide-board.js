@@ -1570,6 +1570,7 @@ function hits814(b){
  var w=me||boss?54:37;
  box(x-w/2,y,w,5,ink,ink,2);box(x-w/2,y,w*u.hp/u.max,5,me?'#39ffcf':'#ff4658');
  if(boss){
+ if(b.duel&&Math.abs(x-u.x)>63&&Math.abs(y-u.y+31)<23){var tip848=x<u.x?1:-1;poly([x+tip848*29,y-5,x+tip848*38,y+1,x+tip848*29,y+7],'#ffbf29',ink,1.5)}
  poly([x-11,y-17,x-5,y-12,x,y-20,x+5,y-12,x+11,y-17,x+8,y-5,x-8,y-5],'#ffbf29',ink,1.5)
  }else if(me||target===u){
  tag(x-15,y-19,30,16,ink);text(me?'나':'표적',x,y-11,12,me?aqua:gold)
@@ -2230,7 +2231,9 @@ function name823(b,u,labels){
  var p=viewScale,boss=u===b.chief,x=u.x*p+viewX,y=u.y*p+viewY;
  var sign=x<(boss?b.hero:b.chief).x*p+viewX?-1:1;
  var top=y-(boss?90:66)*p,lower=y+(boss?46:58)*p,near=(boss?80:69)*p;
- var q=label823(b,[[x,top],[x,lower],[x+sign*near,y-38*p],[x-sign*near,y-38*p]],30*p,15*p,labels);
+ var spots=[[x,top],[x,lower],[x+sign*near,y-38*p],[x-sign*near,y-38*p]];
+ if(boss&&b.duel)spots=[[x,top],[x+sign*near,y-38*p],[x-sign*near,y-38*p],[x,lower]];
+ var q=label823(b,spots,30*p,15*p,labels);
  return [(q[0]-viewX)/p,(q[1]-viewY)/p+7]
 }
 function number823(b,f,age,labels){

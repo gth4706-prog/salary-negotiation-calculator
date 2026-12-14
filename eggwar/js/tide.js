@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8110',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8120',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  var o=audio.createOscillator(),a=audio.createGain(),t=audio.currentTime;
@@ -174,7 +174,7 @@ function crabNote(b){
  medal(p.x,p.y,p.w,p.h,held?aqua:gold);text(held?'고정 완료':alive?'이동 중':'닻 터치',p.x+66,p.y+22,18,ink)
  }
  var msg=parryNow(b)?'지금 회피!  ·  돌진 베기':c.due?(b.trip.k?'닻으로 병사 보내기':'위아래로 피하기')+'  '+((c.due-b.t)/rate810()).toFixed(1)+'초':c.open>b.t?'껍질 파괴   ·   피해 2배':c.fail>b.t?'집게에 잡혔다!':'갑각왕   ·   집게 저지 '+c.breaks+'회';
- var hx=480;if(b.hero.y<155&&Math.abs(b.hero.x-480)<195||b.chief.y<155&&Math.abs(b.chief.x-480)<195)hx=(b.trip.k?b.chief:b.hero).x>531?337:746;if(b.trip.k&&c.due&&c.sent){var unit=b.teams[c.binder];msg=unit&&unit.hp&&unit.binding>=c.start?(Tide.d(unit,c.anchor)<78?'닻 고정 · 유지하세요':'닻으로 이동 중'):'병사 손실 · 닻을 다시 눌러요'}if(c.due&&b.trip.k&&!b.teams.some(function(u){return u.hp}))msg='먼저 병사를 소환하세요';tag(hx-145,59,290,35,ink);text(msg,hx,76,17,c.due?gold:c.open>b.t?aqua:milk)
+ var hx=480;if(b.hero.y<155&&Math.abs(b.hero.x-480)<195||b.chief.y<155&&Math.abs(b.chief.x-480)<195)hx=(b.trip.k?b.chief:b.hero).x>531?337:746;if(b.trip.k&&c.due&&c.sent){var unit=b.teams[c.binder];msg=unit&&unit.hp&&unit.binding>=c.start?(Tide.d(unit,c.anchor)<78?'닻 고정 · 유지하세요':'닻으로 이동 중'):'병사 손실 · 닻을 다시 눌러요'}if(c.due&&b.trip.k&&!b.teams.some(function(u){return u.hp}))msg='먼저 병사를 소환하세요';tag(hx-145,59,290,35,ink);text(msg,hx,76,17,c.due?'#ffca43':c.open>b.t?aqua:milk)
 }
 
 function portHome(){if(painted('portraits'))splash();else{
@@ -198,7 +198,7 @@ function portHome(){if(painted('portraits'))splash();else{
  btn(39,322,204,66,'실시간 대전',function(){notice='';go('lobby')},gold,21);
  btn(246,322,98,66,'연습',function(){voyage=false;go('roles')},milk,18);
  function toggle(x,y,w,h,t,fn,c,n){
-  rim(x,y,w,h,'#112d38','#b47a43',1.6);text(t,x+w/2,y+h/2+1,n,t.indexOf('켜짐')>=0?aqua:milk);zone(x,y,w,h,fn)
+  rim(x,y,w,h,'#071a2a','#167d8d',1.6);text(t,x+w/2,y+h/2+1,n,t.indexOf('켜짐')>=0?aqua:milk);zone(x,y,w,h,fn)
  }
  rail811(405,75,false);toggle(42,422,117,37,sound?'소리 켜짐':'소리 꺼짐',function(){sound=!sound;try{localStorage.setItem('tide.sfx',sound?'on':'off')}catch(e){}},milk,15);
  toggle(168,422,104,37,'전체 화면',function(){var e=document.documentElement;if(document.fullscreenElement)document.exitFullscreen();else if(e.requestFullscreen)e.requestFullscreen().catch(function(){})},milk,15);
@@ -228,10 +228,10 @@ function pick(){
  var glow=g.createRadialGradient&&g.createRadialGradient(203,215,8,203,215,162);
  if(glow){glow.addColorStop(0,accent);glow.addColorStop(1,'#14334a');box(42,80,328,302,glow)}
  for(var v=0;v<16;v++)at(205,215,1,v*Math.PI/8,function(){poly([0,0,230,5,230,25],'#ffffff0d')});
- port811(204,216,122,true);oval(204,216,115,115,wash(0,101,0,230,'#70dce1','#21566c'));
+ port811(204,216,122,true);oval(204,216,115,115,wash(0,101,0,230,'#a6c9cc','#115b6b'));
  pirate(204,231,1.9,side,false,0,0,key);g.restore();
  tag(50,86,95,28,ink);text(side?'함대 지휘':'직접 조작',97,100,15,accent);
- rim(48,321,315,60,'#0b2033',null);text(a[0],204,340,28,milk);
+ rim(48,321,315,60,'#071a2a',null);text(a[0],204,340,28,milk);
  text('체력 '+Math.round(a[4]*(side?8:2.3)*(side&&voyage?(floorNo===100?1.2:.81):1))+'     /     사거리 '+a[5],204,368,16,accent);
  if(voyage)text(learning810()?(side?'병종 선택 후 오른쪽에 배치':'성장 선택 중에는 전투가 멈춰요'):side?'정예 두 명을 모아 거신으로 합체':'3타 뒤  ·  청록은 방어, 금빛은 강타',204,409,18,gold);
  if(!side){

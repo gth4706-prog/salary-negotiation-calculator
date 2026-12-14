@@ -256,7 +256,7 @@ function cue810(b){
  text(prompt,x,82,19,'#fff')
 }
 
-var colors=['#2558a7','#13775f','#8150bc','#bd4838','#c94530','#455678','#338979','#8e3d67'];
+var colors=['#2558a7','#13775f','#8160bc','#bd4838','#c94530','#455678','#338979','#8e3d67'];
 function fighter(u,b){
  if(!u.hp&&!u.fall)return;
  if(!side){if(!b.hunt814)return unitArt(u,b);var hit=b.fx.slice().reverse().find(function(f){return f[8]===u.id});g.save();if(hit&&!calm){var force=Math.max(0,1-(b.t-hit[1])/7),angle=Math.atan2(hit[5]-hit[3],hit[4]-hit[2]);g.translate(7*force*Math.cos(angle),5*force*Math.sin(angle))}if(b.duel)pose815(b,u);unitArt(u,b);g.restore();return}
@@ -977,7 +977,7 @@ function hits814(b){
  tag(x-15,y-19,30,16,ink);text(me?'나':'표적',x,y-11,12,me?aqua:gold)
  }
  });
- b.fx.forEach(function(f){sparks(f,(b.t-f[1])/15,f[4],f[5])})
+ b.fx.forEach(function(f){sparks(f,(b.t-f[1])/15,f[4],f[5])});if(b.duel)feet816(b)
 }
 function hud814(b){
  var h=b.hero,c=b.chief,u=Tide.nearest(b),dist=Tide.d(h,u),reach=Tide.jobs[b.role][5],boss=u===c,
@@ -986,10 +986,10 @@ function hud814(b){
  var tip=dist>reach?'왼쪽을 끌어 '+name+'에게 접근':b.direct?'공격 버튼을 길게 누르세요':name+' 자동 공격 중';
  if(b.open814>b.t)tip='대장 무방비  ·  지금 공격하면 피해 2배';
  if(b.miss>b.t)tip='사거리 밖입니다  ·  더 가까이!';
- if(!(b.open814>b.t)&&b.grew&&b.t-b.grew<58)tip=['공격력 +16%','주변 적에게도 추가 피해','필살기 즉시 충전'][b.path.length-1]+'  ·  체력 회복';
+ if(!(b.open814>b.t)&&b.grew&&b.t-b.grew<58)tip=['공격력 +16%',b.duel?'회피 대기시간 단축':'주변 적에게도 추가 피해','필살기 즉시 충전'][b.path.length-1]+'  ·  체력 회복';
  if(b.teams.concat(c).some(function(v){return v.hp&&v.wind&&Math.hypot(v.ax-h.x,v.ay-h.y)<v.rad})||b.blasts.some(function(a){return Math.hypot(h.x-a[0],h.y-a[1])<a[3]}))tip='위험!  빗금 밖으로 회피';
- if(b.duel){var hint815=advice815(b);if(hint815){tip=hint815[1];focus=hint815[0]}}
- text(focus,364,418,22,milk);text(tip,364,451,19,tip.indexOf('위험')===0?'#ff9273':gold);
+ if(b.duel){deck816(b);var hint815=advice815(b);if(hint815){tip=hint815[1];focus=hint815[0]}}
+ text(focus,b.duel?317:364,418,b.duel?20:22,milk);text(tip,b.duel?317:364,451,b.duel?16:19,tip.indexOf('위험')===0?'#ff9273':gold);
  var tx=u.x*viewScale+viewX,ty=u.y*viewScale+viewY;
  if(tx<46||tx>914||ty<72||ty>373){
  var left=tx<46,px=left?76:tx>914?884:tx,py=Math.max(105,Math.min(300,ty));
@@ -1003,7 +1003,9 @@ function hud814(b){
  var x=Math.min(850,Math.max(104,viewX+viewScale*f[4]+(f[4]<f[2]?-1:1)*(taken?128:102))),y=Math.min(305,Math.max(98,viewY+viewScale*f[5]-48-rows[taken]++*44))-(calm?0:23*age);
  var col=taken?'#ff7365':'#ffd44f',scale=calm?1:1+.26*Math.max(0,1-age*4);
  g.save();g.globalAlpha=Math.min(1,4*(1-age));g.translate(x,y);g.scale(scale,scale);
- var value=(taken?'피격 −':f[10]?'격파  ':'')+f[6];
+ var amount=f[6];
+ if(b.duel)alive.forEach(function(q){if(f[8]===q[8]&&f[0]>q[0]&&f[1]-q[1]<=4)amount+=q[6]});
+ var value=(taken?'피격 −':f[10]?'격파  ':'')+amount;
  g.font=(taken||f[10]?25:f[7]?38:31)+'px Ink,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=6;g.strokeStyle=ink;g.strokeText(value,0,0);g.fillStyle=col;g.fillText(value,0,0);g.restore()
  });
  var kill=recent.find(function(f){return f[10]&&f[8]!==3&&b.t-f[1]<44});
@@ -1017,7 +1019,11 @@ function shore815(b){
  g.save();g.scale(w/960,h/480);harbor88(false,0);g.restore();
  g.setLineDash([8,11]);rim(127,100,1060,488,null,'#86563261',2);g.setLineDash([]);
  b.duel.barrels.forEach(function(v){
- at(v.x,v.y,1,0,function(){
+ if(v.flight){
+  var f=v.flight,arc=calm?0:42*Math.sin(Math.PI*(b.t-f.t)/(f.end-f.t));
+  oval(v.x,v.y+6,15,6,'#32162833');oval(f.tx,f.ty,22,11,null,'#92532e',2)
+ }
+ at(v.x,v.y-(v.flight?arc:0),1,v.flight&&!calm?(b.t-v.flight.t)*.48:0,function(){
   oval(4,12,24,8,'#2b17294d');
   if(v.gone){oval(0,4,22,10,'#7f4d3336');return}
   var p='#41243a';rim(-15,-22,30,39,'#bc3529',p,2);
@@ -1069,11 +1075,11 @@ function advice815(b){
  if(b.shield814)return null;
  if(m.leap)return ['대장이 이동합니다','착지 지점을 따라가세요'];
  if(a){
-  if(a.kind===1)return ['대장 돌진',m.barrels.some(function(v){return !v.gone})?'옆으로 회피  ·  돌진을 폭약통으로 유도':'화살표를 가로질러 피하세요'];
+  if(a.kind===1)return m.throwing?['폭약통 배치','돌진 경로에서 벗어나세요']:['대장 돌진',Tide.keg816(b)?'옆으로 피하거나 폭약통으로 차단':'화살표를 가로질러 피하세요'];
   if(a.kind===2)return ['고리 공격',Tide.d(c,h)<=82||Tide.d(c,h)>=200?'여기는 안전합니다  ·  공격하세요':'청록색 안쪽으로 파고드세요'];
-  return ['내려찍기','붉은 원 밖으로 피하세요']
+  return Tide.danger816(a,h)?['내려찍기','붉은 원 밖으로 피하세요']:['내려찍기','안전합니다  ·  공격하세요']
  }
- if(b.open814>b.t)return [m.last.trap?'폭약 명중!  ·  대장 무방비':'회피 성공  ·  피해 2배',b.cd[1]?'지금 집중 공격하세요':['돌진 베기  ·  대장에게 돌진','관통 사격  ·  다시 사용 가능','얼음 폭풍  ·  대장에게 설치','흡수 강타  ·  두 번 눌러 마무리'][b.role]];
+ if(b.open814>b.t)return [m.last.trap?'돌진 차단 성공':m.last.perfect?'정밀 회피  ·  피해 2.5배':'반격 기회  ·  피해 2배',b.cd[1]?'지금 집중 공격하세요':['돌진 베기  ·  대장에게 돌진','관통 사격  ·  다시 사용 가능','얼음 폭풍  ·  대장에게 설치','흡수 강타  ·  두 번 눌러 마무리'][b.role]];
  if(b.breach&&b.t-b.breach<60)return null;
  if(m.last&&m.last.hit&&b.t-m.last.t<31)return ['대장에게 피격',['원 밖으로 피하세요','진행 방향 옆으로 회피','안쪽은 안전합니다'][m.last.kind]];
  if(b.power>=100)return ['필살기 준비 완료','오른쪽 필살기로 대장에게 돌진'];
@@ -1091,24 +1097,63 @@ function pose815(b,u){
 function sound815(b){
  var m=b.duel,a=m.attack;
  if(sound815.state!==b){sound815.state=b;sound815.cue=0;sound815.hit=0}
+ if(m.burst&&sound815.burst!==m.burst){sound815.burst=m.burst;sample814(3,.37,.65,0,.4)}
  if(a&&sound815.cue!==a.due){
  sound815.cue=a.due;sample814([6,3,7][a.kind],.28,[.64,.9,1.14][a.kind],0,.52);
  if(a.kind===1)sample814(6,.27,.75,.18,.4)
  }
  if(m.last&&m.last.t!==sound815.hit){
  sound815.hit=m.last.t;
+ if(m.last.perfect){sample814(2,.26,1.45,0,.38);sample814(7,.23,1.7,.08,.42)}
  if(m.last.trap){sample814(4,.48,.67,0,.52);sample814(5,.3,.78,.065,.52)}
- if(!m.last.hit)sample814(7,.2,1.6,.06,.52)
+ if(!m.last.hit&&!m.last.perfect)sample814(7,.2,1.6,.06,.52)
  }
 }
 
 function mTarget815(b,a){
  var x=a.x-a.ox,y=a.y-a.oy;
  b.duel.barrels.forEach(function(v){
-  if(v.gone)return;
+  if(v.gone||v.flight)return;
   var k=Math.max(0,Math.min(1,((v.x-a.ox)*x+(v.y-a.oy)*y)/(x*x+y*y||1)));
   if(Math.hypot(v.x-a.ox-k*x,v.y-a.oy-k*y)<54){
    oval(v.x,v.y-6,28,31,null,ink,5);oval(v.x,v.y-6,28,31,null,'#ffd44f',3)
   }
  })
+}
+
+function deck816(b){
+ var m=b.duel,h=b.hero,a=m.attack,v=Tide.keg816(b),n=m.barrels.filter(function(p){return !p.gone&&!p.flight}).length;
+ var ready=v&&!m.throwing&&!b.shield814&&(a||b.open814-b.t>=6);
+ if(!n)return;
+ var x=540,y=430;
+ if(ready){
+  rim(x-61,y-29,122,58,'#fac451',ink,3);
+  text(a?'돌진 차단':'폭약 투척',x,y-8,20,ink);
+  text('폭약통  × '+n,x,y+13,15,ink);
+  zone(x-61,y-29,122,58,function(){use(22,0,0)})
+ }else{
+  rim(x-49,y-18,98,36,'#0a2639','#396074',2);text('폭약통  × '+n,x,y,17,'#cee7df')
+ }
+}
+function feet816(b){
+ var h=b.hero,m=b.duel,a=m.attack;
+ if(a&&b.t<a.due){
+  var left=a.due-b.t,hot=left<=7&&!b.cd[0],r=35;
+  var safe=!Tide.danger816(a,h);
+  var hue=safe?'#39ffcf':hot?'#ffe057':'#ff6e5f';
+  var pos=1-left/(a.due-a.t);
+  g.save();g.translate(h.x,h.y+28);g.scale(1,.72);
+  g.beginPath();g.arc(0,-22,r,.19*Math.PI,.81*Math.PI);g.lineWidth=7;g.strokeStyle=ink;g.stroke();
+  g.beginPath();g.arc(0,-22,r,.19*Math.PI,(.19+.62*pos)*Math.PI);g.lineWidth=4;g.strokeStyle=hue;g.stroke();
+  g.restore();
+  if(hot&&!safe&&!m.throwing){
+   tag(h.x-25,h.y+42,50,18,ink);text('회피!',h.x,h.y+51,14,hue)
+  }
+ }else if(b.open814>b.t&&m.last){
+  var c=b.chief,k=(b.open814-b.t)/(b.open814-m.last.t);
+  var x=c.x,y=c.y+33;if(y*viewScale+viewY>360)y=c.y-87;
+  if(y*viewScale+viewY<68)return;
+  tag(x-36,y-10,72,22,ink);text(m.last.perfect?'반격 ×2.5':'반격 ×2',x,y,13,'#ffe264');
+  box(x-32,y+9,64*k,3,'#ffc34b')
+ }
 }

@@ -1,8 +1,8 @@
 'use strict';
-function channel(event){
+function channel(event,tv){
 var base=/^(127\.0\.0\.1|localhost)$/.test(location.hostname)?location.origin:'https://arena-room.gth3941.workers.dev';
 var id='섬'+Math.random().toString(36).slice(2,9),ws,pc,dc,host,code,dead=false,peers=0,ticket,offer=false,queue=[],buffer=[],remote=false,last=0,started=false,setting=false,ice,seen=0;
-var onlyWS=/rtpath=ws/.test(location.search),forceTurn=/rtpath=turn/.test(location.search);
+var onlyWS=tv||/rtpath=ws/.test(location.search),forceTurn=/rtpath=turn/.test(location.search);
 function emit(a,b){if(!dead)event(a,b)}
 function post(m){if(ws&&ws.readyState===1&&ws.bufferedAmount<180000)ws.send(JSON.stringify(m))}
 function relay(a){post({t:'relay',data:a})}
@@ -36,7 +36,7 @@ function connect(){
 function join(c){
  if(dead)return;
  code=c;emit('code',code);
- ws=new WebSocket(base.replace(/^http/,'ws')+'/ws?code='+encodeURIComponent(c)+'&id='+encodeURIComponent(id)+'&cid='+id.slice(1)+Date.now()+'&v=ew2-700');
+ ws=new WebSocket(base.replace(/^http/,'ws')+'/ws?code='+encodeURIComponent(c)+'&id='+encodeURIComponent(id)+'&cid='+id.slice(1)+Date.now()+'&v=ew2-800'+(tv?'-tv':''));
  ws.onmessage=function(e){
  var m=JSON.parse(e.data);if(dead)return;
  if(m.t==='welcome'){host=m.host===m.you;ticket=m.iceTicket;emit('host',host)}
@@ -68,14 +68,14 @@ function converge(name){
 }
 function open(mode,c){
  if(mode==='join')return join(c);
- var name=mode==='quick'?'tide700':'tide700-private';
- (mode==='quick'?rooms():Promise.resolve({rooms:[]})).then(function(m){
+ var name=tv?'tide800-view':mode==='rank'?'tide800-ranked':mode==='quick'?'tide800':'tide800-private';
+ (mode==='quick'||mode==='rank'?rooms():Promise.resolve({rooms:[]})).then(function(m){
  if(dead)return;
  return available(m,name).then(function(found){if(dead)return;if(found)return join(found);
- return rooms({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id,mode:'duel',name:name})}).then(function(r){if(!r.code)throw Error('room');join(r.code);if(mode==='quick')[1800,4700,10000].forEach(function(t){setTimeout(function(){converge(name)},t)})})})
+ return rooms({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id,mode:'duel',name:name})}).then(function(r){if(!r.code)throw Error('room');join(r.code);if(mode==='quick'||mode==='rank')[1800,4700,10000].forEach(function(t){setTimeout(function(){converge(name)},t)})})})
  }).catch(function(){emit('fail','방을 열지 못했습니다')})
 }
 var lastState=0;
-var pulse=setInterval(function(){if(dead)return;if(started){send({ping:Date.now()});if(!host&&lastState&&Date.now()-lastState>1300)relay({resync:true})}post({t:'ping',n:++last})},2000);
+var pulse=setInterval(function(){if(dead)return;if(started&&!tv){send({ping:Date.now()});if(!host&&lastState&&Date.now()-lastState>1300)relay({resync:true})}post({t:'ping',n:++last})},2000);
 return {open:open,send:send,sure:relay,close:function(){dead=true;clearInterval(pulse);post({t:'bye'});if(ws)ws.close();if(pc)pc.close()}}
 }

@@ -83,7 +83,10 @@ function hurt(s,u,a,n,heavy){
  if(s.over||!u.hp)return 0;
  if(u.inv){if(u===s.hero&&u.roll>=3&&!u.parried){u.parried=true;u.counter=55;s.perfect=s.t+27;s.power=Math.min(100,s.power+18)}return 0}
  var hero=u===s.hero;
- if(hero){n*=[1.08,.85,.73,1.2][s.role];
+ if(s.trip){
+ if(hero!==!!s.trip.k)n*=.54+.003*Math.min(s.trip.f,120);
+ else n*=1+s.trip.b*(s.trip.k?.048:.032)
+ }if(hero){n*=[1.08,.85,.73,1.2][s.role];
  n*=a===s.chief?1.6:3.5;
  if(a.rank===2)n*=1.5;
  if(s.path[0]===1)n*=.78;
@@ -113,7 +116,7 @@ function facing(s,x,y,k){
 }
 function order(s,side,a){
  if(!s.hero.hp||!s.chief.hp||s.over||!Array.isArray(a)||!Number.isFinite(a[1])||!Number.isFinite(a[2]))return;
- var h=s.hero,k=a[0],x=a[1],y=a[2],u,t,v,r=s.role,n=0;
+ if(s.trip&&side&&a[0]===16){if(s.energy>=3&&(!s.trip.tower||s.trip.tower.hp<=0)){s.energy-=3;s.trip.tower={x:bound(a[1],404,820),y:bound(a[2],114,310),hp:160}}return}var h=s.hero,k=a[0],x=a[1],y=a[2],u,t,v,r=s.role,n=0;
  if(!side){
  if(k===0){h.dx=bound(x,-100,100)/100;h.dy=bound(y,-100,100)/100;return}
  if(k===5){choose(s,x,y);return}if(k===4){if(targets(s).some(function(z){return z.id===x}))s.lock=s.lock===x?-1:x;return}
@@ -143,13 +146,13 @@ function order(s,side,a){
  }}
 function step(s){
  if(s.over)return;
- s.t++;s.teams.forEach(function(u){if(u.fall)u.fall--});phase(s);s.fx=s.fx.filter(function(f){return s.t-f[1]<15});
+ s.t++;if(s.trip){Sea.tick(s);if(s.over)return}s.teams.forEach(function(u){if(u.fall)u.fall--});phase(s);s.fx=s.fx.filter(function(f){return s.t-f[1]<15});
  var h=s.hero,c=s.chief,j=jobs[s.role],a=targets(s),t=nearest(s),i;
  for(i=0;i<4;i++)if(s.cd[i])s.cd[i]--;
  if(s.guard)s.guard--;
  [h].concat(a).forEach(function(u){['counter','pop','inv','hit','slow','atk','sw','stun','mark'].forEach(function(k){if(u[k])u[k]--})});
  if(h.roll){h.roll--;move(h,h.rx*22,h.ry*22,22)}
- else if(!h.stun)move(h,h.dx*5.9,h.dy*5.9,5.9);
+ else if(!h.stun)move(h,h.dx*5.9,h.dy*5.9,h.slow?3.1:5.9);
  if(!h.stun&&!h.atk&&d(t,h)<=j[5]){
  h.atk=s.path[0]===2?Math.round(j[7]*.8):j[7];h.sw=6;h.combo++;var big=h.counter||h.combo%3===0;h.counter=0;
  hurt(s,t,h,j[6]*(big?1.75:1),big);
@@ -174,7 +177,7 @@ function bot(s,side,hard){
  if(s.t%(hard?5:11))return;
  var h=s.hero,t=nearest(s);
  if(side){
- if(s.t>=900&&!s.bossUsed&&s.energy>=8)order(s,1,[9,512,220]);
+ if(s.trip&&s.trip.j===6&&s.t%150===0)order(s,1,[8,640,260]);if(s.t>=900&&!s.bossUsed&&s.energy>=8)order(s,1,[9,512,220]);
  if(s.t%(hard?25:66)===0&&(!s.easy||s.t>50)){
  var ids=[0,2,1,3,2,0,1,3],index=ids[(s.calls+s.cap)%8];
  if(s.teams[index].hp&&s.teams[index].rank===2)index=s.teams.slice(0,4).findIndex(function(u){return !u.hp||u.rank<2});
@@ -189,5 +192,65 @@ function bot(s,side,hard){
  if(hard&&s.blasts.length&&s.blasts[0][2]<10)order(s,0,[1,0,h.y>220?-30:30]);
  if(!s.easy||s.t%33===0)order(s,0,[2,0,0]);order(s,0,[3,0,0])
  }}
-return {army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
+return {strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
+})();
+
+var Sea=(function(){
+var names=['갑각왕 크라비','밀림의 여왕','유령 선장','심해의 문어','타락한 영웅','폭풍의 군주','빙결의 제독','용암의 거인','불멸의 해적왕','태초의 황금알'];
+var islands=['가위바위 항구','가시덩굴 숲','안개의 만','침몰한 성','검은 등대','돌풍 해협','유리 빙하','붉은 화구','망자의 왕좌','태초의 둥지'];
+var story=['항구의 닻줄이 밤마다 잘린다. 모래 속을 살펴라.','덩굴이 뱃길을 집어삼켰다. 독꽃이 피기 전에 건너라.','사라진 배의 종소리가 안개 속에 울린다.','바다 밑에서 솟은 성벽 사이로 촉수가 보인다.','등대 위에 너와 같은 얼굴의 그림자가 서 있다.','바람의 눈을 찾아 번개 사이를 가로질러라.','얼어붙은 함대가 마지막 신호를 보냈다.','검은 모래가 끓어오른다. 화구에서 벗어나라.','왕관이 두 번째 심장을 숨기고 있다.','바다의 첫 생명이 눈을 뜬다. 세 번의 변화를 견뎌라.'];
+var rule=['전선 돌파','돌격대','원거리 매복','철갑 진형','정예 습격','치유 부대','포격전','속전속결','폭주','섬의 주인'];
+var color=['#ee6347','#55bc77','#9697c9','#955ac1','#4269a6','#36bcd5','#9ce1ed','#e64b32','#663b66','#ffcf52'];
+function setup(s,k,f){
+ var n=(f-1)%100+1,b=Math.floor((n-1)/10),j=n%10,foe=k?s.hero:s.chief;
+ s.trip={k:k,f:f,b:b,j:j,w:[],phase:1,next:92};var a=s.trip;
+ var scale=.48+Math.min(100,f)*.005+Math.max(0,f-100)*.007;
+ foe.hp=foe.max=Math.round(foe.max*scale*(j===0?1.18:j===5?1.15:1));
+ if(k){s.energy=9;s.chief.hp=s.chief.max=Math.round(s.chief.max*(f===100?1.2:.81));s.hero.atk=48}
+ else {s.energy=4;s.hero.inv=45;if(j&&j!==1)Tide.order(s,1,[5+([0,0,1,2,0,1,3,2,1,0][j]),575,165])}
+ if(k){if(j===2)foe.dx=1;if(j===3)foe.atk=0;if(j===6)foe.hp=foe.max=Math.round(foe.max*1.17);if(j===5)foe.inv=32}if(j===4){if(k)foe.inv=65;else s.guard=100}
+ if(j===9)s.power=60;
+ a.limit=j===8?1350:2700;a.open=1;
+}
+function towardShip(u,p){u.x+=(p.x-u.x)*.46;u.y+=(p.y-u.y)*.46}
+function tick(s){
+ var a=s.trip;if(!a||s.over)return;
+ var bad=a.k?s.hero:s.chief,good=a.k?s.chief:s.hero,t=s.t,b=a.b,j=a.j;
+ if(a.k&&a.tower&&a.tower.hp>0&&t%39===0&&Tide.d(a.tower,bad)<226)Tide.strike(s,bad,good,14,false);
+ if(s.over)return;
+ var previousPhase=a.phase;
+ if(!j&&b===8&&!a.rose&&bad.hp<bad.max*.24){a.rose=1;bad.hp=Math.ceil(bad.max*.64)}
+ if(!j&&b===9){
+ a.phase=Math.max(previousPhase,1+(bad.hp<bad.max*.67?1:0)+(bad.hp<bad.max*.34?1:0));
+ if(a.phase>previousPhase){bad.inv=20;a.next=t+12}
+ }
+ if(t>=a.limit-1&&j===8){s.over=s.hero.hp/s.hero.max>s.chief.hp/s.chief.max?1:2;s.reason='속전속결 · 체력 판정';return}
+ if(a.k&&j===2&&t%132===0){bad.inv=16;towardShip(bad,good)}
+ if(a.k&&j===3&&t%128===0)a.w.push([good.x,good.y,66,t+28,5]);
+ if(a.k&&j===1&&t%200===0)bad.atk=0;
+ if(t>=a.next){
+ a.next=t+(j?164:119-a.phase*12);
+ var pat=j?j===5?b:j===7?5:j===9?3:-1:b===9?(Math.floor(t/75)+a.phase*2)%9:b;
+ function add(x,y,r,delay){a.w.push([Math.max(130,Math.min(835,x)),Math.max(100,Math.min(332,y)),r,t+delay,pat])}
+ if(pat===0){add(good.x-48,good.y,69,27);add(good.x+48,good.y,69,27)}
+ if(pat===1)for(var i=-1;i<=1;i++)add(good.x+95*i,good.y+i*50,61,32+i*7);
+ if(pat===2){bad.x=good.x>490?good.x-132:good.x+132;bad.mark=0;add(good.x,good.y,85,26)}
+ if(pat===3)for(var m=0;m<4;m++)add(good.x,110+m*75,52,17+m*6);
+ if(pat===4){bad.inv=15;add(good.x+good.dx*55,good.y+good.dy*55,90,25)}
+ if(pat===5)for(var l=-1;l<=1;l++)add(good.x+119*l,good.y,57,27+6*l);
+ if(pat===6)add(good.x,good.y,116,39);
+ if(pat===7){add(good.x,good.y,112,38);add(480,225,123,50)}
+ if(pat===8)add(good.x,good.y,92,24);
+ if(a.phase>1)add(480,220,81,39);
+ if(a.phase===3)add(good.x,good.y,108,46);
+ }
+ a.w=a.w.filter(function(z){
+ if(z[3]>t)return true;
+ var p={x:z[0],y:z[1]};
+ if(a.k&&a.tower&&Tide.d(a.tower,p)<z[2])a.tower.hp=Math.max(0,a.tower.hp-40);
+ if(Tide.d(p,good)<z[2]&&!s.over){Tide.strike(s,good,bad,a.k?53:16,true);if(z[4]===6)good.slow=55}
+ return false
+ })
+}
+return {names:names,islands:islands,story:story,rule:rule,color:color,setup:setup,tick:tick}
 })();

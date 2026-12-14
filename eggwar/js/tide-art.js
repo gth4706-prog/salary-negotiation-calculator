@@ -1,6 +1,6 @@
 'use strict';
-var canvas=document.querySelector('canvas'),g=canvas.getContext('2d'),ink='#112d3a',milk='#fff1cc',gold='#ffca43',red='#f65337',aqua='#52e1c8',sea='#126576',blue='#2066b1',time=0;
-g.scale(2,2);g.lineJoin='round';g.lineCap='round';
+var canvas=document.querySelector('canvas'),front=canvas.getContext('2d',{alpha:false}),surface=document.createElement('canvas'),g=surface.getContext('2d',{alpha:false}),ink='#112d3a',milk='#fff1cc',gold='#ffca43',red='#f65337',aqua='#52e1c8',sea='#126576',blue='#2066b1',time=0;
+surface.width=1440;surface.height=720;g.scale(1.5,1.5);g.lineJoin='round';g.lineCap='round';
 function at(x,y,k,a,fn){g.save();g.translate(x,y);g.rotate(a);g.scale(k,k);fn();g.restore()}
 function fill(c,b,w){if(c){g.fillStyle=c;g.fill()}if(b){g.strokeStyle=b;g.lineWidth=w||3;g.stroke()}}
 function oval(x,y,w,h,c,b,z){g.beginPath();g.ellipse(x,y,w,h,0,0,Math.PI*2);fill(c,b,z)}
@@ -42,7 +42,7 @@ at(x,y,s,Math.sin(walk)*.05,function(){
 function ocean(){
  box(0,0,960,480,sea);
  for(var i=0;i<140;i++){
- var x=(17+i*173+time*7)%1010-25,y=i*127%480;
+ var x=(17+i*173+(calm?0:time*7))%1010-25,y=i*127%480;
  pathWave(x,y,i%5===0?'#59b6ac':'#227b86')
  }
 }

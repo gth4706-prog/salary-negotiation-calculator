@@ -93,7 +93,7 @@ function recruit(s,i,x,y){
  var p=unit(u.id,bound(x,404,813),bound(y,113,328),z[2]);p.kind=i;p.rank=1;p.pop=18;p.atk=12;
  if(i===1){
   p.rush=27;
-  if(s.lane846&&!s.trip){var lane=lane846(p,h);lane.live=s.t+42;lane.lock=s.t+26;p.line846=lane}
+  if(s.lane846&&!s.trip){var lane=lane846(p,h);lane.live=s.t+42;lane.lock=s.t+26;if(s.receipt847)lane.id=s.calls;p.line846=lane}
  }
  s.teams[i]=p
 }
@@ -832,6 +832,19 @@ function aid838(s){
 }
 function order(s,side,a){
  if(!s.hero.hp||!s.chief.hp||s.over||!Array.isArray(a)||!Number.isFinite(a[1])||!Number.isFinite(a[2]))return;
+ if(side&&s.receipt847&&a[0]===25){
+  var runner=s.teams[1],line=runner.line846;
+  if(!(a[3]>0&&a[3]===(a[3]|0)&&a[4]>0&&a[4]===(a[4]|0)))return;
+  var status=!runner.hp||!line?3:line.id!==a[3]?4:s.t>=line.lock?2:1;
+  if(status===1)command(s,12,a[1],a[2]);
+  s.reply847=[a[4],status];return
+ }
+ if(side&&s.receipt847&&a[0]===6&&a[3]>0&&a[3]===(a[3]|0)){
+  var born=s.calls;
+  command(s,6,a[1],a[2]);
+  if(s.calls!==born&&s.teams[1].line846)s.teams[1].line846.id=a[3];
+  return
+ }
  if(!side&&s.run822&&s.run822.dashing843&&a[0]!==0)return;
  if(!side&&s.duel&&a[0]===22){throw816(s);return}
  if(side&&a[0]===23){

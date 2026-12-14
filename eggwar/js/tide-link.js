@@ -1,4 +1,14 @@
 'use strict';
+function classify820(stats){
+ var pair=null;
+ stats.forEach(function(r){if(r.type==='transport'&&r.selectedCandidatePairId)pair=stats.get(r.selectedCandidatePairId)});
+ if(!pair)return 'RTC';
+ var l=stats.get(pair.localCandidateId),r=stats.get(pair.remoteCandidateId);
+ if(l&&l.candidateType==='relay'||r&&r.candidateType==='relay')return 'TURN';
+ var direct=['host','srflx','prflx'];
+ return l&&r&&direct.indexOf(l.candidateType)>=0&&direct.indexOf(r.candidateType)>=0?'P2P':'RTC'
+}
+
 function channel(event,tv){
 var base=/^(127\.0\.0\.1|localhost)$/.test(location.hostname)?location.origin:'https://arena-room.gth3941.workers.dev';
 var id='섬'+Math.random().toString(36).slice(2,9),ws,pc,dc,host,code,dead=false,peers=0,ticket,offer=false,queue=[],buffer=[],remote=false,last=0,started=false,setting=false,ice,seen=0;
@@ -6,9 +16,16 @@ var onlyWS=tv||/rtpath=ws/.test(location.search),forceTurn=/rtpath=turn/.test(lo
 function emit(a,b){if(!dead)event(a,b)}
 function post(m){if(ws&&ws.readyState===1&&ws.bufferedAmount<180000)ws.send(JSON.stringify(m))}
 function relay(a){post({t:'relay',data:a})}
-function send(a){if(dc&&dc.readyState==='open'&&dc.bufferedAmount<24000){try{dc.send(JSON.stringify(a));return}catch(e){}}relay(a)}
+var bypass820=false,reading820=false,lastStats820=0;
+function inspect820(){
+ if(!pc||!pc.getStats||!dc||dc.readyState!=='open'||dead||bypass820||reading820)return;
+ reading820=true;lastStats820=Date.now();
+ try{pc.getStats().then(function(stats){if(!dead&&!bypass820&&dc.readyState==='open')emit('ice820',classify820(stats))}).catch(ignore).then(function(){reading820=false})}catch(e){reading820=false}
+}
+function path820(force){bypass820=force;emit('path',!force&&dc&&dc.readyState==='open'?'RTC':'WS');if(!force)inspect820()}
+function send(a){if(!bypass820&&dc&&dc.readyState==='open'&&dc.bufferedAmount<24000){try{dc.send(JSON.stringify(a));return}catch(e){}}relay(a)}
 function receive(m){if(!m||dead)return;if(m.sig){signal(m.sig);return}
- if(m.s)lastState=Date.now();if(m.ping){send({pong:m.ping});return}
+ if(m.ping){send({pong:m.ping});return}
  if(m.pong){emit('rtt',Math.max(0,Date.now()-m.pong));return}
  emit('data',m)
 }
@@ -21,7 +38,7 @@ function signal(a){
 }
 function ignore(){}
 function describe(s){return pc.setLocalDescription(s).then(function(){relay({sig:{s:s}})})}
-function bind(c){dc=c;c.onmessage=function(e){var m;try{m=JSON.parse(e.data)}catch(e2){return}receive(m)};c.onopen=function(){emit('path','RTC')};c.onclose=function(){emit('path','WS')}}
+function bind(c){dc=c;c.onmessage=function(e){var m;try{m=JSON.parse(e.data)}catch(e2){return}receive(m)};c.onopen=function(){if(!bypass820){emit('path','RTC');inspect820()}};c.onclose=function(){emit('path','WS')}}
 function connect(){
  if(setting||onlyWS||!window.RTCPeerConnection)return;setting=true;
  Promise.race([fetch(base+'/ice',{cache:'no-store',headers:ticket?{Authorization:'Bearer '+ticket}:{}}).then(function(r){return r.json()}).catch(ignore),new Promise(function(done){setTimeout(done,1250)})]).then(function(data){
@@ -75,7 +92,7 @@ function open(mode,c){
  return rooms({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id,mode:'duel',name:name})}).then(function(r){if(!r.code)throw Error('room');join(r.code);if(mode==='quick'||mode==='rank')[1800,4700,10000].forEach(function(t){setTimeout(function(){converge(name)},t)})})})
  }).catch(function(){emit('fail','방을 열지 못했습니다')})
 }
-var lastState=0;
-var pulse=setInterval(function(){if(dead)return;if(started&&!tv){send({ping:Date.now()});if(!host&&lastState&&Date.now()-lastState>1300)relay({resync:true})}post({t:'ping',n:++last})},2000);
-return {open:open,send:send,sure:relay,close:function(){dead=true;clearInterval(pulse);post({t:'bye'});if(ws)ws.close();if(pc)pc.close()}}
+
+var pulse=setInterval(function(){if(dead)return;if(started&&!tv){if(Date.now()-lastStats820>=6000)inspect820();send({ping:Date.now()});}post({t:'ping',n:++last})},2000);
+return {path820:path820,open:open,send:send,sure:relay,close:function(){dead=true;clearInterval(pulse);post({t:'bye'});if(ws)ws.close();if(pc)pc.close()}}
 }

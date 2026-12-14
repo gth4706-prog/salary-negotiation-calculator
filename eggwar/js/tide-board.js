@@ -814,7 +814,8 @@ function board(){
  hp(h,24,'Lv.'+(1+b.path.length)+'  '+(b.trip&&!b.trip.j&&side?Sea.names[b.trip.b]:job[0]),side?'#ff8190':'#59edff');hp(c,561,b.hunt814&&b.shield814?'대장  ·  방패 보호 중':b.hunt814&&b.trip.j?'격파 목표  ·  '+Tide.jobs[b.cap+4][0]:b.trip&&!b.trip.j&&!side?Sea.names[b.trip.b]:Tide.jobs[b.cap+4][0],side?'#59edff':'#ff8190');
  var secs=Math.ceil(((b.trip?b.trip.limit:2700)-b.t)/TICKS_PER_SECOND);
  cabin811(405,-16,140,72);tack811(418,25,3);tack811(532,25,3);text(Math.floor(secs/60)+':'+('0'+secs%60).slice(-2),475,26,29,secs<=10?red:milk);btn(855,7,92,37,'나가기',function(){quit=true;fire88=drag=cast=null;if(!side)order(0,0,0)},milk,15);
- if(online||diag)text((online?route+' '+rtt+'ms':'연습'),352,26,13,milk);
+ if(online||diag)text((online?(route==='RTC'?ice820:route)+' '+(rtt?rtt+'ms':'…'):'연습'),352,26,13,milk);
+ if(diag&&online&&rescue820){var q820=rescue820;tag(315,59,330,25,ink);text((host?'호스트':'게스트  ·  최대 간격 '+Math.round(q820.gap||0)+'ms')+(q820.locked?'  ·  WS 전환 '+(q820.reason||''):'')+(host?'':'  ·  대기 '+orders.length),480,71,14,milk)}
  if(!side)rail811(394,86,false);
  box(24,47,272*Math.min(1,b.xp/Tide.threshold(b)),4,gold);
  if(side)box(0,343,960,55,ink);
@@ -854,7 +855,7 @@ function frame(now){
  if(s.over){if(online)wire.sure({m:match,s:s,a:recv});finishBlow()}
  }else{
  if(ghost&&!ghost.over&&ghost.t<s.t+6)Tide.step(ghost);
- if(++lag%3===0)sendOrders();
+ if(++lag%3===0){monitor820(now);sendOrders()}
  if(now-netAt>12000)leave('판정 신호가 12초간 도착하지 않았습니다')
  }
  }

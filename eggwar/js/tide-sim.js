@@ -354,6 +354,7 @@ function hurt(s,u,a,n,heavy,style){
  if(!u.hp)u.fall=17;if(!u.hp&&s.lock===u.id)s.lock=-1;
  if(!hero){s.chain=s.chainEnd>s.t?s.chain+1:1;s.chainEnd=s.t+45;s.chainDmg=s.chain===1?n:s.chainDmg+n;s.best=Math.max(s.best||0,s.chain)}
  s.fx.push([++s.seq,s.t,Math.round(a.x),Math.round(a.y),Math.round(u.x),Math.round(u.y),n,heavy?1:0,u.id,style||0]);
+ if(!s.hunt814&&!u.hp)s.fx[s.fx.length-1].push(1);
  if(s.hunt814){var fx=s.fx[s.fx.length-1];fx.push(!u.hp?1:0,u===s.chief?'대장':hero?'나':army[u.kind][0],a.id);s.events814.push(fx);if(s.events814.length>24)s.events814.shift()}
  if(!u.hp&&hero&&s.trip&&s.trip.reserve){
  var a2=s.trip;a2.reserve=false;a2.wave=2;a2.land=s.t+68;

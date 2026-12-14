@@ -21,6 +21,14 @@ var talents=[
  [['연쇄','주변 추가타'],['흡혈','피해 6.5% 회복'],['가속','회피 대기 −41%']],
  [['일격','강타 +65%'],['불사','치명상 1회 버팀'],['각성','필살기 즉시 충전']]
 ];
+function twins(s){
+ if(!s.trip||!s.trip.k||s.bossUsed||s.t<300)return null;
+ for(var i=0;i<4;i++)for(var j=i+1;j<4;j++){
+  var a=s.teams[i],b=s.teams[j];
+  if(a.hp&&b.hp&&a.rank===2&&b.rank===2&&d(a,b)<98)return [a,b]
+ }
+ return null
+}
 function recruit(s,i,x,y){
  var u=s.teams[i],z=army[i],h=s.hero;
  if(!z||s.energy<z[1]||i===4&&(s.t<(s.trip&&s.trip.k?450:900)||s.bossUsed)||u.hp&&u.rank>=2)return;
@@ -201,6 +209,36 @@ function castJob(s,x,y){
  else{p.ox=h.x;p.oy=h.y;s.lunge=p;h.roll=0;s.cd[1]=115}
 }
 
+function reticle88(s,x,y){
+ var h=s.hero,j=jobs[s.role],r=j[5],a=targets(s),l=Math.hypot(x,y),best=null,dist=Infinity;
+ if(l<7){var near=nearest(s);if(d(near,h)<=r)best=near}
+ else a.forEach(function(u){
+  var dx=u.x-h.x,dy=u.y-h.y,z=d(u,h),along=(dx*x+dy*y)/l,off=Math.abs(dx*y-dy*x)/l;
+  if(z<=r&&along>=0&&off<=(s.role===0||s.role===3?60:42)&&off+.18*z<dist){dist=off+.18*z;best=u}
+ });
+ var v=best?{x:best.x-h.x,y:best.y-h.y}:l<7?facing(s,0,0,2):{x:x,y:y};
+ var n=Math.hypot(v.x,v.y)||1;
+ return {target:best,x:v.x/n,y:v.y/n,r:r}
+}
+function swing88(s,x,y){
+ var h=s.hero,j=jobs[s.role];
+ if(!s.direct||h.atk||h.stun||h.roll||s.lunge)return;
+ var plan=reticle88(s,x,y),t=plan.target;
+ h.sw=6;
+ s.stroke={t:s.t,x:plan.x,y:plan.y,r:t?d(h,t):plan.r};
+ if(!t){s.miss=s.t+12;h.atk=6;return}
+ h.atk=s.path[0]===2?Math.round(j[7]*.8):j[7];h.combo++;
+ var big=h.combo%3===0,counter=h.counter;h.counter=0;
+ var landed=hurt(s,t,h,Math.round(j[6]*(counter?2.25:big?(s.trip?2:1.75):(s.trip?1.22:1))),big||!!counter,counter?7:big?8:1+s.role);
+ if(soloHero(s)&&landed&&big&&t.hp)s.beat={id:t.id,end:s.t+27};
+ targets(s).forEach(function(u){
+  if(u===t||s.over)return;
+  if(s.path[1]===0&&d(t,u)<166)hurt(s,u,h,9,false);
+  if(s.role===2&&d(t,u)<88)hurt(s,u,h,10,false);
+  if(soloHero(s)&&big&&s.role===0&&d(u,h)<125)hurt(s,u,h,17,false,1)
+ })
+}
+
 function timingOrder(s,side,k){
  if(!s.trip||!!s.trip.k!==!!side)return;
  if(!side&&k===19){
@@ -234,6 +272,15 @@ function timingOrder(s,side,k){
 
 function order(s,side,a){
  if(!s.hero.hp||!s.chief.hp||s.over||!Array.isArray(a)||!Number.isFinite(a[1])||!Number.isFinite(a[2]))return;
+ if(a[0]===21&&side){
+  var pair=twins(s);if(!pair||s.teams[4].hp||s.energy<2)return;
+  var x0=(pair[0].x+pair[1].x)/2,y0=(pair[0].y+pair[1].y)/2;
+  pair.forEach(function(z){z.hp=0;z.fall=0;if(s.lock===z.id)s.lock=-1});
+  s.energy-=2;s.calls++;s.bossUsed=true;
+  var giant=unit(6,x0,y0,army[4][2]);giant.kind=4;giant.rank=1;giant.pop=18;giant.atk=8;s.teams[4]=giant;
+  s.joined=s.t;return
+ }
+ if(a[0]===20&&!side&&s.direct){swing88(s,a[1],a[2]);return}
  if(a[0]===18||a[0]===19){timingOrder(s,side,a[0]);return}
  if(s.trip&&s.trip.crab&&side&&a[0]===17){
  var crab=s.trip.crab;if(!crab.due)return;
@@ -300,7 +347,7 @@ function step(s){
  else if(!h.stun)move(h,h.dx*5.9,h.dy*5.9,h.slow?3.1:5.9);
  if(s.over)return;
  if(!t.hp)t=nearest(s);
- if(!s.lunge&&!h.stun&&!h.atk&&d(t,h)<=j[5]){
+ if(!s.direct&&!s.lunge&&!h.stun&&!h.atk&&d(t,h)<=j[5]){
  h.atk=s.path[0]===2?Math.round(j[7]*.8):j[7];h.sw=6;h.combo++;var counter=h.counter,big=counter||h.combo%3===0;h.counter=0;
  var landed=hurt(s,t,h,j[6]*(counter?2.25:big?1.75:1),big,counter?7:0);
  if(landed&&soloHero(s)&&h.combo%3===0&&t.hp)s.beat={id:t.id,end:s.t+27};
@@ -350,7 +397,7 @@ function bot(s,side,hard){if(s.over)return;
  if(hard&&s.blasts.length&&s.blasts[0][2]<10)order(s,0,[1,0,h.y>220?-30:30]);
  if(!s.easy||s.t%33===0)order(s,0,[2,0,0]);order(s,0,[3,0,0])
  }}
-return {plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
+return {twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
 })();
 
 var Sea=(function(){

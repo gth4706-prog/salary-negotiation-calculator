@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=830',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=840',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  var o=audio.createOscillator(),a=audio.createGain(),t=audio.currentTime;
@@ -68,13 +68,13 @@ function order(k,x,y){
 }
 function zone(x,y,w,h,fn){buttons.push({x:x,y:y,w:w,h:h,f:fn})}
 function btn(x,y,w,h,t,fn,c,n){
- tag(x,y+4,w,h,'#081e29');tag(x,y,w,h,c||gold,ink);text(t,x+w/2,y+h/2+1,n||20,c===red||c===blue?milk:ink);zone(x,y,w,h,fn)
+ medal(x,y,w,h,c||gold);text(t,x+w/2,y+h/2+1,n||20,c===red||c===blue?milk:ink);zone(x,y,w,h,fn)
 }
 function titleBar(label,back){
  box(0,0,960,58,ink);text(label,480,31,23);text('EGG WAR   /   II',930,31,14,gold,'right');btn(19,8,103,38,'‹  돌아가기',back,milk,16)
 }
 var hunt=false,trophies=readPort('ew.harbor83',[{},{}]);
-function harborCrab(x,y,size,t,pose,broken){
+function harborCrab(x,y,size,t,pose,broken){if(painted('king')){var im=paint.king,w=im.naturalWidth*.5,z=size*166;oval(x,y+z*.17,z*.39,z*.09,'#461e1955');g.drawImage(im,pose>.24?w:0,0,w,im.naturalHeight,x-z/2,y-z*.67,z,z);if(broken){star(x-28,y-30,8,gold);star(x+21,y-25,6,gold)}return}
  at(x,y,size,0,function(){
  oval(0,30,63,13,'#47152c44');
  var shell=broken?'#e59267':'#eb4b31';
@@ -104,8 +104,8 @@ function huntView(){
  ocean();titleBar('가위바위 항구    /    보스 도전',function(){leave()});
  tag(33,80,412,351,ink);oval(240,226,126,126,'#1c5762');
  for(var j=0;j<3;j++)oval(240,228,128+j*9,128+j*9,null,'#50828a',1);
- harborCrab(239,234,1.96,time*30,calm?.3:.5+.45*Math.sin(time*3),false);
- tag(90,335,295,55,gold,ink);text('갑각왕 크라비',238,361,31,ink);
+ harborCrab(239,261,1.68,time*30,calm?.3:.5+.45*Math.sin(time*3),false);
+ text('갑각왕 크라비',238,361,31,gold);
  text('10층 미리 도전  ·  탑 진행도 유지',238,409,15,milk);
  [0,1].forEach(function(k){
  var y=81+k*182,rec=trophies[k]||{},col=k?gold:aqua;
@@ -130,7 +130,7 @@ function crabZone(b){
  oval(0,-28,9,9,null,ink,6);poly([0,-20,0,21],null,ink,6);poly([-17,-10,17,-10],null,ink,6);
  path('M-30 -2L-17 4L-23 5Q0 29 23 5L17 4L30 -2Q28 21 0 28Q-28 21 -30 -2Z',ink)
  });
- tag(p.x+76,p.y-15,105,30,ink);text(held?'고정 완료':c.sent?'이동 중':'닻 터치',p.x+128,p.y,16,held?aqua:gold);if(c.sent&&b.teams[c.binder].hp){var u=b.teams[c.binder];poly([u.x,u.y,p.x,p.y],null,ink,5);poly([u.x,u.y,p.x,p.y],null,gold,2)}
+ if(c.sent&&b.teams[c.binder].hp){var u=b.teams[c.binder];poly([u.x,u.y,p.x,p.y],null,ink,5);poly([u.x,u.y,p.x,p.y],null,gold,2)}
  }else{
  box(101,c.y-63,758,126,'#c5312444');
  for(var j=-1;j<=1;j+=2){
@@ -141,12 +141,22 @@ function crabZone(b){
  box(102,c.y-63,378*k,126,'#bc302535');box(858-378*k,c.y-63,378*k,126,'#bc302535')
  }
 }
+function anchorButton(p){return {x:p.x+84,y:34+.81*p.y-22,w:132,h:44}}
+function parryNow(b){
+ var c=b.trip&&b.trip.crab;
+ return c&&!b.trip.k&&b.role===0&&!b.cd[0]&&c.due>b.t&&c.due-b.t<=5
+}
 function crabNote(b){
- var c=b.trip.crab,msg=c.due?(b.trip.k?'닻으로 병사 보내기':'위아래로 피하기')+'  '+((c.due-b.t)/30).toFixed(1)+'초':c.open>b.t?'껍질 파괴   ·   피해 2배':c.fail>b.t?'집게에 잡혔다!':'갑각왕   ·   집게 저지 '+c.breaks+'회';
- var hx=480;if(b.hero.y<155&&Math.abs(b.hero.x-480)<195||b.chief.y<155&&Math.abs(b.chief.x-480)<195)hx=746;if(b.trip.k&&c.due&&c.sent){var unit=b.teams[c.binder];msg=unit&&unit.hp&&unit.binding>=c.start?(Tide.d(unit,c.anchor)<78?'닻 고정 · 유지하세요':'닻으로 이동 중'):'병사 손실 · 닻을 다시 눌러요'}if(c.due&&b.trip.k&&!b.teams.some(function(u){return u.hp}))msg='먼저 병사를 소환하세요';tag(hx-145,59,290,35,ink);text(msg,hx,76,17,c.due?gold:c.open>b.t?aqua:milk)
+ var c=b.trip.crab;
+ if(b.trip.k&&c.due){
+ var p=anchorButton(c.anchor),u=b.teams[c.binder],alive=c.sent&&u&&u.hp&&u.binding>=c.start,held=alive&&Tide.d(u,c.anchor)<78;
+ medal(p.x,p.y,p.w,p.h,held?aqua:gold);text(held?'고정 완료':alive?'이동 중':'닻 터치',p.x+66,p.y+22,18,ink)
+ }
+ var msg=parryNow(b)?'지금 회피!  ·  돌진 베기':c.due?(b.trip.k?'닻으로 병사 보내기':'위아래로 피하기')+'  '+((c.due-b.t)/30).toFixed(1)+'초':c.open>b.t?'껍질 파괴   ·   피해 2배':c.fail>b.t?'집게에 잡혔다!':'갑각왕   ·   집게 저지 '+c.breaks+'회';
+ var hx=480;if(b.hero.y<155&&Math.abs(b.hero.x-480)<195||b.chief.y<155&&Math.abs(b.chief.x-480)<195)hx=(b.trip.k?b.chief:b.hero).x>531?337:746;if(b.trip.k&&c.due&&c.sent){var unit=b.teams[c.binder];msg=unit&&unit.hp&&unit.binding>=c.start?(Tide.d(unit,c.anchor)<78?'닻 고정 · 유지하세요':'닻으로 이동 중'):'병사 손실 · 닻을 다시 눌러요'}if(c.due&&b.trip.k&&!b.teams.some(function(u){return u.hp}))msg='먼저 병사를 소환하세요';tag(hx-145,59,290,35,ink);text(msg,hx,76,17,c.due?gold:c.open>b.t?aqua:milk)
 }
 
-function portHome(){
+function portHome(){if(painted('home')&&painted('crew'))splash();else{
  ocean();
  oval(716,242,277,263,'#0b5366');oval(716,242,251,239,'#fde39b');oval(716,242,232,222,'#ffad4b');
  for(var i=0;i<18;i++)at(716,242,1,i*.349,function(){poly([0,0,213,-24,213,24],'#ffbf57')});
@@ -155,14 +165,14 @@ function portHome(){
  poly([0,0,450,0,365,480,0,480],ink);
  text('계란들의 전쟁     /     90초 결투',45,53,17,aqua,'left');
  at(43,131,1,-.065,function(){text('EGG WAR',3,7,72,'#041c2b','left');text('EGG WAR',0,0,72,milk,'left');text('II',307,0,72,gold,'left')});
- text('두 탑의 항해',44,204,42,gold,'left');
+ text('두 탑의 항해',44,204,42,gold,'left');}
  btn(39,245,151,64,'통곡의 탑',function(){setSail(0)},aqua,21);
  btn(193,245,151,64,'수성의 탑',function(){setSail(1)},gold,21);
  btn(39,322,204,66,'실시간 대전',function(){notice='';go('lobby')},milk,21);
  btn(246,322,98,66,'연습',function(){voyage=false;go('roles')},milk,18);
  btn(42,420,117,37,sound?'소리 켜짐':'소리 꺼짐',function(){sound=!sound;try{localStorage.setItem('tide.sfx',sound?'on':'off')}catch(e){}},milk,15);
  btn(168,420,104,37,'전체 화면',function(){var e=document.documentElement;if(document.fullscreenElement)document.exitFullscreen();else if(e.requestFullscreen)e.requestFullscreen().catch(function(){})},milk,15);
- btn(277,420,121,37,calm?'저자극 켜짐':'저자극 꺼짐',function(){calm=!calm;savePort('ew.calm',calm)},milk,15);tag(503,411,412,43,ink);btn(505,412,148,41,calm?'진동 중지':haptics?'진동 켜짐':'진동 꺼짐',function(){if(calm){calm=false;haptics=true}else haptics=!haptics;savePort('ew.calm',calm);savePort('ew.vibe',haptics)},milk,16);btn(658,407,260,51,'보스 도전   ·   크라비  ›',function(){go('hunt')},gold,20)
+ btn(277,420,121,37,calm?'저자극 켜짐':'저자극 꺼짐',function(){calm=!calm;savePort('ew.calm',calm)},milk,15);btn(505,412,148,41,calm?'진동 중지':haptics?'진동 켜짐':'진동 꺼짐',function(){if(calm){calm=false;haptics=true}else haptics=!haptics;savePort('ew.calm',calm);savePort('ew.vibe',haptics)},milk,16);btn(658,407,260,51,'보스 도전   ·   크라비  ›',function(){go('hunt')},gold,20)
 }
 function roles(){
  ocean();titleBar('90초 결투  /  생존 시 남은 체력 비율로 승부',function(){leave()});
@@ -182,15 +192,15 @@ function roles(){
 function pick(){
  ocean();titleBar((side?'전략가':'영웅')+'  /  직업 선택',function(){if(online)leave();else go(hunt?'hunt':voyage?'chart':'roles')});
  var a=Tide.jobs[side*4+kit];
- tag(36,79,345,362,side?'#ff996d':aqua,ink);
- pirate(198,212,1.94,side,false,0,0,kit+side*4);
- text(a[0],204,341,32,ink);text('체력 '+Math.round(a[4]*(side?8:2.3)*(side&&voyage?(floorNo===100?1.2:.81):1))+'    /    사거리 '+a[5],204,374,17,ink);
+ tag(36,79,345,362,ink);oval(208,207,116,116,wash(0,90,200,220,'#f0be68','#88502b'),gold,3);
+ pirate(204,228,1.87,side,false,0,0,kit+side*4);
+ text(a[0],204,341,32,gold);text('체력 '+Math.round(a[4]*(side?8:2.3)*(side&&voyage?(floorNo===100?1.2:.81):1))+'    /    사거리 '+a[5],204,374,17,milk);
  for(var i=0;i<4;i++)(function(j){
  var x=397+264*(j%2),y=80+85*Math.floor(j/2),k=4*side+j;
  tag(x,y,252,72,kit===j?gold:milk,ink);pirate(x+46,y+39,.48,side,false,0,0,k);text(Tide.jobs[k][0],x+153,y+38,21,ink);
  zone(x,y,252,72,function(){if(!meReady)kit=j})
  })(i);
- tag(397,257,516,92,ink);text(a[1],422,284,20,gold,'left');text(a[2],422,320,17,milk,'left');text(a[3],889,285,15,aqua,'right');
+ tag(397,257,516,92,ink);text(a[1],422,284,20,gold,'left');text(voyage&&!side&&kit===0?'공격 직전 회피 → 1.8초 안에 돌진 베기':voyage&&!side&&kit===1?'보스와 병사를 관통하거나 단독 보스를 멀리서 맞히세요.':a[2],422,320,16,milk,'left');text(a[3],889,285,15,aqua,'right');
  if(!voyage&&(!online||host))btn(55,392,293,43,['해변 · 기본','화산 · 중앙 폭발','설원 · 중앙 회복'][terrain]+'  ↻',function(){if(!meReady)terrain=(terrain+1)%3},milk,17);
  btn(397,368,515,66,online&&meReady?'상대 선택 대기 중…':'전투 시작     ›',function(){
  var enemy=Math.floor(Math.random()*4);
@@ -236,13 +246,17 @@ var haptics=readPort('ew.vibe',true),calm=readPort('ew.calm',!!(window.matchMedi
 function chart(){
  ocean();titleBar(side?'수성의 탑  /  요새를 지켜라':'통곡의 탑  /  섬을 탈환하라',function(){leave()});
  var b=Math.floor(((floorNo-1)%100)/10),hi=logbook[side]+1;
- var points=[[95,304],[188,249],[133,148],[250,117],[312,207],[299,316],[411,296],[443,198],[396,111],[538,132]];
+ var points=[[86,297],[183,215],[94,122],[239,109],[319,195],[270,304],[409,298],[510,224],[396,111],[528,110]];
  g.setLineDash([6,7]);poly(points.flat(),null,milk,3);g.setLineDash([]);
  points.forEach(function(p,i){
  var open=i*10<hi;
- oval(p[0],p[1]+4,40,25,ink);oval(p[0],p[1],39,24,i===b?gold:open?milk:'#46868b',ink);
- text((i*10+1)+'–'+(i*10+10),p[0],p[1],16,ink);
- if(open){if(i===b)pirate(p[0],p[1]-36,.42,side,false,0,0,side?4:0);zone(p[0]-40,p[1]-26,80,54,function(){floorNo=Math.min(hi,i*10+10)})}
+ if(painted('isles')){
+ if(i===b)oval(p[0],p[1]+12,48,23,'#ffd45977',gold,3);
+ g.save();g.globalAlpha=open?1:.7;tile('isles',i,p[0],p[1]-7,i===b?97:84);g.restore()
+ }
+ tag(p[0]-38,p[1]+23,76,22,ink);
+ text((i*10+1)+'–'+(i*10+10),p[0],p[1]+34,15,i===b?gold:milk);
+ if(open){zone(p[0]-45,p[1]-45,90,90,function(){floorNo=Math.min(hi,i*10+10)})}
  });
  tag(591,78,347,314,ink);
  text(floorNo>100?'무한 심연   +'+(floorNo-100):Sea.islands[b],763,116,29,gold);
@@ -279,7 +293,7 @@ function recap(){
  text(hunt?(win?'갑각왕 격파':'도전 실패'):win?(f===100?'태초의 봉인 해제':side?'방어 성공':'점령 성공'):'패배',480,173,46,gold);
  text(s.trip.crab?('집게 저지 '+s.trip.crab.breaks+'회    ·    실패 '+s.trip.crab.misses+'회    ·    훈장 '+(s.trip.crab.stars||0)+'/3'):win?(f===100?'무한 심연이 열렸습니다':f%10?'다음 항로를 발견했습니다':Sea.names[s.trip.b]+' 격파'):side?'방패병을 대장 근처에 배치해 보세요':'위험 구역을 벗어나며 반격하세요',480,229,19);
  text('전투 '+(s.t/30).toFixed(1)+'초     ·     피해 '+s.damage[side]+(side?'     ·     소환 '+s.calls+'회':'     ·     최고 '+(s.best||0)+'연타')+'     ·     '+(saved?(hunt?'탑 진행도 유지':'이 기기에 진행도 저장'):'저장 실패'),480,267,16,aqua);
- btn(179,326,177,53,hunt?'도전 목록':'항해도',function(){go(hunt?'hunt':'chart')},milk);
+ if(s.trip.crab)for(var si=0;si<3;si++)star(442+si*38,298,15,si<s.trip.crab.stars?gold:'#53697a');btn(179,326,177,53,hunt?'도전 목록':'항해도',function(){go(hunt?'hunt':'chart')},milk);
  btn(367,326,196,53,'다시 보기',watch,aqua);
  btn(574,326,208,53,win&&!hunt?'다음 층  ›':'다시 도전',function(){if(win&&!hunt)floorNo=f+1;raidStart()})
 }
@@ -293,7 +307,7 @@ function watchView(){
  btn(702,378,213,55,'결과로',function(){go('result')},milk)
 }
 function beast(u,b){
- if(b.trip.crab){var cc=b.trip.crab;harborCrab(u.x,u.y,.79,b.t,cc.due?1-(cc.due-b.t)/(cc.due-cc.start):0,cc.open>b.t);box(u.x-38,u.y-54,76,7,ink);box(u.x-37,u.y-53,74*u.hp/u.max,5,cc.open>b.t?gold:red);return}
+ if(b.trip.b&&painted('beasts')){tile('beasts',b.trip.b,u.x,u.y-10-(u.sw?6:0),u.sw?115:99);return}if(b.trip.crab){var cc=b.trip.crab;harborCrab(u.x,u.y,.79,b.t,cc.due?1-(cc.due-b.t)/(cc.due-cc.start):0,cc.open>b.t);return}
  var a=b.trip,t=b.t,ix=a.b,x=u.x,y=u.y,col=Sea.color[ix],k=.79+.07*a.phase;
  if(t<23)k*=.65+.35*t/23;
  var swing=u.sw?u.sw*.12:0;

@@ -47,7 +47,7 @@ function command(s,k,x,y){
  var f=y===1?6.283*i/a.length:0;
  u.tx=bound(y===1?s.hero.x+85*Math.cos(f):y===2?s.chief.x+67*Math.cos(6.283*i/a.length):x,134,829);
  u.ty=bound(y===1?s.hero.y+74*Math.sin(f):y===2?s.chief.y+67*Math.sin(6.283*i/a.length):y,106,338);
- u.mark=105
+ u.mark=105;if(s.trip&&s.trip.k&&y===2)Formation.rally(s,u)
  });return
  }
  if(k>=11&&k<=15){var u=s.teams[k-11];if(u&&u.hp){u.tx=bound(x,134,829);u.ty=bound(y,106,338);u.mark=120}}
@@ -80,11 +80,22 @@ function targets(s){return s.teams.concat(s.chief).filter(function(u){return u.h
 function nearest(s){var a=targets(s),h=s.hero;a.sort(function(u,v){return d(u,h)-d(v,h)});return a.filter(function(u){return u.id===s.lock})[0]||a[0]||s.chief}
 function move(u,x,y,v){var a=Math.min(1,v/(Math.hypot(x,y)||1));u.x=bound(u.x+x*a,134,829);u.y=bound(u.y+y*a,106,338)}
 function toward(u,t,v){move(u,t.x-u.x,t.y-u.y,v)}
+function soloHero(s){return s.trip&&!s.trip.k}
+function grantRiposte(s){
+ if(s.role!==0||!soloHero(s)||s.lastRoll===undefined||s.t-s.lastRoll>5||s.lastGrant===s.lastRoll)return;
+ s.lastGrant=s.lastRoll;s.riposte=s.t+54;s.cd[1]=0
+}
 function hurt(s,u,a,n,heavy,style){
  if(s.over||!u.hp)return 0;
  if(u===s.hero&&s.trip&&s.trip.land>s.t)return 0;
- if(u.inv){if(u===s.hero&&u.roll>=3&&!u.parried){u.parried=true;u.counter=55;s.perfect=s.t+27;s.power=Math.min(100,s.power+18)}return 0}
- var hero=u===s.hero;
+ if(u.inv){
+ if(u===s.hero&&!u.parried){
+ if(soloHero(s)&&!s.trip.crab&&s.role===0&&s.t-s.lastRoll<=5)grantRiposte(s);
+ if(u.roll>=3){u.parried=true;u.counter=55;s.perfect=s.t+27;s.power=Math.min(100,s.power+18)}
+ }
+ return 0
+ }
+ var hero=u===s.hero;if(s.trip&&s.trip.k)n=Formation.damage(s,u,a,n,style);
  if(s.trip){
  if(s.trip.crab&&hero===!!s.trip.k&&s.trip.crab.open<=s.t)n*=.58;
  if(hero!==!!s.trip.k)n*=.54+.003*Math.min(s.trip.f,120);
@@ -127,6 +138,17 @@ function facing(s,x,y,k){
  if(l<7){if(k===1&&Math.hypot(h.dx,h.dy)>.01){x=h.dx;y=h.dy}else{x=t.x-h.x;y=t.y-h.y}}
  l=Math.hypot(x,y)||1;return {x:x/l,y:y/l}
 }
+function inline(h,b,v){
+ var x=b.x-h.x,y=b.y-h.y;
+ return d(h,b)<430&&x*v.x+y*v.y>=0&&Math.abs(x*v.y-y*v.x)<54
+}
+function aim(s,x,y){
+ var h=s.hero,v=facing(s,Math.round(x),Math.round(y),2),list=targets(s),ids=[];
+ list.forEach(function(b){if(!b.inv&&inline(h,b,v))ids.push(b.id)});
+ var reward=!!(soloHero(s)&&s.role===1&&ids.indexOf(s.chief.id)>=0&&
+  (ids.length>=2||list.length===1&&d(h,s.chief)>=240));
+ return {x:v.x,y:v.y,ids:ids,reward:reward}
+}
 function order(s,side,a){
  if(!s.hero.hp||!s.chief.hp||s.over||!Array.isArray(a)||!Number.isFinite(a[1])||!Number.isFinite(a[2]))return;
  if(s.trip&&s.trip.crab&&side&&a[0]===17){
@@ -142,15 +164,29 @@ function order(s,side,a){
  if(k!==1&&k!==2&&k!==3)return;
  if(k===3?s.power<100:s.cd[k-1])return;
  t=nearest(s);v=facing(s,x,y,k);
- if(k===1){h.parried=false;h.roll=6;h.rx=v.x;h.ry=v.y;h.inv=12;h.stun=0;s.cd[0]=s.path[1]===2?38:64;return}
- var ult=k===3;
+ if(k===1){if(soloHero(s)&&r===0)s.lastRoll=s.t;h.parried=false;h.roll=6;h.rx=v.x;h.ry=v.y;h.inv=12;h.stun=0;s.cd[0]=s.path[1]===2?38:64;return}
+ var ult=k===3,sweep=k===2&&r===0&&soloHero(s)&&s.riposte>s.t;
+ var shot=k===2&&r===1&&soloHero(s)?aim(s,x,y):null;
+ if(sweep){
+ var focus=d(h,s.chief)<355?s.chief:t;
+ if(d(h,focus)>=355){s.miss=s.t+22;return}
+ var ox=h.x,oy=h.y;
+ toward(h,focus,Math.min(162,Math.max(0,d(h,focus)-57)));
+ h.roll=0;s.riposte=0;s.riposteHit=s.t+25;
+ s.sweep={x:ox,y:oy,tx:h.x,ty:h.y,t:s.t}
+ }
  if(ult){if(d(h,t)>355){s.miss=s.t+22;return}toward(h,t,Math.max(0,Math.min(188,d(h,t)-60)))}
  targets(s).forEach(function(b){
- var l=d(b,h),dot=(b.x-h.x)*v.x+(b.y-h.y)*v.y;
- var ok=ult?l<178:r===0?l<161:r===1?l<430&&dot>=0&&Math.abs((b.x-h.x)*v.y-(b.y-h.y)*v.x)<54:r===2?d(t,b)<124&&d(h,t)<320:b===t&&l<144;
- if(ok){n+=hurt(s,b,h,ult?78:[47,58,42,64][r],true,ult?6:r+1);if(r===2)b.slow=70}
+ var l=d(b,h);
+ var ok=ult?l<178:r===0?l<(sweep?214:161):r===1?shot?shot.ids.indexOf(b.id)>=0:inline(h,b,v):r===2?d(t,b)<124&&d(h,t)<320:b===t&&l<144;
+ if(ok){n+=hurt(s,b,h,ult?78:sweep?66:[47,58,42,64][r],true,ult?6:sweep?7:r+1);if(r===2)b.slow=70}
  });
+ if(shot&&n){
+ s.arrow={x:h.x,y:h.y,dx:shot.x,dy:shot.y,t:s.t,reward:shot.reward};
+ if(shot.reward)s.refund=s.t+30
+ }
  if(n){h.sw=8;if(ult){s.power=0;h.inv=8}else{s.cd[1]=[113,105,126,115][r];if(r===3)h.hp=Math.min(h.max,h.hp+24)}}else s.miss=s.t+22
+ if(n&&shot&&shot.reward)s.cd[1]=60
  }else{
  if(k>=5&&Number.isInteger(k)){command(s,k,x,y);return}if(k===0||k===1||k===4){u=k===4?s.chief:s.teams[k];u.tx=bound(x,134,829);u.ty=bound(y,106,338);u.mark=150;return}
  if(k===2&&!s.cd[2]){s.blasts.push([bound(x,130,830),bound(y,100,342),25,86,38]);s.cd[2]=126}
@@ -168,7 +204,7 @@ function step(s){
  s.t++;if(s.trip){Sea.tick(s);if(s.over)return}s.teams.forEach(function(u){if(u.fall)u.fall--});phase(s);s.fx=s.fx.filter(function(f){return s.t-f[1]<15});
  var h=s.hero,c=s.chief,j=jobs[s.role],a=targets(s),t=nearest(s),i;
  for(i=0;i<4;i++)if(s.cd[i])s.cd[i]--;
- if(s.guard)s.guard--;
+ if(s.guard)s.guard--;if(s.trip&&s.trip.k)Formation.tick(s);
  [h].concat(a).forEach(function(u){['counter','pop','inv','hit','slow','atk','sw','stun','mark'].forEach(function(k){if(u[k])u[k]--})});
  if(h.roll){h.roll--;move(h,h.rx*22,h.ry*22,22)}
  else if(!h.stun)move(h,h.dx*5.9,h.dy*5.9,h.slow?3.1:5.9);
@@ -180,7 +216,7 @@ function step(s){
  if(s.over)return;
  a.forEach(function(u){
  if(!u.hp||s.over||u.stun)return;
- var z=army[u.kind],m=u.id===2?jobs[s.cap+4]:[0,0,0,0,0,z[3],z[4],z[5]];
+ var z=army[u.kind],m=u.id===2?jobs[s.cap+4]:[0,0,0,0,0,z[3],z[4],z[5]];if(u.kind===2&&u.braced)m[5]=310;
  
  if(s.trip&&s.trip.crab&&s.trip.crab.due&&s.trip.crab.binder===u.kind&&u.binding>=s.trip.crab.start){toward(u,s.trip.crab.anchor,5.7);return}
  if(support(s,u)&&!u.mark)return;
@@ -189,7 +225,7 @@ function step(s){
  var dest=u.mark?{x:u.tx,y:u.ty}:h;
  if(s.trip&&s.trip.land>s.t&&!u.mark)return;
  if(u===c&&s.trip&&s.trip.k&&!u.mark&&d(u,h)>m[5]&&s.trip.tower&&s.trip.tower.hp&&d(s.trip.tower,h)>226)dest=s.trip.tower;
- if(d(u,dest)>(u.mark?2:m[5]*.68))toward(u,dest,(u.slow?1.45:u===c?2.35:u.kind===1?4.6:3.25)*(u.mark?1.5:1));
+ if(d(u,dest)>(u.mark?2:u.braced?m[5]:m[5]*.68))toward(u,dest,(u.slow?1.45:u===c?2.35:u.kind===1?4.6:3.25)*(u.mark?1.5:1));
  if(!u.atk&&d(h,u)<=m[5]){u.ax=h.x;u.ay=h.y;u.wind=10;u.rad=u.id===2?76:u.kind===4?116:70}
  });
  a.forEach(function(u,i){[h].concat(a.slice(0,i)).forEach(function(v){if(d(u,v)<49)move(u,(u.x-v.x)||1,u.y-v.y,4)})});
@@ -221,7 +257,7 @@ function bot(s,side,hard){if(s.over)return;
  if(hard&&s.blasts.length&&s.blasts[0][2]<10)order(s,0,[1,0,h.y>220?-30:30]);
  if(!s.easy||s.t%33===0)order(s,0,[2,0,0]);order(s,0,[3,0,0])
  }}
-return {threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
+return {aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
 })();
 
 var Sea=(function(){
@@ -263,7 +299,7 @@ function clawTick(s,a,bad,good){
  c.breaks++;c.open=t+54;
  bad.inv=0;bad.wind=0;bad.stun=30;
  if(a.k){s.energy=Math.min(10,s.energy+3);s.cd[2]=0}
- else {good.counter=54;s.power=Math.min(100,s.power+30);s.cd[1]=0}
+ else {good.counter=54;s.power=Math.min(100,s.power+30);s.cd[1]=0;Tide.grantRiposte(s)}
  }else{
  c.misses++;c.fail=t+32;
  Tide.strike(s,good,bad,a.k?240:87,true,5)
@@ -319,4 +355,109 @@ function tick(s){
  })
 }
 return {names:names,islands:islands,story:story,rule:rule,color:color,setup:setup,tick:tick}
+})();
+
+'use strict';
+// Solo defense only. All timers are simulation ticks, and state lives on the
+// units so the same cues are available in a recorded fight.
+var Formation=(function(){
+ var HOLD=24;
+ function enabled(s){return !!(s.trip&&s.trip.k)}
+ function clamp(n,a,b){return Math.max(a,Math.min(b,n))}
+ function dist(p,q){return Math.hypot(q.x-p.x,q.y-p.y)}
+ function rally(s,u){
+  if(!enabled(s)||!u.hp)return;
+  var c=s.chief,dx=s.hero.x-c.x,dy=s.hero.y-c.y,l=Math.hypot(dx,dy);
+  var front=[76,47,-79,-67,47][u.kind],across=[0,72,0,68,-72][u.kind];
+  if(l<1){dx=-1;dy=0;l=1}
+  var tx=c.x+(front*dx-across*dy)/l,ty=c.y+(front*dy+across*dx)/l;
+  // Use a side slot when the captain has reached a wall.
+  if(Math.hypot(clamp(tx,134,829)-c.x,clamp(ty,106,338)-c.y)<42){
+   tx=c.x+(c.x<480?54:-54);ty=c.y+(c.y<222?56:-56)
+  }
+  u.tx=clamp(tx,134,829);u.ty=clamp(ty,106,338);
+  u.mark=150;u.rush=0
+ }
+ function tick(s){
+  if(!enabled(s))return;
+  var m=s.teams[2];
+  if(!m.hp)return;
+  if(m.setX===undefined||m.stun||m.rush||Math.hypot(m.x-m.setX,m.y-m.setY)>5){
+   m.setX=m.x;m.setY=m.y;m.hold=0
+  }else m.hold=Math.min(HOLD,m.hold+1);
+  m.braced=m.hold===HOLD
+ }
+ // A shield screens only the lane behind it, not an all-direction aura.
+ function covered(s,u){
+  var p=s.teams[0],h=s.hero;
+  if(!p.hp||p.stun||p.rush||!u.hp||u===p||dist(p,u)>193)return false;
+  var dx=u.x-h.x,dy=u.y-h.y,l=Math.hypot(dx,dy);
+  if(l<105)return false;
+  var along=((p.x-h.x)*dx+(p.y-h.y)*dy)/l;
+  return along>18&&along<l-18&&Math.abs((p.x-h.x)*dy-(p.y-h.y)*dx)<59*l
+ }
+ function damage(s,u,a,n,style){
+  if(!enabled(s))return n;
+  if(a===s.teams[2]&&a.braced&&u===s.hero&&dist(a,u)<=310){
+   a.aimShot=s.t;
+   return n*1.3
+  }
+  if(a!==s.hero||(s.role!==1&&s.role!==2)||(style&&style!==2&&style!==3))return n;
+  var p=s.teams[0];
+  if(covered(s,u)){
+   p.blockTick=s.t;u.coverTick=s.t;
+   return n*.50
+  }
+  if(u===p&&!p.rush&&!p.stun&&dist(p,s.hero)>=105){
+   p.blockTick=s.t;
+   return n*.76
+  }
+  return n
+ }
+ function draw(s){
+  if(!enabled(s))return;
+  var h=s.hero,p=s.teams[0],m=s.teams[2],ranged=s.role===1||s.role===2;
+  g.save();
+  if(ranged&&p.hp&&!p.stun&&!p.rush){
+   var bright=s.t-p.blockTick<12,angle=Math.atan2(h.y-p.y,h.x-p.x);
+   s.teams.concat(s.chief).forEach(function(u){
+    if(!covered(s,u))return;
+    var pts=[p.x,p.y+13,u.x,u.y+13];
+    poly(pts,null,'#07313fa6',5);poly(pts,null,aqua,2);
+    oval(u.x,u.y+14,24,10,null,aqua,2)
+   });
+   at(p.x,p.y,1,angle,function(){
+    path('M17 -30 Q43 0 17 30',null,ink,8);
+    path('M17 -30 Q43 0 17 30',null,bright?milk:aqua,5)
+   })
+  }
+  if(m.hp&&m.hold){
+   var k=m.hold/HOLD;
+   ring(m.x,m.y+1,30,k,ink);
+   ring(m.x,m.y+1,28,k,m.braced?gold:milk);
+   if(m.braced){
+    var a=Math.atan2(h.y-m.y,h.x-m.x),x=m.x+Math.cos(a)*41,y=m.y+Math.sin(a)*41;
+    at(x,y,1,a,function(){path('M-6 -7L5 0L-6 7L-2 0Z',gold,ink,2)});
+    if(s.t-m.aimShot<5)poly([m.x,m.y,h.x,h.y],null,gold,3)
+   }
+  }
+  g.restore()
+ }
+ function tip(s,aim,selected,fallback){
+  if(!enabled(s)||s.trip.land>s.t||s.trip.crab&&s.trip.crab.due)return fallback;
+  var p=s.teams[0],m=s.teams[2],ranged=s.role===1||s.role===2;
+  if(aim===5&&ranged)return '적과 아군 사이에 배치';
+  if(aim===7)return '사수는 후방에 배치';
+  if(aim>=0)return fallback;
+  if(s.t-p.blockTick<21)return '방패로 원거리 피해 감소';
+  if(m.hp&&s.t-m.aimShot<22)return '조준 명중  ·  피해 +30%';
+  if(selected===11&&ranged)return '적과 아군 사이로 이동';
+  if(selected===13)return m.braced?'조준 완료  ·  사거리 310':'0.8초 정지하면 조준';
+  if(!s.calls||selected!==4&&selected!==10)return fallback;
+  if(m.hp&&p.hp&&s.t<245&&ranged)return '집결  ·  방패 앞, 사수 뒤';
+  if(m.hp&&s.t<220)return '사수 0.8초 정지 시 조준';
+  if(p.hp&&ranged&&s.t<220)return '집결로 후방 보호';
+  return fallback
+ }
+ return {tick:tick,damage:damage,rally:rally,draw:draw,tip:tip,covered:covered}
 })();

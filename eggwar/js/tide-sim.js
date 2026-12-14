@@ -123,6 +123,18 @@ function redirect825(u){
  if(u.wind){u.wind=0;u.atk=Math.max(u.atk,5)}
 }
 // Shore orders are confined to the second wave of solo defence.
+function route858(s,a){
+ var strength=[0,0];
+ s.teams.forEach(function(u){
+  if(!u.hp)return;
+  for(var i=0;i<2;i++){
+   var dist=d(u,{x:i?554:410,y:a.lane});
+   if(dist<142)strength[i]+=(dist<78?2:1)*(u.rank===2?2:1)
+  }
+ });
+ a.scout858=strength;
+ if(strength[0]!==strength[1])a.flank857=strength[0]>strength[1]
+}
 function post857(s,i){
  var a=s.trip;
  if(s.over||!a||!a.k||!a.wave||!(a.land>s.t)||i!==0&&i!==1)return null;
@@ -772,7 +784,7 @@ if(!s.trip){
  if(!s.hunt814&&!u.hp)s.fx[s.fx.length-1].push(1);
  if(s.hunt814){var fx=s.fx[s.fx.length-1];fx.push(!u.hp?1:0,u===s.chief?'대장':hero?'나':army[u.kind][0],a.id);if(fixed855)fx[14]=fixed855;s.events814.push(fx);if(s.events814.length>24)s.events814.shift()}
  if(!u.hp&&hero&&s.trip&&s.trip.reserve){
- var a2=s.trip;a2.reserve=false;a2.wave=2;a2.land=s.t+90;a2.flank857=s.role===1||s.role===2;
+ var a2=s.trip;a2.reserve=false;a2.wave=2;a2.land=s.t+90;a2.flank857=s.role===1||s.role===2;if(a2.f>=4)route858(s,a2);
  u.hp=u.max;u.x=152;u.y=a2.lane;u.inv=90;u.stun=90;u.roll=u.wind=u.counter=0;u.dx=u.dy=0;u.atk=90;u.fall=0;
  s.energy=Math.min(10,s.energy+4);s.salvo=0;s.blasts=[];s.power=0;s.cd[0]=s.cd[1]=0;
  a2.w=[];a2.next=a2.land+60;
@@ -1347,8 +1359,11 @@ function tick(s){
  if(a.k&&a.land&&t===a.land){
  var guard=s.teams.filter(function(u){return u.hp&&Tide.d(u,{x:410,y:a.lane})<101});
  var posted=Tide.holds857(s),p=a.post857;
- a.blocked=guard.length>0||posted;
- if(posted){
+ var tactical=!!a.scout858,correct=posted&&p.mode===+a.flank857;
+ var nearby=tactical?s.teams.some(function(u){return u.hp&&Tide.d(u,{x:a.flank857?554:410,y:a.lane})<=70}):guard.length>0;
+ a.blocked=nearby||!!(posted&&(!tactical||correct));
+ a.glance858=!!(tactical&&posted&&!a.blocked);
+ if(posted&&a.blocked){
   var u=s.teams[p.id],match=p.mode===+a.flank857;
   a.salvo857={due:t+12,source:u.id,ox:u.x,oy:u.y,match:match,fit:p.fit,factor:match?(p.fit?.37:.24):.12,id:p.id};
   u.mark=0;u.sw=10
@@ -1356,8 +1371,8 @@ function tick(s){
  if(a.blocked){bad.inv=0;bad.stun=posted&&a.salvo857.match?48:34;s.energy=Math.min(10,s.energy+3);bad.x=345;bad.y=a.lane}
  else{
   bad.x=570;bad.y=a.lane;
-  a.raid857=t+99;bad.inv=0;
-  var loss= Math.round(good.max*(a.f<=3?.14:.21));
+  a.raid857=t+(a.glance858?45:99);bad.inv=0;
+  var loss= Math.round(good.max*(a.f<=3?.14:a.glance858?.105:.21));
   a.loss857=Tide.strike(s,good,bad,loss,true,5,true,false,5)
  }
  }

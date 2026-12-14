@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8640',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8650',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -161,7 +161,7 @@ function badge826(x,y,r,lit){
  })
 }
 var route815=0,routeNames815=['닻의 만','폭약 부두','소용돌이'],best815=readPort('ew.island815',{});
-var terrain=0;function start(p,q,map,direct,run){waiting847=null;serial847=0;drill834=null;review834=null;aidSound838=-1;kickAt=-10;selected=4;s=Tide.make(p,q,map===undefined?terrain:map);if(!voyage&&(!online||partner817)){s.tactics=true;if(!online||peer846)s.lane846=true;if(s.lane846&&(!online||peer847))s.receipt847=true;if(!online||peer836)s.aim836=true;s.tieCd=0}if(!online&&!side)s.windTicks=16;s.easy=online||hard?0:side+1;historyFrames=[];if(voyage&&!online){Sea.setup(s,side,floorNo);if(!side){Tide.hunt814(s,route815);if(marks839(p)===3)s.wake839=true}if(s.duel&&elite818){if(active850())Tide.challenge850(s);else Tide.seal818(s)}else if(run)Tide.pursuit822(s,run);s.easy=0}if(online?direct:!side&&manual88)s.direct=true;ghost=null;lastSnap=lastFX=seq=recv=clock=lag=0;orders=[];begin824();stamp=performance.now();netAt=stamp;if(online){rescue820={round841:0,id841:0,locked:false,ack:0,pending:null,last:stamp-2000,rtc:stamp};if(wire&&wire.path820)wire.path820(false)}again=otherAgain=false;go('play');beep(390,.24,'triangle',780)}
+var terrain=0;function start(p,q,map,direct,run){waiting847=null;serial847=0;drill834=null;review834=null;aidSound838=-1;kickAt=-10;selected=4;s=Tide.make(p,q,map===undefined?terrain:map);if(!voyage&&(!online||partner817)){s.tactics=true;if(!online||peer846)s.lane846=true;if(s.lane846&&(!online||peer847))s.receipt847=true;if(!online||peer836)s.aim836=true;s.tieCd=0}if(!online&&!side)s.windTicks=16;s.easy=online||hard?0:side+1;historyFrames=[];if(voyage&&!online){Sea.setup(s,side,floorNo);if(book865.wear>=0){s.crest865=book865.wear;s.grade865=rank865(book865.wear).rank}if(!side){Tide.hunt814(s,route815);if(marks839(p)===3)s.wake839=true}if(s.duel&&elite818){if(active850())Tide.challenge850(s);else Tide.seal818(s)}else if(run)Tide.pursuit822(s,run);s.easy=0}if(online?direct:!side&&manual88)s.direct=true;ghost=null;lastSnap=lastFX=seq=recv=clock=lag=0;orders=[];begin824();stamp=performance.now();netAt=stamp;if(online){rescue820={round841:0,id841:0,locked:false,ack:0,pending:null,last:stamp-2000,rtc:stamp};if(wire&&wire.path820)wire.path820(false)}again=otherAgain=false;go('play');beep(390,.24,'triangle',780)}
 var finishAt=0;function finishBlow(){if(drill834){stop834();return}if(online){result();return}finishAt=performance.now()+230;go('strike')}
 function result(){
  if(drill834){stop834();return}
@@ -491,8 +491,8 @@ function huntView(){
  tag(33,80,412,351,ink);oval(240,226,126,126,'#1c5762');
  for(var j=0;j<3;j++)oval(240,228,128+j*9,128+j*9,null,'#50828a',1);
  harborCrab(239,261,1.68,time*30,calm?.3:.5+.45*Math.sin(time*3),false);
- text('갑각왕 크라비',238,361,31,gold);
- text('10층 미리 도전  ·  탑 진행도 유지',238,409,15,milk);
+ text('갑각왕 크라비',238,352,28,gold);
+ text('10층 미리 도전  ·  탑 진행도 유지',238,108,15,milk);
  [0,1].forEach(function(k){
  var y=81+k*182,rec=trophies[k]||{},col=k?gold:aqua;
  tag(460,y,466,169,ink);
@@ -503,7 +503,7 @@ function huntView(){
  for(var i=0;i<3;i++)star(620+i*25,y+129,11,i<(rec.stars||0)?gold:'#45626a');
  btn(707,y+91,195,60,k?'함대 지휘  ›':'직접 전투  ›',function(){side=k;kit=0;floorNo=10;voyage=hunt=true;go('pick')},col,20)
  });
- text('승리 시 훈장    첫 승   /   두 번 저지   /   집게 무피격',692,447,16,milk)
+ text('훈장   첫 승  /  두 번 저지  /  집게 무피격',681,447,16,milk);btn(72,379,334,45,'보스 문장   ·   '+rank865(0).n+' / 8 직업',function(){open865('hunt',0)},gold,18)
 }
 function crabZone(b){
  var c=b.trip.crab;if(!c.due)return;
@@ -641,6 +641,7 @@ function pick(){
  tag(50,86,95,28,ink);text(side?'함대 지휘':'직접 조작',97,100,15,accent);
  rim(48,321,315,60,'#071a2a',null);text(a[0],204,340,28,milk);
  text('체력 '+Math.round(a[4]*(side?8:2.3)*(side&&voyage?(floorNo===100?1.2:.81):1))+'     /     사거리 '+a[5],204,368,16,accent);
+ if(voyage&&floorNo%10===0&&floorNo<=100){var medal865=rank865(floorNo/10-1);tag(62,265,280,38,ink);text(medal865.list[key]?'격파 기록  '+time830(medal865.list[key]):'첫 격파 도전  ·  '+names865[floorNo/10-1],202,284,18,gold)}
  if(voyage&&!side&&floorNo===1){if(!elite818&&medals822['job'+kit]){compass822(85,164,23,true);tag(51,194,72,24,ink);text((medals822['job'+kit]/30).toFixed(1)+'초',87,206,15,gold)}btn(55,383,297,51,routeNames815[route815]+'   ·   항로 변경  ↻',function(){route815=(route815+1)%3},milk,19)}else if(voyage&&side)btn(55,383,297,51,'거신 합체 도감    ›',function(){book819=true;go('pick')},gold,19);else if(voyage)text(learning810()?(side?'병종 선택 후 오른쪽에 배치':'왕관을 쓴 대장을 쓰러뜨리세요'):side?'정예 두 명을 모아 거신으로 합체':'3타 뒤  ·  청록은 방어, 금빛은 강타',204,409,18,gold);
  if(!side){
   btn(224,85,139,42,manual88?'직접 공격  ↻':'자동 공격  ↻',function(){if(meReady)return;manual88=!manual88;savePort('ew.manual88',manual88)},manual88?gold:aqua,17)
@@ -651,7 +652,7 @@ function pick(){
  cabin811(x,y,250,73,on);if(on)rim(x+2,y+2,246,69,null,gold,3);
  if(on){box(x+6,y+13,4,47,accent);star(x+229,y+16,8,accent)}
  pirate(x+49,y+40,.55,side,false,0,0,k);
- text(Tide.jobs[k][0],x+90,y+25,20,on?accent:milk,'left');
+ text(Tide.jobs[k][0],x+90,y+25,20,on?accent:milk,'left');if(voyage&&floorNo%10===0&&floorNo<=100&&rank865(floorNo/10-1).list[k])star(x+225,y+49,10,gold);
  text(['회피 반격','관통 사격','범위 제어','연속 강타','기동전','피해 감소','아군 회복','연쇄 포격'][k],x+90,y+51,16,'#bad2de','left');
  zone(x,y,252,72,function(){if(!meReady){kit=j;if(black850&&!sealCount818(kit))black850=false}})
  })(i);
@@ -727,6 +728,107 @@ function mark858(b,win){
  if(had&bit)return;
  prizes858[a.f]=had|bit;savePort("ew.intercepts858",prizes858);a.medal858=bit
 }
+// Boss crests belong to the profile. Store only best ticks per boss and job.
+var names865=['집게의 인장','가시꽃','유령의 눈','심해의 소용돌이','검은 별','폭풍의 날개','빙하의 결정','화산의 송곳니','해적왕의 왕관','황금알'];
+var hues865=['#ff8967','#9bdf87','#c4aeff','#83cffc','#eca8d7','#6af4de','#b7eeff','#ff9553','#ff6381','#ffda58'];
+var page865=0,back865='chart',book865=clean865(readPort('ew.crests865',null));
+function clean865(raw){
+ var data={wear:-1,rows:[]};
+ for(var i=0;i<10;i++){
+  var row=raw&&Array.isArray(raw.rows)&&raw.rows[i],out=[];
+  for(var k=0;k<8;k++){var t=Array.isArray(row)&&row[k];out.push(t===(t|0)&&t>0&&t<=2700?t:0)}
+  data.rows.push(out)
+ }
+ if(raw&&raw.wear===(raw.wear|0)&&raw.wear>=0&&raw.wear<10&&data.rows[raw.wear].some(Boolean))data.wear=raw.wear;
+ return data
+}
+function sync865(){
+ var latest=clean865(readPort('ew.crests865',book865));
+ for(var i=0;i<10;i++)for(var k=0;k<8;k++){
+  var t=latest.rows[i][k],old=book865.rows[i][k];
+  if(t&&(!old||old>t))book865.rows[i][k]=t
+ }
+ book865.wear=latest.wear
+}
+function rank865(i){
+ var a=book865.rows[i],n=a.filter(Boolean).length;
+ return {list:a,n:n,rank:n===8?3:n>=4?2:n?1:0}
+}
+function total865(){return book865.rows.filter(function(row){return row.some(Boolean)}).length}
+function award865(b){
+ var a=b.trip;
+ if(!a||b.over!==a.k+1||a.f<10||a.f>100||a.f%10||b.t<=0||b.t>2700||a.crest865||online)return;
+ sync865();
+ var i=a.f/10-1,k=a.k?4+b.cap:b.role,prev=rank865(i),old=prev.list[k];
+ if(!old||old>b.t)prev.list[k]=b.t;
+ var rec=rank865(i);
+ a.crest865={i:i,n:rec.n,rank:rec.rank,up:prev.rank>0&&prev.rank<rec.rank,fresh:!old,best:old>b.t};
+ if(!old||old>b.t)savePort('ew.crests865',book865)
+}
+function open865(source,i){sync865();back865=source;page865=i;go('crest865')}
+function crest865(x,y,scale,i,rank){
+ at(x,y,scale,0,function(){
+  var tone=rank?hues865[i]:'#7b96a5',metal=rank===3?'#ffda70':rank===2?'#c3ebf8':rank?'#ce8952':'#476375';
+  if(rank>1)for(var d=-1;d<=1;d+=2){
+   g.save();g.scale(d,1);
+   poly([17,8,46,-14,43,2,34,5,40,7,31,17,17,21],metal,ink,3);g.restore()
+  }
+  if(rank===3)poly([-18,-24,-23,-44,-9,-37,0,-51,9,-37,23,-44,18,-24],metal,ink,3);
+  poly([-24,16,-28,44,-12,37,-4,45,0,24,4,45,12,37,28,44,24,16],tone,ink,3);
+  oval(0,0,32,32,metal,ink,3);oval(0,0,26,26,'#0b3245',ink,2);oval(0,0,23,23,null,tone,1.6);
+  if(i===0){
+   for(var h=-1;h<=1;h+=2)at(10*h,-6,.83,h*.35,function(){path('M-8 -10L0 -2L7 -12Q15 2 1 9L3 17L-3 17L-2 9Q-14 5 -8 -10Z',tone,ink,1.6)});
+   oval(0,8,10,7,tone,ink,2);oval(-4,5,2,2,milk);oval(4,5,2,2,milk)
+  }else if(i===1||i===6){
+   for(var j=0;j<6;j++)at(0,0,1,j*Math.PI/3,function(){if(i===1)oval(0,-11,5,9,tone,ink,1);else poly([0,-4,-4,-13,0,-21,4,-13],tone,ink,1)});
+   oval(0,0,6,6,milk,ink,1.5)
+  }else if(i===2){path('M-21 0 Q0 -25 21 0 Q0 25 -21 0Z',tone);oval(0,0,7,10,ink);oval(-2,-4,2,3,milk)}
+  else if(i===3){for(var k=0;k<4;k++)at(0,0,1,k*Math.PI/2,function(){path('M0 -4 Q21 -12 4 -20 Q26 -16 12 -3 L4 0Z',tone)})}
+  else if(i===4){star(0,0,21,tone);star(0,0,11,ink)}
+  else if(i===5){poly([2,-19,-15,3,-4,3,-8,20,16,-6,5,-6,12,-19],tone)}
+  else if(i===7){path('M-16 4 Q-12 18 0 19 Q25 13 8 -10 L6 0 Q4 -15 -5 -20 Q-2 -5 -11 -1 L-12 -9Z',tone);oval(0,10,6,7,milk)}
+  else if(i===8){poly([-19,-11,-8,-3,0,-16,8,-3,19,-11,13,12,-13,12],tone);star(0,3,6,milk)}
+  else{oval(0,0,13,19,tone,ink,2);oval(-5,-8,4,6,milk);star(3,5,7,'#ba7533')}
+ })
+}
+function ring865(u,b){
+ var c=hues865[b.crest865],rank=b.grade865;
+ oval(u.x,u.y+18,31,9,null,c,2.5);
+ for(var k=0;k<rank;k++)star(u.x+(k-(rank-1)*.5)*10,u.y+29,4.4,rank===3?gold:c);
+ if(b.t<54&&!b.over)crest865(u.x-50,u.y-13,.42,b.crest865,rank)
+}
+function album865(){
+ var i=page865,rec=rank865(i),owned=!!rec.rank,f=(i+1)*10,equipped=book865.wear===i;
+ ocean();titleBar('보스 문장    /    '+total865()+'개 수집',function(){go(back865)});
+ for(var j=0;j<10;j++)(function(n){
+  var x=85+88*n,r=rank865(n),on=n===i;
+  if(on)rim(x-39,66,78,93,'#124c5c',gold,2);
+  crest865(x,103,.76,n,r.rank);
+  text((n+1)*10+'층',x,144,16,on?gold:r.n?milk:'#9bbfcc');
+  if(book865.wear===n)star(x+29,79,8,gold);
+  zone(x-42,65,84,95,function(){page865=n})
+ })(j);
+ cabin811(37,174,300,280);cabin811(349,174,572,280);
+ text(Sea.names[i],187,201,21,milk);
+ crest865(187,280,1.29,i,rec.rank);
+ text(names865[i],187,361,23,owned?hues865[i]:milk);
+ if(owned)btn(68,388,237,47,equipped?'착용 해제':'두 탑에서 착용',function(){sync865();book865.wear=equipped?-1:i;savePort('ew.crests865',book865)},equipped?milk:gold,18);
+ else text('한 직업으로 승리하면 획득',187,410,17,aqua);
+ text('직업별 최단 기록    '+rec.n+' / 8',378,203,21,milk,'left');
+ text(['미획득','동 문장','은 문장','금 문장'][rec.rank],887,203,18,gold,'right');
+ for(var n=0;n<8;n++)(function(k){
+  var x=372+k%4*131,y=k<4?226:288,t=rec.list[k],open=i===0||logbook[k<4?0:1]>=f-1;
+  rim(x,y,124,56,t?'#195b65':'#0a273a',t?gold:open?'#649baa':'#355366',1.5);
+  text(Tide.jobs[k][0],x+62,y+17,16,t?gold:milk);
+  text(t?time830(t):open?'도전  ›':'미개방',x+62,y+39,15,open?aqua:'#98b5c3');
+  if(open)zone(x,y,124,56,function(){
+   side=k<4?0:1;kit=k%4;floorNo=f;voyage=true;hunt=i===0&&(back865==='hunt'||back865==='result'&&hunt||logbook[side]<9);elite818=black850=book819=false;go('pick')
+  })
+ })(n);
+ text(rec.n===8?'여덟 직업 제패  ·  왕관 완성':rec.n<4?'네 직업으로 격파하면 은빛 날개 획득':'여덟 직업으로 격파하면 황금 왕관 획득',635,372,18,gold);
+ text(!saved?'기기 저장 실패':i===0?'직업을 눌러 도전  ·  미리 도전도 기록됩니다':'각 탑에서 '+f+'층을 열고 직업을 눌러 도전하세요',635,410,16,milk)
+}
+
 function chart(){
  ocean();titleBar(side?'수성의 탑  /  요새를 지켜라':'통곡의 탑  /  섬을 탈환하라',function(){leave()});
  var b=Math.floor(((floorNo-1)%100)/10),hi=logbook[side]+1;
@@ -776,7 +878,7 @@ function chart(){
  }
  })(j);
  btn(696,407,239,50,hi>100?'심연  +'+(hi-101+1):'이어서   '+hi+'층',function(){floorNo=hi},gold);
- text(saved?'점령   '+logbook[side]+'층    /    100층 돌파 후 심연 개방':'저장 공간 부족 · 기기 저장 실패',284,379,16,milk)
+ text(saved?'점령  '+logbook[side]+'층    /    100층 돌파 후 심연 개방':'저장 공간 부족 · 기기 저장 실패',188,379,16,milk);btn(381,353,192,45,'보스 문장   '+total865()+' / 10',function(){open865('chart',b)},gold,18)
 }
 function raidStart(){if(side||floorNo!==1)elite818=false;if(!elite818||!sealCount818(kit))black850=false;
  var enemy=(floorNo+Math.floor(floorNo/10))%4;
@@ -792,6 +894,7 @@ function raidResult(win){
  c.stars=1+(c.breaks>=2?1:0)+(c.misses===0&&c.breaks?1:0);
  trophies[side]={best:Math.min(s.t,old.best||Infinity),stars:Math.max(old.stars||0,c.stars)};savePort('ew.harbor83',trophies)
  }
+ if(win)award865(s);
  if(hunt)return;
  if(side&&s.trip.scout858)mark858(s,win);
  if(win&&s.supply830)record830(s);
@@ -801,7 +904,7 @@ function recap(){
  if(s.offer822){offer822();return}
  if(s.run822){end822(s.over===1);return}
  var win=s.over===side+1,f=s.trip.f;
- ocean();tag(116,51,725,370,ink);
+ ocean();tag(116,51,725,s.trip.crest865?399:370,ink);
  if(!win&&review834&&review834.owner===s&&review834.worst){loss834(review834.selected||review834.worst);return}
  if(s.duel&&s.duel.flag850){blackResult850(win);return}
  if(s.supply830){result830(win,f);return}
@@ -825,6 +928,11 @@ function recap(){
   var q855=s.duel.cross855;var trophy855=q855&&q855.pick?(q855.pick===1?'승선검 +'+(q855.dealt||0):'방패 흡수 '+q855.saved):'받은 피해 '+s.damage[1];text((s.t/30).toFixed(1)+'초  ·  '+trophy855+'  ·  '+prize839,565,237,17,colors839[s.role]);
  }else if(s.trip.crab&&!side)text((s.t/30).toFixed(1)+'초   ·   받은 피해 '+s.damage[1]+'   ·   '+(saved?(hunt?'탑 진행도 유지':'진행도 저장'):'저장 실패'),565,237,17,aqua);else text('전투 '+(s.t/TICKS_PER_SECOND).toFixed(1)+'초     ·     피해 '+s.damage[side]+(side?'     ·     소환 '+s.calls+'회':'     ·     대장 피해 '+(s.bossDamage||0))+'     ·     '+(saved?(hunt?'탑 진행도 유지':'이 기기에 진행도 저장'):'저장 실패'),565,237,15,aqua);
  if(side&&s.trip.land&&s.t>=s.trip.land)text(port859&&port859.saved?"탈환까지  "+((port859.end-port859.start)/30).toFixed(1)+"초   ·   대장 체력  "+Math.ceil(s.chief.hp*100/s.chief.max)+"%":port859&&port859.lost?"깃발을 눌러 병사를 보내고 0.5초 지키세요":s.trip.medal858&&saved?(s.trip.medal858===2?'후열':'전열')+' 별 획득   ·   '+(medals858(f)===3?'양쪽 경로 정복!':'완벽 차단  1 / 2'):shot857&&shot857.match&&shot857.fit?'완벽 차단   ·   지휘 +3   ·   대장 체력 '+Math.ceil(100*s.chief.hp/s.chief.max)+'%':s.trip.flank857?'우회 침투   ·   후열에 사수나 치유사를 보내세요':'정면 돌파   ·   전열에 방패나 돌격병을 보내세요',565,278,17,gold);else if(elite)text(win?(s.duel.record?'수배전 개인 최고 기록!':'수배전 최고 '+(flags818[s.role+'-'+s.duel.route]/30).toFixed(1)+'초'):s.duel.plates?'두 번 성공하면 대장의 갑옷이 깨집니다':'갑옷 파괴 성공  ·  대장을 마무리하세요',565,278,18,gold);else if(s.duel)text((win&&s.duel.first826?(s.duel.new826?'항로 훈장 획득  ':'첫 반격 성공  ')+marks826(s.role)+'/3':!s.duel.returns?opener826[s.duel.route]+' → 반격':'반격 '+s.duel.returns+'회  ·  '+s.duel.returnDamage+' 피해')+'   ·   '+(s.duel.record?'개인 최고 기록!':best815[s.role+'-'+s.duel.route]?'최고 '+(best815[s.role+'-'+s.duel.route]/30).toFixed(1)+'초':'재도전'),565,278,18,gold);else if(s.deck827&&s.deck827.drop)text('닻 회피 '+(s.deck827.escapes||0)+'회   ·   대장 속박 '+(s.deck827.pins||0)+'회   ·   병사 명중 '+(s.deck827.victims||0)+'회',565,278,17,gold);else if(s.deck827)text(s.deck827.returns?'포탄 반격 '+s.deck827.returns+'회   ·   총 '+s.deck827.damage+' 피해   ·   병사 처치 '+s.kills+'명':'포격 원이 금색일 때 회피하고 반격하세요',565,278,17,gold);else if(s.hunt814&&!s.trip.crab)text('병사 처치  '+s.kills+'명     ·     받은 피해  '+s.damage[1]+'     ·     남은 체력  '+s.hero.hp,565,278,17,gold);else if(side&&s.teams[4].fused&&!s.trip.crab)text(fusionNames819[s.teams[4].fused]+' 거신    ·    '+mix819(s.teams[4].fused),565,278,18,gold);else if(!s.trip.crab)text((side?'기폭':'추가타')+' 적중  '+(s.accents||0)+'회      정타  '+(s.clean||0)+'회'+(side?'':'      방어 '+(s.savedHp||0)),565,278,17,gold);if(s.trip.crab)for(var si=0;si<3;si++)star(527+si*38,278,15,si<s.trip.crab.stars?gold:'#53697a');btn(179,326,177,53,hunt?'도전 목록':'항해도',function(){go(hunt?'hunt':'chart')},milk);
+ if(s.trip.crest865){
+  var earned=s.trip.crest865;
+  crest865(338,108,.79,earned.i,earned.rank);
+  btn(155,385,650,45,(saved?(earned.up?'문장 강화!':earned.fresh?'새 직업으로 격파!':earned.best?'직업 최고 기록!':'보스 문장'):'기기 저장 실패')+'   ·   '+names865[earned.i]+'   '+earned.n+'/8     도감 보기   ›',function(){open865('result',earned.i)},gold,18)
+ }
  if(s.duel){btn(367,326,196,53,'다른 항로 도전',function(){route815=(route815+1)%3;go('pick')},aqua);btn(285,385,140,32,'다시 보기',watch,milk,16);if(win)btn(461,385,210,32,'같은 항로 재도전',raidStart,milk,16)}else btn(367,326,196,53,'다시 보기',watch,aqua);
  if(s.duel&&win){btn(574,326,208,53,elite?'일반전으로':'다음 층  ›',function(){if(!elite)floorNo=f+1;elite818=false;raidStart()});if(elite)btn(128,385,150,32,'검은 깃발  ›',function(){elite818=black850=true;go('pick')},'#ffcd60',16);if(!elite)btn(684,385,132,32,'수배전 도전',function(){elite818=true;go('pick')},gold,16);return}
  btn(574,326,208,53,win&&!hunt?'다음 층  ›':'다시 도전',function(){if(win&&!hunt)floorNo=f+1;raidStart()})

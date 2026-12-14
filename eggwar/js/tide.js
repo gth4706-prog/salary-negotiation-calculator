@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8310',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8320',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -77,7 +77,40 @@ function result(){
  record[win?0:1]++;try{localStorage.setItem('tide.legion',JSON.stringify(record))}catch(e){}
  go('result');chime(win)
 }
-function pack(){wire.send({m:match,s:JSON.parse(JSON.stringify(s,function(k,v){return typeof v==='number'?Math.round(v*100)/100:v})),a:recv,tick824:received824})}
+// A fresh order can advance the next scheduled snapshot. Keep the gap
+// bounded and cap sustained traffic even with a continuous stick drag.
+var sync832,meter832;
+// Guest-only: first HUD draw containing the cumulative host acknowledgement.
+// Never attach timing metadata to the simulation, wire packets or replays.
+function confirm832(){
+ var m=meter832;
+ if(!m||!rescue820||host||!online||screenId!=='play')return '';
+ var now=performance.now(),n=m.recent.length;
+ while(m.wait.length&&m.wait[0][0]<=rescue820.ack){
+  m.recent.push(Math.round(now-m.wait.shift()[1]));
+  if(m.recent.length>80)m.recent.shift();
+  n=-1
+ }
+ if(n<0){
+  var v=m.recent.slice().sort(function(a,b){return a-b});
+  m.label='확인 '+v[Math.ceil(v.length*.5)-1]+' / '+v[Math.ceil(v.length*.95)-1]+'ms  ('+v.length+')'
+ }
+ return m.label
+}
+function due832(){
+ var d=sync832,span=route==='WS'?3:2;
+ if(!d||s.over)return true;
+ var age=s.t-d.tick;
+ if(age<=0)return false;
+ d.credit=Math.min(60,d.credit+(span===3?12:17)*age);
+ d.tick=s.t;
+ if(s.t-d.sent<span&&(!(d.local||recv!==d.ack)||d.credit<30))return false;
+ d.credit-=30;
+ return true
+}
+function pack(){
+ if(sync832){sync832.ack=recv;sync832.local=false;sync832.sent=s.t}
+ wire.send({m:match,s:JSON.parse(JSON.stringify(s,function(k,v){return typeof v==='number'?Math.round(v*100)/100:v})),a:recv,tick824:received824})}
 var rescue820=null,ice820='RTC';
 function lock820(){
  if(!rescue820||rescue820.locked)return;
@@ -142,8 +175,8 @@ function order(k,x,y){
   hint='병사를 먼저 소환';hintEnd=(ghost||s).t+36;return
  }
  var a=[k,Math.round(x),Math.round(y)];
- if(online&&!host){if(orders.length>=45){if(side){hint="연결 대기 · 다시 지시";hintEnd=(ghost||s).t+36}if(motion824&&k===0&&!x&&!y)motion824.release=true;return}if(rescue820&&!orders.length)rescue820.pending=performance.now();orders.push([++seq].concat(a));input824(a);sendOrders()}
- else Tide.order(s,side,a)
+ if(online&&!host){if(orders.length>=45){if(side){hint="연결 대기 · 다시 지시";hintEnd=(ghost||s).t+36}if(motion824&&k===0&&!x&&!y)motion824.release=true;return}if(rescue820&&!orders.length)rescue820.pending=performance.now();orders.push([++seq].concat(a));if(diag&&meter832)meter832.wait.push([seq,performance.now()]);input824(a);sendOrders()}
+ else{Tide.order(s,side,a);if(online&&host&&sync832)sync832.local=true}
 }
 function zone(x,y,w,h,fn){buttons.push({x:x,y:y,w:w,h:h,f:fn})}
 function btn(x,y,w,h,t,fn,c,n){
@@ -758,7 +791,7 @@ function end822(win){
 
 var motion824=null,received824=0;
 function begin824(){
- received824=0;
+ received824=0;meter832=diag&&online&&!host?{recent:[],wait:[],label:'입력 대기'}:null;sync832=online&&host?{tick:0,sent:0,credit:30,ack:0,local:false}:null;
  motion824=online&&!host&&!side?{when:{},ack:0,at:0,px:0,py:0,age:0,offsets:{}}:null;
  age825=0;offset825=[];if(online&&!host)ghost=JSON.parse(JSON.stringify(s))
 }

@@ -36,7 +36,7 @@ function connect(){
 function join(c){
  if(dead)return;
  code=c;emit('code',code);
- ws=new WebSocket(base.replace(/^http/,'ws')+'/ws?code='+encodeURIComponent(c)+'&id='+encodeURIComponent(id)+'&cid='+id.slice(1)+Date.now()+'&v=ew2-810'+(tv?'-tv':''));
+ ws=new WebSocket(base.replace(/^http/,'ws')+'/ws?code='+encodeURIComponent(c)+'&id='+encodeURIComponent(id)+'&cid='+id.slice(1)+Date.now()+'&v=ew2-820'+(tv?'-tv':''));
  ws.onmessage=function(e){
  var m=JSON.parse(e.data);if(dead)return;
  if(m.t==='welcome'){host=m.host===m.you;ticket=m.iceTicket;emit('host',host)}
@@ -68,7 +68,7 @@ function converge(name){
 }
 function open(mode,c){
  if(mode==='join')return join(c);
- var name=tv?'tide810-view':mode==='rank'?'tide810-ranked':mode==='quick'?'tide810':'tide810-private';
+ var name=tv?'tide820-view':mode==='rank'?'tide820-ranked':mode==='quick'?'tide820':'tide820-private';
  (mode==='quick'||mode==='rank'?rooms():Promise.resolve({rooms:[]})).then(function(m){
  if(dead)return;
  return available(m,name).then(function(found){if(dead)return;if(found)return join(found);

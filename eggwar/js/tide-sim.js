@@ -283,6 +283,26 @@ function exit840(s){
  }
  return best
 }
+function wind843(s){
+ var r=s.run822;
+ return !!(r&&r.sails843&&r.wind843>s.t&&!(s.duel.attack&&s.duel.attack.due-s.t<=8&&danger816(s.duel.attack,s.hero)&&!s.cd[0])&&!s.over&&!s.hero.stun&&!s.hero.roll&&!s.lunge&&!s.chief.inv&&d(s.hero,s.chief)<=460)
+}
+function ride843(s){
+ var r=s.run822,h=s.hero,c=s.chief;
+ r.wind843=0;s.duel.push842=null;s.duel.queued=null;
+ var p=r.ride843={x:h.x,y:h.y,tx:h.x,ty:h.y,t:s.t};
+ r.dashing843=true;h.inv=Math.max(h.inv,9);h.special817=s.t
+}
+function glide843(s){
+ var r=s.run822,h=s.hero,c=s.chief,p=r.ride843;
+ var left=5-(s.t-p.t);
+ toward(h,c,Math.max(0,d(h,c)-65)/(left+1));
+ p.tx=h.x;p.ty=h.y;
+ if(left>0)return;
+ r.dashing843=false;h.sw=7;h.special817=s.t;
+ p.damage=hurt(s,c,h,r.sails843===2?350:205,false,7,true);
+ if(p.damage)r.rides843=(r.rides843||0)+1
+}
 function salvo822(s){
  var r=s.run822,h=s.hero,c=s.chief,t=s.t,b=s.duel;
  if(r.returnAt&&t>=r.returnAt){
@@ -299,7 +319,7 @@ function salvo822(s){
  if(d(v,h)<96&&!h.inv){
   r.burn++;hurt(s,h,c,315,false,5);if(s.over===2)r.cause=3
  }else{
-  r.escaped++;
+  r.escaped++;if(v.sail843&&r.sails843)r.wind843=t+39;
   if(d(v,h)>=96&&d(v,c)<96&&!c.inv){
    var n=hurt(s,c,h,100,false,6);
    if(n){
@@ -422,7 +442,7 @@ function captain(s,u){
   if(k>=1){b.leap=null;u.inv=0;u.atk=6}
   return
  }
- if(!a&&u.hp<u.max*.56&&!b.turned){
+ if(!a&&u.hp<u.max*.56&&!b.turned&&!(s.run822&&s.run822.dashing843)){
   b.turned=true;b.leap={t:t,x:u.x,y:u.y,tx:bound(h.x+(h.x>650?-287:287),180,1130),ty:bound(h.y+(h.y>335?-122:122),158,529)};
   u.inv=19;u.wind=0;s.open814=0;return
  }
@@ -740,6 +760,7 @@ function aid838(s){
 }
 function order(s,side,a){
  if(!s.hero.hp||!s.chief.hp||s.over||!Array.isArray(a)||!Number.isFinite(a[1])||!Number.isFinite(a[2]))return;
+ if(!side&&s.run822&&s.run822.dashing843&&a[0]!==0)return;
  if(!side&&s.duel&&a[0]===22){throw816(s);return}
  if(side&&a[0]===23){
   if(a[1]===0&&a[2]===0)tie817(s);
@@ -772,6 +793,7 @@ function order(s,side,a){
  if(k===0){h.dx=bound(x,-100,100)/100;h.dy=bound(y,-100,100)/100;return}
  if(k===5){choose(s,x,y);return}if(k===4){if(targets(s).some(function(z){return z.id===x}))s.lock=s.lock===x?-1:x;return}
  if(k===2&&s.deck827&&s.deck827.until>s.t&&Math.hypot(x,y)<7){if(s.lunge||h.stun)s.deck827.queued=true;else launch827(s);return}
+ if(k===1&&Math.hypot(x,y)<7&&wind843(s)){ride843(s);return}
  if(k===2&&link842(s)&&Math.hypot(x,y)<7){s.duel.attack.tap842=true;s.duel.queued=null;return}
  if(k===2&&Math.hypot(x,y)<7&&ready826(s)){return826(s);return}
  if(s.duel&&(k===1||k===2)){
@@ -811,7 +833,11 @@ function order(s,side,a){
  if(s.run822&&Math.hypot(x,y)<7&&Math.hypot(h.dx,h.dy)<.01){
   var escape=s.run822.shell&&s.run822.shell.due-s.t<=9&&exit840(s);if(escape)v=escape
  }
- if(s.duel)s.duel.rolled=s.duel.attack&&s.duel.attack.due>s.t&&danger816(s.duel.attack,h)?s.t:null;if(soloHero(s)&&r===0)s.lastRoll=s.t;h.parried=false;h.roll=6;h.rx=v.x;h.ry=v.y;h.inv=12;h.stun=0;s.cd[0]=s.path[1]===2?38:64;return}
+ if(s.run822&&s.run822.sails843){
+   var shell843=s.run822.shell;
+   if(shell843&&shell843.due>s.t&&shell843.due-s.t<=9&&d(h,shell843)<96)shell843.sail843=true
+  }
+  if(s.duel)s.duel.rolled=s.duel.attack&&s.duel.attack.due>s.t&&danger816(s.duel.attack,h)?s.t:null;if(soloHero(s)&&r===0)s.lastRoll=s.t;h.parried=false;h.roll=6;h.rx=v.x;h.ry=v.y;h.inv=12;h.stun=0;s.cd[0]=s.path[1]===2?38:64;return}
  var ult=k===3,sweep=k===2&&r===0&&soloHero(s)&&s.riposte>s.t;
  var shot=k===2&&r===1&&soloHero(s)?aim(s,x,y):null;
  if(sweep){
@@ -888,7 +914,7 @@ function step(s){
  [h].concat(a).forEach(function(u){['counter','pop','inv','hit','slow','atk','sw','stun','mark'].forEach(function(k){if(u[k])u[k]--})});
  if(s.follow&&s.t>=s.follow){s.follow=0;s.cd[1]=74}
  if(s.frost)cold(s);if(s.over)return;
- if(s.lunge)uppercut(s);else if(h.roll){h.roll--;move(h,h.rx*22,h.ry*22,22)}
+ if(s.run822&&s.run822.dashing843)glide843(s);else if(s.lunge)uppercut(s);else if(h.roll){h.roll--;move(h,h.rx*22,h.ry*22,22)}
  else if(!h.stun)move(h,h.dx*5.9,h.dy*5.9,h.slow?3.1:5.9);
  if(s.over)return;
  if(s.supply830&&!s.supply830.pick&&s.t<=180){
@@ -900,7 +926,7 @@ function step(s){
  if(s.deck827){anchor828(s);if(s.over)return}
  if(!t.hp)t=nearest(s);
  if(s.hunt814)t=nearest(s);
- if(!s.direct&&!(s.duel&&s.duel.leap)&&!s.lunge&&!h.stun&&!h.atk&&d(t,h)<=j[5]){
+ if(!s.direct&&!(s.run822&&s.run822.dashing843)&&!(s.duel&&s.duel.leap)&&!s.lunge&&!h.stun&&!h.atk&&d(t,h)<=j[5]){
  h.atk=s.path[0]===2?Math.round(j[7]*.8):j[7];h.sw=6;h.combo++;if(s.hunt814){var len=d(h,t)||1;s.stroke={t:s.t,x:(t.x-h.x)/len,y:(t.y-h.y)/len,r:len}}var counter=h.counter,big=counter||h.combo%3===0;h.counter=0;
  var landed=hurt(s,t,h,j[6]*(counter?2.25:big?1.75:1),big,counter?7:0);
  if(landed)edge817(s,t);
@@ -1009,7 +1035,7 @@ function project824(h){
  if(h.stun)h.stun--;if(h.slow)h.slow--;
  if(h.roll){h.roll--;move(h,h.rx*22,h.ry*22,22)}else if(!h.stun)move(h,h.dx*5.9,h.dy*5.9,h.slow?3.1:5.9)
 }
-return {link842:link842,stop840:stop840,exit840:exit840,fin839:fin839,medic838:medic838,pair836:pair836,threat827:threat827,ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
+return {wind843:wind843,link842:link842,stop840:stop840,exit840:exit840,fin839:fin839,medic838:medic838,pair836:pair836,threat827:threat827,ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
 })();
 
 var Sea=(function(){

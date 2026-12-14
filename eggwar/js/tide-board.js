@@ -484,6 +484,8 @@ function helm(b){
   var x=684+i*110,cd=b.cd[i],armed=i===1&&(b.follow>b.t||b.riposte>b.t),ready=i===2?b.power>=100:!cd;
   var tint=i===0?'#a6c9cc':i===2||armed?'#bde5e8':'#c0d7ff',pressed=cast&&cast.k===i+1;
   var label=i===0?'회피':i===1?(b.follow>b.t?'마무리':b.riposte>b.t?'돌진 베기':Tide.jobs[b.role][1]):'필살기';
+  var wind=i===0&&Tide.wind843(b);
+  if(wind){label='돛 돌진';ready=true;cd=0;tint='#65e4ff'}
   var signature=i===2&&b.duel&&!b.drill834;
   if(signature){label=titles839[b.role];tint=colors839[b.role]}
   var early=i===1&&Tide.link842(b);
@@ -498,13 +500,14 @@ function helm(b){
   var y=pressed?423:418,fg=ready?'#071f38':'#c7d3de';
   port811(x,y,49,ready);oval(x,y,43,43,wash(x,y-43,94,86,ready?'#f4f2ec':'#274354',ready?tint:'#101723'),iron811,2);
   if(ready)oval(x,y,41,41,null,'#ffffff28',1);
+  if(wind)ring(x,y,47,(b.run822.wind843-b.t)/39,'#55eeff');
   if(early)ring(x,y,47,Math.max(.1,(b.duel.attack.due-b.t+1)/7),tint);
   if(rip)ring(x,y,47,(b.open814-b.t)/(b.open814-b.duel.last.t),"#ffcb46");
   if(i===2)ring(x,y,44,b.power/100,signature?tint:gold);
   if(cd&&i!==2)ring(x,y,44,1-cd/(i?[113,105,126,115][b.role]:64),tint);
   if(i===0&&v&&ready)ring(x,y,47,1-v[2]/v[7],v[2]<=7?gold:'#fa6655');
   if(ball){ring(x,y,47,(b.deck827.until-b.t)/42,gold);ball827(x-2,y-9,1.07)}
-  else if(ready&&signature)emblem(b.role+1,x,y-10,.98,fg);
+  else if(wind)sailIcon843(x,y-10,.82,fg);else if(ready&&signature)emblem(b.role+1,x,y-10,.98,fg);
   else if(ready)emblem(i===0?0:i===2?5:b.role+1,x,y-10,.98,fg);
   else text(i===2?b.power+'%':(cd/TICKS_PER_SECOND).toFixed(1),x,y-9,24,milk);
   text(label,x,y+19,18,fg);
@@ -1371,7 +1374,7 @@ function lift(e){
   fire88=null;return
  }if(tap&&tap.id===e.pointerId){commandEnd(e);return}
  if(cast&&cast.id===e.pointerId){
- if(e.type==='pointerup'){if(Number.isFinite(e.clientX)&&Number.isFinite(e.clientY))canvas.onpointermove(e);if(!cast.cancel){if(cast.k===2&&!cast.aimed&&(Tide.link842(s)||Tide.ready826(s)||s.deck827&&s.deck827.until>s.t)&&Math.hypot(cast.dx,cast.dy)<14)use(2,0,0);else use(cast.k,cast.dx,cast.dy)}}cast=null
+ if(e.type==='pointerup'){if(Number.isFinite(e.clientX)&&Number.isFinite(e.clientY))canvas.onpointermove(e);if(!cast.cancel){if(cast.k===1&&!cast.aimed&&Tide.wind843(s)&&Math.hypot(cast.dx,cast.dy)<14)use(1,0,0);else if(cast.k===2&&!cast.aimed&&(Tide.link842(s)||Tide.ready826(s)||s.deck827&&s.deck827.until>s.t)&&Math.hypot(cast.dx,cast.dy)<14)use(2,0,0);else use(cast.k,cast.dx,cast.dy)}}cast=null
  }
  if(drag&&drag.id===e.pointerId){var pick=drag.picked837,moved=drag.moved;drag=null;steer(true);if(!moved&&pick!=null&&!s.duel&&!quit&&e.type==='pointerup')order(4,pick,0)}
 }
@@ -1973,14 +1976,18 @@ function advice840(b){
  var v=r.shell,h=b.hero,c=b.chief,a=b.duel.attack;
  var boss=a&&Tide.danger816(a,h)&&a.due-b.t<=8;
  if(!v){
-  if(a)return null;
-  if(r.cut840&&b.t-r.cut840.t<24&&!boss&&!Tide.ready826(b))return ['포격 차단 성공','관통 사격 적중  ·  포격 취소'];
+  if(r.dashing843&&!boss)return ['폭풍 돛  ·  돌진 중','대장에게 접근합니다'];
+  if(Tide.wind843(b)&&!a)return ['폭풍 돛  ·  돌진 기회','파란 돛 버튼으로 대장에게 돌진'];
+   if(a)return null;
+  if(r.ride843&&r.ride843.damage&&b.t-r.ride843.t<24&&!Tide.ready826(b))return ['폭풍 돛 적중','돌진 피해 '+r.ride843.damage];
+   if(r.cut840&&b.t-r.cut840.t<24&&!boss&&!Tide.ready826(b))return ['포격 차단 성공','관통 사격 적중  ·  포격 취소'];
   if(r.blast&&r.blast.bait&&b.t-r.blast.t<25&&!boss&&!Tide.ready826(b))return ['포격 유인 성공','대장에게 '+r.blast.bait+' 피해'];
   return null
  }
  var left=v.due-b.t,inside=Tide.d(v,h)<96,marked=!c.inv&&Tide.d(v,c)<96;
  if(boss&&a.due<v.due)return null;
  if(!inside&&(a||Tide.ready826(b)))return null;
+ if(r.sails843&&inside&&!b.cd[0]&&!h.roll&&!boss)return ['폭풍 돛  ·  포격 회피',left<=9?'지금 회피 후 돌진!':'금색에 회피하면 돌진 충전'];
  var title=marked?'대장 포착  ·  유인 기회':'함선 포격';
  if(Tide.stop840(b)&&!b.cd[1]&&!Tide.ready826(b))return [title,b.cd[0]?'관통 사격으로 포격 차단':'포격 차단 또는 원 밖으로 회피'];
  if(!inside)return [title,marked?'대장 포착  ·  원 밖을 유지하세요':'원 밖입니다  ·  여기서 공격하세요'];
@@ -1990,6 +1997,20 @@ function advice840(b){
 }
 function artillery822(b){
  var r=b.run822,t=b.t,v=r.shell;
+ var sail=r.ride843;
+ if(sail&&t>sail.t&&t-sail.t<14){
+  var age=(t-sail.t)/14;
+  if(screenId==='play'&&artillery822.ride!==sail){artillery822.ride=sail;sample814(6,.33,1.4,0,.38);sample814(2,.31,.82,.15,.4)}
+  g.save();g.globalAlpha=(1-age)*(calm?.35:.91);
+  at(sail.x,sail.y+12,1,Math.atan2(sail.ty-sail.y,sail.tx-sail.x),function(){
+   var len=Math.hypot(sail.tx-sail.x,sail.ty-sail.y);
+   for(var j=-1;j<=1;j+=2){
+    var w=j*(25+age*22);
+    poly([0,w,len*.6,w*.6,len,0,len*.52,w*.28],aqua,ink,2);
+    poly([len*.12,w,len*.63,w*.51,len*.42,w*.78],milk)
+   }
+  });g.restore()
+ }
  if(v){
   if(screenId==='play'&&artillery822.warn!==v){artillery822.warn=v;sample814(6,.22,.63,0,.36);sample814(6,.18,.87,.13,.36)}
   var k=(t-v.t)/39;

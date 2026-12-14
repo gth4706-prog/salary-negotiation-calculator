@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8420',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8430',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -841,9 +841,10 @@ function tvView(){
 
 var medals822=readPort('ew.pursuit822',{})||{};
 function next822(prev,cannon){
- var old=prev.run822,h=prev.hero;
+ var old=prev.run822,h=prev.hero,wind=cannon===2;
+ var sails=Math.min(2,(old&&old.sails843||0)+(wind?1:0));
  return {leg:old?3:2,first:old?old.first:prev.duel.route,elapsed:(old?old.elapsed:0)+prev.t,
-  hp:Math.min(h.max,h.hp+(cannon?0:Math.ceil(.38*h.max))),ward:cannon?0:Math.max(0,h.hp+Math.ceil(.38*h.max)-h.max),guns:(old?old.guns:0)+(cannon?1:0),
+  hp:Math.min(h.max,h.hp+(cannon?0:Math.ceil(.38*h.max))),ward:cannon?0:Math.max(0,h.hp+Math.ceil(.38*h.max)-h.max),sails843:sails,guns:(old?old.guns:0)+(cannon&&!wind?1:0),
   next:15,burn:0,hits:0,escaped:0}
 }
 function sail822(cannon){
@@ -868,24 +869,33 @@ function compass822(x,y,r,lit){
   })
  })
 }
+function sailIcon843(x,y,k,col){
+ at(x,y,k,0,function(){
+  poly([-24,12,24,12,14,22,-14,22],col,ink,2);
+  box(-3,-25,3,37,milk);
+  path('M3 -24 Q22 -12 23 8 L3 8 Q12 -5 3 -24Z',col,ink,1.6);
+  poly([-7,-15,-21,8,-7,8],milk,ink,1.5)
+ })
+}
 function offer822(){
- var r=s.run822,leg=r?3:2,h=s.hero,n=next822(s,false);
- ocean();cabin811(61,22,838,436);
- banner811(329,42,302,43,'대장 추격전    /    '+leg+'차전');
- text(routeNames815[(s.duel.route+1)%3]+'    ·    남은 체력 '+h.hp+' / '+h.max,480,116,23,milk);
- text(s.role===1?'포격 원 안에서 금색 차단 버튼으로 대장을 맞히거나, 대장만 원에 남기세요':s.role===3?'철갑닻 0.8초 · 무방비 때 강화  /  포격 원에 대장만 남기면 추가 피해':'대장을 포격 원에 유인하고 민트 화살표를 따라 빠져나오세요.',480,149,17,aqua);
- [0,1].forEach(function(k){
-  var x=112+379*k,col=k?'#ffca58':'#67e1cb';
-  rim(x,180,354,177,'#092233','#3e6271',2);
-  if(k)anchor811(x+46,221,1,col);else{oval(x+46,221,19,19,'#16634d',col,2);box(x+34,217,24,8,milk);box(x+42,209,8,24,milk)}
-  text(k?'함포 지원':'응급 치료',x+85,219,27,col,'left');
-  text(k?'정밀 회피 · 돌진 차단 · 고리 안쪽':'최대 체력의 38%만큼 회복',x+177,263,19,milk);
-  text(k?'반격 포탄  '+(r?r.guns:0)+' → '+(r?r.guns+1:1)+'발':'체력 '+n.hp+(n.ward?'  +  보호막 '+n.ward:''),x+177,303,21,col);
-  text(k?'성공하면 아군 함선이 반격합니다':'남는 회복량은 다음 한 판의 보호막',x+177,333,15,milk);
-  btn(x,369,354,56,k?'함포 싣고 출항':'치료 후 출항',function(){sail822(k)},col,21);
-
- });
- btn(85,44,130,42,'‹  결과로',function(){s.offer822=false;go('result')},milk,17)
+ var r=s.run822,leg=r?3:2,h=s.hero,n=next822(s,false),guns=r?r.guns:0,sails=r&&r.sails843||0;
+ ocean();cabin811(49,18,862,444);
+ banner811(328,36,304,44,'대장 추격전    /    '+leg+'차전');
+ btn(75,39,130,42,'‹  결과로',function(){s.offer822=false;go('result')},milk,17);
+ text(routeNames815[(s.duel.route+1)%3]+'    ·    체력 '+h.hp+' / '+h.max,480,109,22,milk);
+ text(leg===2?'다음 전투에 가져갈 보급품을 하나 고르세요':(guns?'함포 1발 유지':sails?'폭풍 돛 유지':'이전 보호막 소멸')+'   ·   마지막 보급을 고르세요',480,141,18,aqua);
+ [0,2,1].forEach(function(k,i){
+  var x=75+274*i,cx=x+131,col=['#70eac9','#ffcd61','#82d8ff'][k];
+  rim(x,166,262,194,'#092233','#42697a',2);
+  if(k===1)anchor811(cx,199,.93,col);
+  else if(k===2)sailIcon843(cx,199,1,col);
+  else{oval(cx,199,19,19,'#16634d',col,2);box(cx-12,195,24,8,milk);box(cx-4,187,8,24,milk)}
+  text(['응급 치료','함포 지원',sails?'폭풍 돛 강화':'폭풍 돛'][k],cx,247,25,col);
+  text(['최대 체력의 38% 회복','방어 성공 시 자동 포격','금색에 포격 회피 후'][k],cx,286,18,milk);
+  text(['남는 회복량은 보호막으로','정밀 회피 · 차단 · 고리 진입','회피를 다시 눌러 돌진'][k],cx,311,17,milk);
+  text(['체력 '+n.hp+(n.ward?'  +  보호막 '+n.ward:''),'지원 포탄 '+guns+' → '+(guns+1)+'발',sails?'기본 피해 205 → 350':'기본 피해 205'][k],cx,340,18,col);
+  btn(x,371,262,55,['치료 후 출항','함포 싣기','돛 올리기'][k],function(){sail822(k)},col,21)
+ })
 }
 function end822(win){
  var r=s.run822,won=win&&r.leg===3,key='job'+s.role;
@@ -893,7 +903,7 @@ function end822(win){
  banner811(348,65,264,42,'대장 추격전   /   '+r.leg+'차전');
  compass822(242,197,62,won);
  text(won?'황금 나침반 획득':win?'대장 격파':'추격 종료',561,161,36,win?gold:milk);
- text('체력 '+s.hero.hp+'  ·  회피 '+r.escaped+'  ·  유인 '+(r.baits840||0)+(s.role===1?'  ·  차단 '+(r.stopped840||0):'')+'  ·  함포 '+r.hits+'발',561,210,17,milk);
+ text('체력 '+s.hero.hp+'  ·  회피 '+r.escaped+'  ·  유인 '+(r.baits840||0)+(s.role===1?'  ·  차단 '+(r.stopped840||0):'')+(r.sails843?'  ·  돌진 '+(r.rides843||0)+'회':'')+(r.guns?'  ·  함포 '+r.hits+'발':''),561,210,17,milk);
  text('누적 '+((r.elapsed+s.t)/30).toFixed(1)+'초   /   '+(won?(saved?r.record?'직업 최고 기록!':'최고 '+(medals822[key]/30).toFixed(1)+'초':'저장 실패'):win?'마지막 대장이 기다립니다':s.reason==='시간 초과'?'시간 초과':['내려찍기  ·  원 밖으로 회피','돌진  ·  옆으로 피하거나 차단','고리  ·  안쪽으로 들어가세요','포격  ·  십자선 밖으로 이동'][r.cause]||'대장 공격을 피하고 반격하세요'),561,248,19,aqua);
  text(Tide.jobs[s.role][0],242,294,21,milk);
  btn(162,333,170,55,'항해도',function(){go('chart')},milk);

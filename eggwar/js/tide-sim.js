@@ -66,7 +66,8 @@ function phase(s){
  if(s.t%53===0&&s.energy<10)s.energy++;
  if(s.t===(s.trip&&s.trip.k?450:900))s.energy=10;
  if(s.t===1950){s.energy=10;s.power=100}
- if(!s.offer&&s.path.length<3&&s.xp>=threshold(s))s.offer=s.t;
+ if(s.hunt814&&s.path.length<3&&s.xp>=threshold(s)){s.offer=s.t;choose(s,[0,0,2][s.path.length],s.path.length);s.grew=s.t}
+ if(!s.hunt814&&!s.offer&&s.path.length<3&&s.xp>=threshold(s))s.offer=s.t;
  if(s.offer&&s.t-s.offer>=210)choose(s,h.hp<h.max*.45?1:0,s.path.length);
  if(s.map===1&&s.t%300===0)s.blasts.push([480,220,38,111,27,1]);
  if(s.map===2&&s.t%240===0)targets(s).concat(h).forEach(function(u){if(d(u,{x:480,y:224})<113)u.hp=Math.min(u.max,u.hp+Math.ceil(u.max*.08))})
@@ -85,7 +86,16 @@ function make(p,q,map){
  h.hp=h.max=Math.round(h.hp*2.3);return {t:0,role:p,cap:q,hero:h,chief:unit(2,703,225,jobs[4+q][4]*8),teams:[0,1,4,5,6].map(function(id){return unit(id,623,220,0)}),map:map===1||map===2?map:0,energy:6,xp:0,path:[],offer:0,calls:0,cd:[0,0,0,0],fx:[],blasts:[],seq:0,lock:-1,guard:0,power:0,over:0,reason:'',damage:[0,0],rage:0}
 }
 function targets(s){return s.teams.concat(s.chief).filter(function(u){return u.hp>0})}
-function nearest(s){var a=targets(s),h=s.hero;a.sort(function(u,v){return d(u,h)-d(v,h)});return a.filter(function(u){return u.id===s.lock})[0]||a[0]||s.chief}
+function hunt814(s){
+ s.hunt814=true;s.kills=0;s.bossDamage=0;s.events814=[];
+ if(s.trip.f!==1)return;
+ s.chief.x=765;s.hero.x=209;s.hero.inv=0;
+ recruit(s,0,487,222);
+ var guard=s.teams[0];guard.max=guard.hp=116;
+ s.chief.hp=s.chief.max=880;s.shield814=true
+}
+
+function nearest(s){var a=targets(s),h=s.hero;a.sort(function(u,v){return d(u,h)-d(v,h)});if(s.shield814)return s.teams[0];return a.filter(function(u){return u.id===s.lock&&(!s.hunt814||d(u,h)<=jobs[s.role][5]||d(a[0],h)>jobs[s.role][5])})[0]||a[0]||s.chief}
 function move(u,x,y,v){var a=Math.min(1,v/(Math.hypot(x,y)||1));u.x=bound(u.x+x*a,134,829);u.y=bound(u.y+y*a,106,338)}
 function toward(u,t,v){move(u,t.x-u.x,t.y-u.y,v)}
 function soloHero(s){return s.trip&&!s.trip.k}
@@ -94,7 +104,7 @@ function grantRiposte(s){
  s.lastGrant=s.lastRoll;s.riposte=s.t+54;s.cd[1]=0
 }
 function hurt(s,u,a,n,heavy,style){
- if(s.over||!u.hp)return 0;
+ if(s.over||!u.hp||s.shield814&&u===s.chief)return 0;
  if(u===s.hero&&s.trip&&s.trip.land>s.t)return 0;
  if(u.inv){
  if(u===s.hero&&!u.parried){
@@ -108,7 +118,8 @@ function hurt(s,u,a,n,heavy,style){
  if(s.trip.crab&&hero===!!s.trip.k&&s.trip.crab.open<=s.t)n*=.58;
  if(hero!==!!s.trip.k)n*=.54+.003*Math.min(s.trip.f,120);
  else n*=1+s.trip.b*(s.trip.k?.048:.032)
- }if(hero){n*=[1.08,.85,.73,1.2][s.role];
+ }if(s.hunt814&&s.trip.f===1&&u===s.chief&&s.open814>s.t)n*=2;
+ if(hero){n*=[1.08,.85,.73,1.2][s.role];
  n*=a===s.chief?1.6:3.5;
  if(a.rank===2)n*=1.5;
  if(s.path[0]===1)n*=.78;
@@ -130,11 +141,13 @@ function hurt(s,u,a,n,heavy,style){
  if(hero&&n>=u.hp&&s.revive){s.revive=false;u.inv=42;u.hp=Math.round(u.max*.32);return 0}
  if(!hero){s.xp+=n+(u.hp===n&&u!==s.chief?72:0);if(s.path[1]===1)a.hp=Math.min(a.max,a.hp+Math.ceil(n*.065))}
  s.damage[hero?1:0]+=n;u.hp-=n;u.hit=heavy?7:4;
- if(heavy){u.stun=3;u.wind=0;move(u,(u.x-a.x)*30,(u.y-a.y)*30,19)}
+ if(heavy&&!(s.hunt814&&s.trip.f===1&&u===s.chief&&(u.wind||s.open814>s.t))){u.stun=3;u.wind=0;move(u,(u.x-a.x)*30,(u.y-a.y)*30,19)}
  if(!hero)s.power=Math.min(100,s.power+Math.ceil(n*(s.path[2]===2?.42:.21)));
+ if(s.hunt814){if(u===s.chief)s.bossDamage+=n;if(!hero&&!u.hp&&u!==s.chief){s.kills++;if(s.shield814){s.shield814=false;s.breach=s.t}}if(!hero&&!style)style=1+s.role}
  if(!u.hp)u.fall=17;if(!u.hp&&s.lock===u.id)s.lock=-1;
  if(!hero){s.chain=s.chainEnd>s.t?s.chain+1:1;s.chainEnd=s.t+45;s.chainDmg=s.chain===1?n:s.chainDmg+n;s.best=Math.max(s.best||0,s.chain)}
  s.fx.push([++s.seq,s.t,Math.round(a.x),Math.round(a.y),Math.round(u.x),Math.round(u.y),n,heavy?1:0,u.id,style||0]);
+ if(s.hunt814){var fx=s.fx[s.fx.length-1];fx.push(!u.hp?1:0,u===s.chief?'대장':hero?'나':army[u.kind][0],a.id);s.events814.push(fx);if(s.events814.length>24)s.events814.shift()}
  if(!u.hp&&hero&&s.trip&&s.trip.reserve){
  var a2=s.trip;a2.reserve=false;a2.wave=2;a2.land=s.t+68;
  u.hp=u.max;u.x=152;u.y=a2.lane;u.inv=68;u.stun=68;u.roll=u.wind=u.counter=0;u.dx=u.dy=0;u.atk=68;u.fall=0;
@@ -214,7 +227,7 @@ function reticle88(s,x,y){
  if(l<7){var near=nearest(s);if(d(near,h)<=r)best=near}
  else a.forEach(function(u){
   var dx=u.x-h.x,dy=u.y-h.y,z=d(u,h),along=(dx*x+dy*y)/l,off=Math.abs(dx*y-dy*x)/l;
-  if(z<=r&&along>=0&&off<=(s.role===0||s.role===3?60:42)&&off+.18*z<dist){dist=off+.18*z;best=u}
+  if(s.shield814&&u===s.chief)return;if(z<=r&&along>=0&&off<=(s.role===0||s.role===3?60:42)&&off+.18*z<dist){dist=off+.18*z;best=u}
  });
  var v=best?{x:best.x-h.x,y:best.y-h.y}:l<7?facing(s,0,0,2):{x:x,y:y};
  var n=Math.hypot(v.x,v.y)||1;
@@ -230,7 +243,7 @@ function swing88(s,x,y){
  h.atk=s.path[0]===2?Math.round(j[7]*.8):j[7];h.combo++;
  var big=h.combo%3===0,counter=h.counter;h.counter=0;
  var landed=hurt(s,t,h,Math.round(j[6]*(counter?2.25:big?(s.trip?2:1.75):(s.trip?1.22:1))),big||!!counter,counter?7:big?8:1+s.role);
- if(soloHero(s)&&landed&&big&&t.hp)s.beat={id:t.id,end:s.t+27};
+ if(!s.hunt814&&soloHero(s)&&landed&&big&&t.hp)s.beat={id:t.id,end:s.t+27};
  targets(s).forEach(function(u){
   if(u===t||s.over)return;
   if(s.path[1]===0&&d(t,u)<166)hurt(s,u,h,9,false);
@@ -347,32 +360,41 @@ function step(s){
  else if(!h.stun)move(h,h.dx*5.9,h.dy*5.9,h.slow?3.1:5.9);
  if(s.over)return;
  if(!t.hp)t=nearest(s);
+ if(s.hunt814)t=nearest(s);
  if(!s.direct&&!s.lunge&&!h.stun&&!h.atk&&d(t,h)<=j[5]){
- h.atk=s.path[0]===2?Math.round(j[7]*.8):j[7];h.sw=6;h.combo++;var counter=h.counter,big=counter||h.combo%3===0;h.counter=0;
+ h.atk=s.path[0]===2?Math.round(j[7]*.8):j[7];h.sw=6;h.combo++;if(s.hunt814){var len=d(h,t)||1;s.stroke={t:s.t,x:(t.x-h.x)/len,y:(t.y-h.y)/len,r:len}}var counter=h.counter,big=counter||h.combo%3===0;h.counter=0;
  var landed=hurt(s,t,h,j[6]*(counter?2.25:big?1.75:1),big,counter?7:0);
- if(landed&&soloHero(s)&&h.combo%3===0&&t.hp)s.beat={id:t.id,end:s.t+27};
+ if(!s.hunt814&&landed&&soloHero(s)&&h.combo%3===0&&t.hp)s.beat={id:t.id,end:s.t+27};
  if(s.path[1]===0)a.forEach(function(u){if(u!==t&&d(t,u)<166)hurt(s,u,h,9,false)});if(s.role===2)a.forEach(function(u){if(u!==t&&d(t,u)<88)hurt(s,u,h,10,false)})
  }
  if(s.over)return;
  a.forEach(function(u){
  if(!u.hp||s.over||u.stun)return;
+ if(s.shield814&&u===c)return;
  var z=army[u.kind],m=u.id===2?jobs[s.cap+4]:[0,0,0,0,0,z[3],z[4],z[5]];if(u.kind===2&&u.braced)m[5]=310;
  
  if(s.trip&&s.trip.crab&&s.trip.crab.due&&s.trip.crab.binder===u.kind&&u.binding>=s.trip.crab.start){toward(u,s.trip.crab.anchor,5.7);return}
  if(support(s,u)&&!u.mark)return;
  if(u.rush){u.rush--;toward(u,h,9);if(d(u,h)<68){u.rush=0;hurt(s,h,u,16,false)}return}
+ if(s.hunt814&&s.trip.f===1&&u===c){
+ if(u.wind){if(!--u.wind){u.sw=7;u.atk=58;s.slam814=s.t;
+ if(!h.inv&&d(h,{x:u.ax,y:u.ay})<u.rad)hurt(s,h,u,182,true,5);
+ else {s.open814=s.t+46;u.stun=46}}return}
+ if(!u.atk&&d(u,h)<295){u.wind=28;u.ax=h.x;u.ay=h.y;u.rad=85;return}
+ }
  if(u.wind){if(!--u.wind){u.sw=6;u.atk=m[7];if(d(h,{x:u.ax,y:u.ay})<u.rad)hurt(s,h,u,m[6],u.id===2)}return}
  var dest=u.mark?{x:u.tx,y:u.ty}:h;
  if(s.trip&&s.trip.land>s.t&&!u.mark)return;
  if(u===c&&s.trip&&s.trip.k&&!u.mark&&d(u,h)>m[5]&&s.trip.tower&&s.trip.tower.hp&&d(s.trip.tower,h)>226)dest=s.trip.tower;
  if(d(u,dest)>(u.mark?2:u.braced?m[5]:m[5]*.68))toward(u,dest,(u.slow?1.45:u===c?2.35:u.kind===1?4.6:3.25)*(u.mark?1.5:1));
- if(!u.atk&&d(h,u)<=m[5]){u.ax=h.x;u.ay=h.y;u.wind=s.windTicks||10;u.rad=u.id===2?76:u.kind===4?116:70}
+ if(!u.atk&&d(h,u)<=m[5]&&!(s.hunt814&&s.trip.f===1&&u===c)){u.ax=h.x;u.ay=h.y;u.wind=s.windTicks||10;u.rad=u.id===2?76:u.kind===4?116:70}
  });
  a.forEach(function(u,i){[h].concat(a.slice(0,i)).forEach(function(v){if(d(u,v)<49)move(u,(u.x-v.x)||1,u.y-v.y,4)})});
  s.blasts=s.blasts.filter(function(b){if(--b[2]>0)return true;if(b[5])targets(s).forEach(function(u){if(d(u,{x:b[0],y:b[1]})<b[3])hurt(s,u,h,38,true)});if(!s.over&&d(h,{x:b[0],y:b[1]})<b[3])hurt(s,h,c,b[4],true,5);return false});
  if(!s.over&&s.t>=2700){s.over=h.hp/h.max>c.hp/c.max?1:2;s.reason=h.hp/h.max===c.hp/c.max?'동률 · 대장 방어 성공':'남은 체력 비율 판정'}
 }
 function bot(s,side,hard){if(s.over)return;
+ if(side&&s.hunt814&&s.trip.f===1)return;
  if(s.t%(hard?5:11))return;
  if(s.trip&&s.trip.crab&&side===s.trip.k&&s.trip.crab.due){if(side)order(s,1,[17,0,0]);else {order(s,0,[0,0,s.trip.crab.y<220?100:-100]);return}}
  var h=s.hero,t=nearest(s);
@@ -397,7 +419,7 @@ function bot(s,side,hard){if(s.over)return;
  if(hard&&s.blasts.length&&s.blasts[0][2]<10)order(s,0,[1,0,h.y>220?-30:30]);
  if(!s.easy||s.t%33===0)order(s,0,[2,0,0]);order(s,0,[3,0,0])
  }}
-return {twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
+return {hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
 })();
 
 var Sea=(function(){

@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8530',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8540',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -646,9 +646,9 @@ function finish(){if(panel852&&online)return view852();if(s.trip){recap();return
  ocean();var win=s.over===side+1;
  tag(99,43,762,387,ink);
  port811(271,228,131,win);oval(271,228,124,124,win?gold:'#87a6a2');pirate(274,238,2.15,side,false,0,win,kit+side*4);
- text(win?'승리!':'패배',594,116,61,win?gold:milk);text(s.reason,594,176,23);
+ text(win?'승리!':'패배',594,116,61,win?gold:milk);text(killer854(s),594,171,22);
  text('준 피해  '+s.damage[side]+'     받은 피해  '+s.damage[1-side]+'     '+Math.ceil(s.t/TICKS_PER_SECOND)+'초',594,224,18,aqua);
- text('영웅 Lv.'+(1+s.path.length)+'    /    소환·진화 '+s.calls+'회',594,202,15,gold);text(online?('시리즈   '+season[0]+' : '+season[1]+'     /    기기 점수 '+rating):'이 기기 누적     '+record[0]+'승   '+record[1]+'패',594,259,15,milk);btn(180,356,184,46,'다시 보기',watch,milk,17);
+ text('영웅 Lv.'+(1+s.path.length)+'    /    소환·진화 '+s.calls+'회',594,202,15,gold);text(online?('시리즈   '+season[0]+' : '+season[1]+'     /    기기 점수 '+rating):'이 기기 누적     '+record[0]+'승   '+record[1]+'패',594,259,15,milk);btn(180,356,184,46,'마지막 장면',watch,milk,17);
  if(!online||wire)btn(422,289,350,53,online?(again?'상대 응답 대기 중':otherAgain?'재대전 수락 · 역할 교대':(Math.max.apply(null,season)===2?'새 시리즈':'역할 교대 · 다음 판')):'다시 도전',function(){if(online){again=true;wire.sure({m:match,again:1});nextNet()}else start(s.role,s.cap,s.map)});
  else text('상대가 떠났습니다',594,314,18);
  btn(423,358,166,43,'처음으로',function(){leave()},milk,17);
@@ -754,11 +754,62 @@ function recap(){
  if(s.duel&&win){btn(574,326,208,53,elite?'일반전으로':'다음 층  ›',function(){if(!elite)floorNo=f+1;elite818=false;raidStart()});if(elite)btn(128,385,150,32,'검은 깃발  ›',function(){elite818=black850=true;go('pick')},'#ffcd60',16);if(!elite)btn(684,385,132,32,'수배전 도전',function(){elite818=true;go('pick')},gold,16);return}
  btn(574,326,208,53,win&&!hunt?'다음 층  ›':'다시 도전',function(){if(win&&!hunt)floorNo=f+1;raidStart()})
 }
-function watch(){if(!historyFrames.length||again)return;replayAt=0;go('replay')}
+var film854=null;
+function killer854(b){
+ var a=b.film854;
+ if(!a||a.length!==11)return b.reason;
+ var name=['방패','돌격','대장','영웅','사수','치유','거신'][a[7]];
+ if(a[7]===2&&a[9]===5)name=a[10]?'포위망':'포격';
+ if(a[7]===3&&a[9]>=6)name=a[9]===6?'영웅 필살기':a[9]===7?'영웅 반격':'영웅 정타';
+ return name+'  →  '+(a[7]===3?'대장':'영웅')+' 격파   ·   '+a[8]+' 피해'
+}
+function seek854(t){
+ var f=film854,i=0,j=historyFrames.length;
+ f.at=Math.max(f.start,Math.min(f.end,t));
+ while(i<j){var mid=(i+j)>>1;if(historyFrames[mid].t<=f.at)i=mid+1;else j=mid}
+ replayAt=Math.max(0,i-1);
+ if(f.at===f.end)f.pause=true
+}
+function run854(full){
+ var end=historyFrames[historyFrames.length-1].t;
+ film854={full:full,end:end,start:Math.max(historyFrames[0].t,full?0:end-120),pause:false};
+ seek854(film854.start)
+}
+function watch(){if(!historyFrames.length||again)return;replayAt=0;film854=null;if(!s.trip)run854(false);go('replay')}
+function controls854(b){
+ var f=film854,a=b.film854,i=0,v=0;
+ box(0,345,960,135,ink);
+ text(f.full?'전체 경기':'마지막 장면',99,370,19,gold);
+ if(f.at===f.end){text(killer854(b),399,430,16,gold)}
+ text((f.at/30).toFixed(1)+' / '+(f.end/30).toFixed(1)+'초',104,410,17,milk);
+ if(a){
+  for(var j=0;j<5;j++)if(a[j]>a[i])i=j;
+  v=b.damage[1]-a[5];
+  text('영웅   →   대장 '+a[6]+'   ·   소환수 '+(b.damage[0]-a[6]),399,370,18,side?'#ff9988':aqua);
+  text('대장 '+a[5]+'   ·   소환수 '+v+(v?'   /   최다 '+Tide.army[i][0]+' '+a[i]:''),399,399,18,side?aqua:'#ff9988')
+ }else text(b.reason,399,389,22,milk);
+ box(53,443,525,6,sea);box(53,443,525*(f.at-f.start)/Math.max(1,f.end-f.start),6,gold);
+ btn(607,366,145,44,f.at===f.end?'한 번 더':f.pause?'이어 보기':'일시 정지',function(){
+ if(f.at===f.end)run854(f.full);else f.pause=!f.pause
+ },gold,17);
+ btn(607,418,145,44,f.full?'마지막 장면':'처음부터',function(){run854(!f.full)},milk,17);
+ btn(771,366,140,96,'결과로',function(){go('result')},aqua,19)
+}
+
+function sample854(frame,next,t){
+ if(!next||t<=frame.t||next.t-frame.t>10)return frame;
+ var p=(t-frame.t)/(next.t-frame.t);
+ function blend(u,v){
+  if(!u.hp||!v.hp||Math.hypot(u.x-v.x,u.y-v.y)>96)return u;
+  return Object.assign({},u,{x:u.x+(v.x-u.x)*p,y:u.y+(v.y-u.y)*p})
+ }
+ return Object.assign({},frame,{hero:blend(frame.hero,next.hero),chief:blend(frame.chief,next.chief),teams:frame.teams.map(function(u,i){return blend(u,next.teams[i])})})
+}
 function watchView(){
  var hold=s,prev=ghost,keep=lastFX,old=quit;quit=false;
- s=historyFrames[Math.min(historyFrames.length-1,Math.floor(replayAt))];lastFX=Infinity;ghost=null;board();
+ s=historyFrames[Math.min(historyFrames.length-1,Math.floor(replayAt))];if(film854)s=sample854(s,historyFrames[replayAt+1],film854.at);lastFX=Infinity;ghost=null;board();
  s=hold;ghost=prev;lastFX=keep;quit=old;buttons=[];
+ if(film854)return controls854(hold);
  box(0,345,960,135,ink);text('다시 보기    /    '+Math.floor(replayAt*5/TICKS_PER_SECOND)+'초',200,408,22);
  box(341,405,316,6,sea);box(341,405,316*replayAt/historyFrames.length,6,gold);
  btn(702,378,213,55,'결과로',function(){go('result')},milk)

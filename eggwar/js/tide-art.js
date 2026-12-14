@@ -13,7 +13,7 @@ function star(x,y,s,c){poly([x,y-s,x+s*.24,y-s*.22,x+s,y,x+s*.24,y+s*.23,x,y+s,x
 function egg(x,y,s,c){at(x,y,s,0,function(){path('M0 -22C17 -22 28 20 0 20S-17 -22 0 -22',c,ink,3);oval(-5,-8,4,7,'#ffffdf');path('M-10 11Q3 16 13 4Q10 20 -10 11','#de8434')})}
 var paint={};
 if(typeof Image!=='undefined')['portraits','claws','mates'].forEach(function(k){
- var img=new Image();paint[k]=img;img.src='assets/'+k+(k==='mates'?'-89.webp':'-85.webp')
+ var img=new Image();paint[k]=img;img.src='assets/'+k+(k==='mates'?'-87.webp':'-85.webp')
 });
 function tile(name,i,x,y,size){
  var im=paint[name],w=im.naturalWidth/5,h=im.naturalHeight/2;
@@ -119,10 +119,10 @@ function paintedPirate(x,y,size,flip,walk,action,i){
  }else modelPose(x,y+size*44,size,flip,i,action?12:0)
 }
 function modelPose(x,base,scale,left,i,pose){
- var w=paint.mates.naturalWidth/7,z=scale*145,k=pose+(left?28:0);
+ var w=paint.mates.naturalWidth/7,z=scale*145,k=pose+(left?35:0);
  oval(x+7*scale,base+scale,scale*40,scale*9,'#32162940');
  oval(x,base-1,scale*26,scale*5,'#240e2466');
- g.drawImage(paint.mates,k%7*w,(8*i+Math.floor(k/7))*w,w,w,x-z/2,base-z*130/162,z,z)
+ g.drawImage(paint.mates,k%7*w,(10*i+Math.floor(k/7))*w,w,w,x-z/2,base-z*130/162,z,z)
 }
 function splash(){
  docks88();

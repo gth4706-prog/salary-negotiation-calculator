@@ -13,7 +13,7 @@ function star(x,y,s,c){poly([x,y-s,x+s*.24,y-s*.22,x+s,y,x+s*.24,y+s*.23,x,y+s,x
 function egg(x,y,s,c){at(x,y,s,0,function(){path('M0 -22C17 -22 28 20 0 20S-17 -22 0 -22',c,ink,3);oval(-5,-8,4,7,'#ffffdf');path('M-10 11Q3 16 13 4Q10 20 -10 11','#de8434')})}
 var paint={};
 if(typeof Image!=='undefined')['portraits','claws','mates'].forEach(function(k){
- var img=new Image();paint[k]=img;img.src='assets/'+k+(/^(mates|portraits|claws)$/.test(k)?'-85.webp':'-84.webp')
+ var img=new Image();paint[k]=img;img.src='assets/'+k+(k==='mates'?'-89.webp':'-85.webp')
 });
 function tile(name,i,x,y,size){
  var im=paint[name],w=im.naturalWidth/5,h=im.naturalHeight/2;
@@ -43,10 +43,10 @@ function paintedPirate(x,y,size,flip,walk,action,i){
  }else modelPose(x,y+size*44,size,flip,i,action?12:0)
 }
 function modelPose(x,base,scale,left,i,pose){
- var w=paint.mates.naturalWidth/7,z=scale*145,k=pose+(left?21:0);
+ var w=paint.mates.naturalWidth/7,z=scale*145,k=pose+(left?28:0);
  oval(x+7*scale,base+scale,scale*40,scale*9,'#32162940');
  oval(x,base-1,scale*26,scale*5,'#240e2466');
- g.drawImage(paint.mates,k%7*w,(6*i+Math.floor(k/7))*w,w,w,x-z/2,base-z*130/162,z,z)
+ g.drawImage(paint.mates,k%7*w,(8*i+Math.floor(k/7))*w,w,w,x-z/2,base-z*130/162,z,z)
 }
 function splash(){
  docks88();
@@ -295,6 +295,43 @@ function isle88(deck,map){
   }
   if(!drawn)for(var j=0;j<4;j++)gem(895+12*Math.sin(j),186+j*35,1.1)
  }else for(var i=0;i<2;i++)for(var j=0;j<3;j++)post(i?884:77,106+j*133,1.1)
+if(!deck){
+  // A treasure route stamped into the sand, behind gameplay cues.
+  g.save();g.globalAlpha=.16;g.setLineDash([6,10]);
+  path('M138 269Q202 333 306 261T423 226M550 216Q620 210 651 138T823 107',null,map===2?'#245c8a':'#884431',3);
+  g.restore();
+  for(var bank=0;bank<2;bank++){
+   at(bank?960:0,0,1,0,function(){
+    if(bank)g.scale(-1,1);
+    var tint=map===2?'#326b9d26':'#a34f2021';
+    path('M44 55L255 55Q188 77 161 132Q91 177 117 238T215 345L58 407Z',tint);
+    for(var i=0;i<4;i++){
+     at(109+29*i,71+Math.sin(1.8*i)*7,1-i*.12,0,function(){
+      oval(6,5,25,9,'#54314239');
+      for(var j=0;j<5;j++)at(0,0,j%2?.68:1,-1.3+.66*j,function(){
+       path('M0 3Q-11 -13 1 -24Q10 -10 0 3',map===2?'#98e8f0':map===1?'#ff9959':j%2?'#64be53':'#98de58',pen,1.8)
+      })
+     })
+    }
+    for(var j=0;j<4;j++)oval(160+j*12,312+7*Math.sin(j*4),3+j%2,2,tint);
+   })
+  }
+  at(116,278,.94,-.15,function(){
+   oval(3,12,30,10,'#54314255');
+   path('M-22 -9Q-23 -28 0 -28Q23 -28 22 -9V13H-22Z','#b5552c',pen,3);
+   box(-22,-9,44,6,'#ffbf44',pen,2);
+   for(var j=-1;j<=1;j+=2)box(j*15-3,-22,6,34,'#f5a844',pen,1.7);
+   box(-5,-10,10,12,gold,pen,2);oval(0,-5,2,2,pen)
+  });
+  at(833,115,.87,.18,function(){
+   oval(5,13,24,9,'#54314255');
+   path('M-16 -21Q-24 -2 -16 17Q0 27 16 17Q24 -2 16 -21Z','#aa562f',pen,3);
+   box(-11,-15,5,31,'#db8941');
+   for(var j=-1;j<=1;j+=2)at(0,j*12,1,0,function(){path('M-18 -3Q0 5 18 -3V3Q0 11 -18 3Z','#7f9cab',pen,2)});
+   oval(0,-21,16,7,'#f8b662',pen,3);oval(0,-21,10,4,'#9a4c29')
+  })
+ }
+
  for(var j=0;j<2;j++){
   at(j?898:48,305,.88,0,function(){
    oval(10,8,35,12,'#30233455');box(-3,-94,6,99,'#844b32',pen,2);oval(0,-95,7,7,gold,pen,2);

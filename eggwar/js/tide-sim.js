@@ -384,6 +384,13 @@ function shell827(s){
  s.teams.forEach(function(u){if(u.hp&&!s.over&&d(c,u)<121)n+=hurt(s,u,h,76,true,7)});
  b.damage+=n;b.impact={t:s.t,x:c.x,y:c.y,n:n}
 }
+// A tap during the last six ticks belongs only to the defence already in motion.
+function link842(s){
+ var b=s.duel,a=b&&b.attack,h=s.hero;
+ if(!a||s.over||h.stun||s.lunge||s.chief.inv||a.due-s.t>6||s.t>a.due+3||b.plates)return false;
+ return !!(b.rolled>=a.t&&a.due-b.rolled<=7||a.kind===1&&b.throwing||
+  a.kind===2&&a.outside826&&!a.outer&&d(h,s.chief)<=82)
+}
 function ready826(s){
  var b=s.duel;
  return !!(b&&!s.over&&b.last&&b.last.earned&&!b.last.spent&&s.t<s.open814&&!s.cd[1]&&!s.lunge&&!s.chief.inv&&!s.hero.stun&&d(s.hero,s.chief)<=460)
@@ -448,7 +455,12 @@ function captain(s,u){
  u.sw=8;u.wind=0;u.atk=48;b.attack=null;s.slam814=t;b.attacks++;
  b.last={kind:a.kind,t:t,x:a.kind===0?a.x:u.x,y:a.kind===0?a.y:u.y,hit:hit,trap:trap};
  if(hit){
-  hurt(s,h,u,a.kind===1?235:202,true,5);if(s.over===2&&s.run822)s.run822.cause=a.kind;
+  var taken842=hurt(s,h,u,a.kind===1?235:202,true,5);
+  if(taken842&&h.hp&&!s.drill834){
+   var dx=h.x-u.x,dy=h.y-u.y,len=Math.hypot(dx,dy)||1;
+   if(a.kind===1){dx=a.x-a.ox;dy=a.y-a.oy;len=Math.hypot(dx,dy)||1}
+   b.push842={x:dx/len,y:dy/len,t:t}
+  }if(s.over===2&&s.run822)s.run822.cause=a.kind;
   return
  }
  var perfect=!trap&&b.rolled!=null&&b.rolled>=a.t&&a.due-b.rolled>=0&&a.due-b.rolled<=7;
@@ -464,6 +476,7 @@ function captain(s,u){
  if(s.role===1){h.atk=0;h.counter=35}
  if(s.role===2){u.slow=80;s.power=Math.min(100,s.power+16)}
  if(s.role===3){h.hp=Math.min(h.max,h.hp+52);s.follow=0}
+ if(a.tap842&&ready826(s)){return826(s);b.return826.linked=true}
 }
 
 function hunt814(s,route){
@@ -759,6 +772,7 @@ function order(s,side,a){
  if(k===0){h.dx=bound(x,-100,100)/100;h.dy=bound(y,-100,100)/100;return}
  if(k===5){choose(s,x,y);return}if(k===4){if(targets(s).some(function(z){return z.id===x}))s.lock=s.lock===x?-1:x;return}
  if(k===2&&s.deck827&&s.deck827.until>s.t&&Math.hypot(x,y)<7){if(s.lunge||h.stun)s.deck827.queued=true;else launch827(s);return}
+ if(k===2&&link842(s)&&Math.hypot(x,y)<7){s.duel.attack.tap842=true;s.duel.queued=null;return}
  if(k===2&&Math.hypot(x,y)<7&&ready826(s)){return826(s);return}
  if(s.duel&&(k===1||k===2)){
  var remaining=s.cd[k-1],jump=s.duel.leap;
@@ -857,6 +871,10 @@ function step(s){
  for(i=0;i<4;i++)if(s.cd[i])s.cd[i]--;
  if(s.duel){
  if(s.until839<=s.t)s.shell839=0;
+  var shove=s.duel.push842;
+  if(shove&&s.t-shove.t<=6&&!h.roll&&!s.lunge){
+   var force=(7-s.t+shove.t)*5;move(h,shove.x*force,shove.y*force,force)
+  }else s.duel.push842=null;
  if(s.run822){salvo822(s);if(s.over)return}
  flight816(s);if(s.over)return;echo839(s);if(s.over)return;
  var q=s.duel.queued;
@@ -991,7 +1009,7 @@ function project824(h){
  if(h.stun)h.stun--;if(h.slow)h.slow--;
  if(h.roll){h.roll--;move(h,h.rx*22,h.ry*22,22)}else if(!h.stun)move(h,h.dx*5.9,h.dy*5.9,h.slow?3.1:5.9)
 }
-return {stop840:stop840,exit840:exit840,fin839:fin839,medic838:medic838,pair836:pair836,threat827:threat827,ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
+return {link842:link842,stop840:stop840,exit840:exit840,fin839:fin839,medic838:medic838,pair836:pair836,threat827:threat827,ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
 })();
 
 var Sea=(function(){

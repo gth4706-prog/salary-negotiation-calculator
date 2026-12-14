@@ -630,6 +630,7 @@ function drawFort(p,b){
 
 var kickAt=-10,kickX=0,kickY=0,kickPower=0,viewScale=1,viewX=0,viewY=0,rumbleAt=-10;
 function hitCamera(){
+ if(screenId==='play'&&s.hunt814)gear831(s);
  if(s.duel&&screenId==="play")sound815(s);
  if(s.joined&&screenId==="play"&&glow819.heard!==s){glow819.heard=s;sample814(3,.46,.7,0,.52);sample814(7,.48,1.28,.085,.45)}
  if(s.hunt814&&screenId==='play'&&s.slam814&&(hitCamera.owner!==s||hitCamera.heard!==s.slam814)){hitCamera.owner=s;hitCamera.heard=s.slam814;sample814(3,.4,.65,0,.52);if(s.open814>s.t)sample814(2,.32,1.3,.08,.46)}
@@ -1155,21 +1156,28 @@ function pick821(pair,f){
 }
 function mix821(pair){
  if(!bank814||!sound||!audio||audio.state!=='running')return;
- if(mix821.game!==match||mix821.ctx!==audio){
-  mix821.game=match;mix821.ctx=audio;mix821.next=[0,0];mix821.last=[-1,-1]
+ if(mix821.game!==match||mix821.ctx!==audio||mix821.owner!==s){
+  mix821.owner=s;mix821.fatal=[-1,-1];mix821.id=[-1,-1];mix821.game=match;mix821.ctx=audio;mix821.next=[0,0];mix821.last=[-1,-1]
  }
  var now=audio.currentTime;
  pair.forEach(function(f,i){
   if(!f)return;
   var kill=!!f[10],major=f[8]===2||f[8]===3,heavy=weight(f)===3;
-  if(now-mix821.last[i]<.058||!kill&&now<mix821.next[i])return;
+  if(f[0]<=mix821.id[i])return;
+  mix821.id[i]=f[0];
+  if(kill){
+   if(!major&&now-mix821.fatal[i]<.105)return;
+   mix821.fatal[i]=now
+  }else if(now<mix821.next[i])return;
+  var overlap=now-mix821.last[i]<.058;
   mix821.last[i]=now;mix821.next[i]=now+(kill?.17:major?.095:.14);
-  var rate=.94+.034*(f[0]%5),gain=(major?.76:.49)*(pair[1-i]?.8:1);
+  var rate=.94+.034*(f[0]%5),gain=(major?.76:.49)*(pair[1-i]?.8:1)*(overlap?.45:1);
   var x=side?(f[4]-480)/510:(f[4]-s.hero.x)/370;
   sample814.pan=i?x*.42:x;
   if(i){
    sample814(4,.55*gain,.81*rate,0,.39);
-   sample814(8,.44*gain,.68*rate,.022,.41);
+   if(!major||heavy||kill)sample814(8,.44*gain,.68*rate,.022,.41);
+   else sample814(3,.45*gain,.57,.034,.29);
    if(major&&(heavy||kill))sample814(3,.29*gain,.66,.055,.45)
   }else{
    var texture=side?(f[9]===5||f[9]===8?3:6):[2,6,5,8][s.role];
@@ -1179,12 +1187,54 @@ function mix821(pair){
   }
   sample814.pan=0;
   if(kill){
-   sample814(11,.31,i?.69:.94,.045,.48);
-   if(!i)sample814(7,.31,1.46,.132,.48)
+   crack831(i,major,x,rate);
+   sample814(11,.26,i?.69:.94,.045,.48);
+   if(!i)sample814(7,.28,1.46,.132,.48)
   }
  })
 }
 
+// Short brittle fracture, followed by lighter pieces rattling on the deck.
+function crack831(incoming,big,x,rate){
+ if(!audio.createBuffer||!audio.createBufferSource)return;
+ if(crack831.ctx!==audio){
+  var hz=audio.sampleRate,buf=audio.createBuffer(1,Math.ceil(hz*.29),hz);
+  var v=buf.getChannelData(0),seed=12489;
+  function noise(){seed=(seed*16807)%2147483647;return seed/1073741824-1}
+  ;[0,.005,.014,.032,.061,.105,.147,.182,.214].forEach(function(start,k){
+   var a=1/(1+k*.46),freq=730+(k*587)%2200,prev=0,at=Math.floor(hz*start);
+   for(var j=0;j<hz*.06&&at+j<v.length;j++){
+    var t=j/hz,z=noise(),p=t*6.283185*freq;
+    v[at+j]+=a*((z-prev)*.36*Math.exp(-t*340)+(.42*Math.sin(p)+.21*Math.sin(1.68*p))*Math.exp(-t*105));
+    prev=z
+   }
+  });
+  crack831.ctx=audio;crack831.buf=buf
+ }
+ var src=audio.createBufferSource(),gain=audio.createGain();
+ src.buffer=crack831.buf;src.playbackRate.value=rate*(incoming?.68:big?.84:1);
+ gain.gain.value=big?.34:.28;
+ src.connect(gain);stereo817(gain,audio.destination,incoming?0:x*.65);src.start(audio.currentTime+.026)
+}
+function gear831(b){
+ var a=b.supply830;
+ if(gear831.owner!==b){gear831.owner=b;gear831.open=false;gear831.seen=0;gear831.next=0}
+ var play=audio&&audio.state==='running'&&sound&&bank814;
+ if(a&&a.pick&&!gear831.open){
+  gear831.open=true;
+  if(play&&b.t-a.at<6){
+   sample814(10,.31,.9,0,.21);
+   sample814(a.pick===1?7:2,.3,a.pick===1?1.52:.75,.058,.38)
+  }
+ }
+ var h=b.absorb831;
+ if(!h||h[0]<=gear831.seen)return;
+ gear831.seen=h[0];
+ if(!play||b.t-h[0]>5||b.ward&&audio.currentTime<gear831.next)return;
+ gear831.next=audio.currentTime+.11;
+ sample814(2,.32,b.ward?1.31:.87,0,.27);
+ if(!b.ward)sample814(11,.24,.8,.043,.38)
+}
 function mark814(b){
  var u=Tide.nearest(b),h=b.hero;
  if(!u.hp)return;

@@ -486,7 +486,8 @@ function hurt(s,u,a,n,heavy,style,relative){
  if(u===s.chief&&s.duel&&s.duel.plates){var floorHp=s.duel.plates===2?Math.ceil(u.max*.56):Math.ceil(u.max*.18);n=Math.min(n,u.hp-floorHp);if(n<=0){s.duel.blocked=s.t;return 0}}
  if(hero&&s.wardEnd>s.t&&s.ward>0){
   var absorb=Math.min(n,s.ward);n-=absorb;s.ward-=absorb;s.savedHp=(s.savedHp||0)+absorb;
-  if(s.supply830&&s.supply830.pick===2)s.supply830.block=[s.t,absorb];
+  if(s.hunt814)s.absorb831=[s.t,absorb];
+  if(s.supply830&&s.supply830.pick===2)s.supply830.block=s.absorb831;
   if(!n)return 0
  }
  if(hero&&n>=u.hp&&s.revive){s.revive=false;u.inv=42;u.hp=Math.round(u.max*.32);return 0}

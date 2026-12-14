@@ -149,6 +149,54 @@ function aim(s,x,y){
   (ids.length>=2||list.length===1&&d(h,s.chief)>=240));
  return {x:v.x,y:v.y,ids:ids,reward:reward}
 }
+// Only the attacking player's solo tower. Coordinates are quantized like order().
+function plan(s,x,y){
+ var h=s.hero,t=nearest(s),r=s.role;
+ x=Math.round(x);y=Math.round(y);
+ var v=facing(s,x,y,2),len=Math.hypot(x,y),ice=r===2;
+ var reach=ice?319:153,auto=len<7;
+ var travel=auto?Math.min(reach,Math.max(0,d(h,t)-(ice?0:58))):ice?reach*Math.min(1,len/36):reach;
+ var p={x:bound(h.x+travel*v.x,134,829),y:bound(h.y+travel*v.y,106,338),r:ice?116:109,ids:[]};
+ targets(s).forEach(function(u){if(!u.inv&&d(u,p)<=p.r)p.ids.push(u.id)});
+ p.ready=!auto||p.ids.length>0;
+ return p
+}
+function cold(s){
+ var a=s.frost,h=s.hero;if(!a)return;
+ var age=s.t-a.t;
+ if(age>=72){s.frost=null;return}
+ targets(s).forEach(function(u){
+  if(s.over||u.inv||d(u,a)>a.r)return;
+  u.slow=Math.max(u.slow||0,10);
+  if(age%18===0)hurt(s,u,h,age?10:34,!age,age?0:3)
+ })
+}
+function uppercut(s){
+ var a=s.lunge,h=s.hero;
+ var k=Math.min(1,(s.t-a.t)/5),p=1-(1-k)*(1-k);
+ h.x=a.ox+(a.x-a.ox)*p;h.y=a.oy+(a.y-a.oy)*p;
+ if(k<1)return;
+ s.lunge=null;h.sw=6;
+ var n=0;
+ targets(s).forEach(function(u){if(!s.over&&d(h,u)<=a.r)n+=hurt(s,u,h,42,true,4)});
+ if(n){h.hp=Math.min(h.max,h.hp+24);s.follow=s.t+36;s.cd[1]=0}
+ else s.miss=s.t+18
+}
+function castJob(s,x,y){
+ var h=s.hero,p=plan(s,x,y);
+ if(s.role===3&&s.follow>s.t){
+  var n=0;
+  targets(s).forEach(function(u){if(!s.over&&d(h,u)<=144)n+=hurt(s,u,h,39,true,4)});
+  if(n){h.sw=7;s.follow=0;s.cd[1]=78;s.finisher=s.t+12}
+  else s.miss=s.t+12;
+  return
+ }
+ if(!p.ready){s.miss=s.t+12;return}
+ p.t=s.t;
+ if(s.role===2){s.frost=p;s.cd[1]=126;h.sw=8;cold(s)}
+ else{p.ox=h.x;p.oy=h.y;s.lunge=p;h.roll=0;s.cd[1]=115}
+}
+
 function order(s,side,a){
  if(!s.hero.hp||!s.chief.hp||s.over||!Array.isArray(a)||!Number.isFinite(a[1])||!Number.isFinite(a[2]))return;
  if(s.trip&&s.trip.crab&&side&&a[0]===17){
@@ -161,8 +209,10 @@ function order(s,side,a){
  if(s.trip&&(s.trip.land>s.t||s.trip.crab&&s.trip.k&&(s.trip.crab.due||s.trip.crab.open>s.t)&&k!==5))return;
  if(k===0){h.dx=bound(x,-100,100)/100;h.dy=bound(y,-100,100)/100;return}
  if(k===5){choose(s,x,y);return}if(k===4){if(targets(s).some(function(z){return z.id===x}))s.lock=s.lock===x?-1:x;return}
+ if(s.lunge)return;
  if(k!==1&&k!==2&&k!==3)return;
  if(k===3?s.power<100:s.cd[k-1])return;
+ if(k===2&&soloHero(s)&&r>=2){castJob(s,x,y);return}
  t=nearest(s);v=facing(s,x,y,k);
  if(k===1){if(soloHero(s)&&r===0)s.lastRoll=s.t;h.parried=false;h.roll=6;h.rx=v.x;h.ry=v.y;h.inv=12;h.stun=0;s.cd[0]=s.path[1]===2?38:64;return}
  var ult=k===3,sweep=k===2&&r===0&&soloHero(s)&&s.riposte>s.t;
@@ -206,9 +256,13 @@ function step(s){
  for(i=0;i<4;i++)if(s.cd[i])s.cd[i]--;
  if(s.guard)s.guard--;if(s.trip&&s.trip.k)Formation.tick(s);
  [h].concat(a).forEach(function(u){['counter','pop','inv','hit','slow','atk','sw','stun','mark'].forEach(function(k){if(u[k])u[k]--})});
- if(h.roll){h.roll--;move(h,h.rx*22,h.ry*22,22)}
+ if(s.follow&&s.t>=s.follow){s.follow=0;s.cd[1]=74}
+ if(s.frost)cold(s);if(s.over)return;
+ if(s.lunge)uppercut(s);else if(h.roll){h.roll--;move(h,h.rx*22,h.ry*22,22)}
  else if(!h.stun)move(h,h.dx*5.9,h.dy*5.9,h.slow?3.1:5.9);
- if(!h.stun&&!h.atk&&d(t,h)<=j[5]){
+ if(s.over)return;
+ if(!t.hp)t=nearest(s);
+ if(!s.lunge&&!h.stun&&!h.atk&&d(t,h)<=j[5]){
  h.atk=s.path[0]===2?Math.round(j[7]*.8):j[7];h.sw=6;h.combo++;var counter=h.counter,big=counter||h.combo%3===0;h.counter=0;
  hurt(s,t,h,j[6]*(counter?2.25:big?1.75:1),big,counter?7:0);
  if(s.path[1]===0)a.forEach(function(u){if(u!==t&&d(t,u)<166)hurt(s,u,h,9,false)});if(s.role===2)a.forEach(function(u){if(u!==t&&d(t,u)<88)hurt(s,u,h,10,false)})
@@ -257,7 +311,7 @@ function bot(s,side,hard){if(s.over)return;
  if(hard&&s.blasts.length&&s.blasts[0][2]<10)order(s,0,[1,0,h.y>220?-30:30]);
  if(!s.easy||s.t%33===0)order(s,0,[2,0,0]);order(s,0,[3,0,0])
  }}
-return {aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
+return {plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
 })();
 
 var Sea=(function(){

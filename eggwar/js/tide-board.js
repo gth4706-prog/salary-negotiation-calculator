@@ -35,8 +35,8 @@ function growth(b){
  tag(285,358,238,35,ink);text('성장 선택   ·   '+Math.ceil((210-b.t+b.offer)/30)+'초',403,376,17,gold);
  }else{
  var desc=b.path.map(function(k,i){return Tide.talents[i][k][0]}).join('  ·  ');
- text(b.riposte>b.t?'돌진 베기  '+((b.riposte-b.t)/30).toFixed(1)+'초':b.riposteHit>b.t?'반격 성공':b.refund>b.t?'관통 보상   −1.5초':b.miss>b.t?'조금 더 가까이!':b.perfect>b.t?'완벽 회피  ·  반격 준비':desc||'적을 쓰러뜨리고 특성을 선택하세요',360,425,18,gold);
- text(b.lock>=0?'집중 공격 중':b.trip&&b.role===1?'관통 사격을 끌어 금색 조준선 맞추기':b.trip&&b.role===0?'공격 직전 회피하면 돌진 베기':level===3?'최종 성장 완료':'자동 공격   ·   적을 탭해 집중 공격',360,454,15,milk);
+ text(b.follow>b.t?'마무리  '+((b.follow-b.t)/30).toFixed(1)+'초':b.riposte>b.t?'돌진 베기  '+((b.riposte-b.t)/30).toFixed(1)+'초':b.riposteHit>b.t?'반격 성공':b.refund>b.t?'관통 보상   −1.5초':b.miss>b.t?'조금 더 가까이!':b.perfect>b.t?'완벽 회피  ·  반격 준비':desc||'적을 쓰러뜨리고 특성을 선택하세요',360,425,18,gold);
+ text(b.lock>=0?'집중 공격 중':b.trip&&b.role===2?'폭풍을 끌어 적이 올 곳에 놓기':b.trip&&b.role===3?'돌진 적중 후 한 번 더 눌러 마무리':b.trip&&b.role===1?'관통 사격을 끌어 금색 조준선 맞추기':b.trip&&b.role===0?'공격 직전 회피하면 돌진 베기':level===3?'최종 성장 완료':'자동 공격   ·   적을 탭해 집중 공격',360,454,15,milk);
  if(b.lock>=0)btn(533,410,89,53,'해제',function(){order(4,b.lock,0)},milk,16)
  }
 }
@@ -149,6 +149,9 @@ function sparks(f,t,x,y){
  if(style===2||Math.hypot(f[2]-x,f[3]-y)>145&&style!==5){
  poly([f[2],f[3],x,y],null,ink,k?7:3);poly([f[2],f[3],x,y],null,col,k?4:2)
  }
+ if(style===4&&f[8]!==3){
+  at(x,y,.65+p*.6,angle,function(){path('M-39 -4L-13 -11L-14 -30L4 -14L26 -24L18 -3L32 15L8 11L-4 30L-9 12L-32 16Z','#ff7637',ink,3);oval(0,0,13,11,'#ffe083')})
+ }
  if(style===1||style===6){
  at(f[2],f[3],style===6?1.3:1,angle+p*2,function(){
  for(var i=0;i<2;i++){g.rotate(Math.PI);path('M-90 -17 Q-67 -105 51 -64 Q-41 -81 -90 -17',col,ink,2)}
@@ -214,6 +217,67 @@ function battleNote(b){
  }
 }
 
+function frostZone(p,remaining,preview){
+ var tone=preview&&p.ids.length?gold:'#9cffff';
+ oval(p.x,p.y,p.r,p.r,preview?'#2dbde444':'#3383c466','#123e69',5);
+ ring(p.x,p.y,p.r,remaining,tone);
+ for(var j=0;j<6;j++){
+  var a=j*Math.PI/3;
+  at(p.x+Math.cos(a)*89,p.y+Math.sin(a)*89,.9,a,function(){
+   poly([-10,0,11,-5,19,0,11,5],tone,ink,1.5)
+  })
+ }
+ if(!preview&&!calm){
+  for(var i=0;i<7;i++){
+   var angle=i*2.4+remaining*3,r=40+i*8,fx=p.x+Math.cos(angle)*r,fy=p.y+Math.sin(angle)*r;
+   poly([fx-4,fy,fx+1,fy-11,fx+4,fy,fx,fy+5],'#c9faff','#1977a1',1.5)
+  }
+ }
+ if(!preview)oval(p.x,p.y,13+76*((1-remaining)*4%1),13+76*((1-remaining)*4%1),null,'#a4ffff88',2)
+}
+function tactics(b,h,units){
+ if(b.frost)frostZone(b.frost,1-(b.t-b.frost.t)/72,false);
+ if(b.lunge){
+  var l=b.lunge;
+  at(h.x,h.y,1,Math.atan2(l.y-l.oy,l.x-l.ox),function(){
+   for(var i=-1;i<=1;i++)poly([-80,i*22,-18,i*13,-30,i*13+5],i?milk:gold,ink,1)
+  })
+ }
+ if(b.lunge)poly([b.lunge.ox,b.lunge.oy,h.x,h.y],null,'#ffe39499',18);
+ if(b.finisher>b.t)oval(h.x,h.y,144-7*(b.finisher-b.t),144-7*(b.finisher-b.t),null,gold,3);
+ if(b.follow>b.t)ring(h.x,h.y,40,(b.follow-b.t)/36,gold);
+ if(side||!cast||cast.cancel||cast.k!==2||b.cd[1])return;
+ if(b.role===1)return;
+ var solo=b.trip&&!b.trip.k;
+ var p=solo&&b.role>=2?Tide.plan(b,cast.dx,cast.dy):null;
+ if(b.role===2&&p)frostZone(p,1,true);
+ else if(b.role===3&&p&&!(b.follow>b.t)){
+  poly([h.x,h.y,p.x,p.y],null,'#162645bb',15);
+  poly([h.x,h.y,p.x,p.y],null,p.ids.length?gold:milk,7);
+  oval(p.x,p.y,p.r,p.r,null,ink,5);oval(p.x,p.y,p.r,p.r,'#ef963444',p.ids.length?gold:milk,3)
+ }else if(b.role===0||b.role===3){
+  var rad=b.role?144:161;
+  if(b.riposte>b.t){
+   var t=Tide.d(h,b.chief)<355?b.chief:Tide.nearest(b),l=Tide.d(t,h);
+   var f=l<355?Math.min(162,Math.max(0,l-57))/(l||1):0;
+   p={x:h.x+(t.x-h.x)*f,y:h.y+(t.y-h.y)*f};rad=214
+  }else p=h;
+  oval(p.x,p.y,rad,rad,null,ink,4);oval(p.x,p.y,rad,rad,'#ffdc4626',milk,2)
+ }
+}
+function localBars(b,h,c){
+ if(!h.hp||!c.hp)return;
+ var x=h.x,y=h.y-60;
+ if(y<60)y=h.y+37;
+ if(!side){
+  box(x-24,y,48,6,ink,ink,3);box(x-24,y,48*h.hp/h.max,6,h.hp<h.max*.28?red:aqua);
+  if(b.follow>b.t||b.riposte>b.t)box(x-24,y+8,48*Math.max((b.follow-b.t)/36||0,(b.riposte-b.t)/54||0),3,gold)
+ }
+ if(!side&&!(b.trip&&!b.trip.j)){
+  oval(c.x,c.y+17,29,10,null,'#963530',5);oval(c.x,c.y+17,29,10,null,'#ff8563',2)
+ }
+}
+
 function board(){
  var b=ghost||s,h=b.hero,c=b.chief,job=Tide.jobs[b.role],i;
  ocean();g.save();hitCamera();if(b.trip&&b.trip.crab)pier();else shore();
@@ -227,7 +291,8 @@ function board(){
  }if(b.trip){hazards(b);landing(b)}if(b.trip&&b.trip.k)Formation.draw(b);var units=b.teams.concat(c);
  units.forEach(function(u){if(!u.hp)return;if(u.mark&&Tide.d(u,{x:u.tx,y:u.ty})>9){g.setLineDash([5,6]);poly([u.x,u.y,u.tx,u.ty],null,ink,2);g.setLineDash([]);oval(u.tx,u.ty,9,9,red,ink,2)}if(u.wind)warn(u.ax,u.ay,u.rad,1-u.wind/10)});
  b.blasts.forEach(function(v){warn(v[0],v[1],v[3],1-v[2]/36);icon(3,v[0],v[1],.7,ink)});
- if(cast&&cast.k===2&&b.role===1){
+ tactics(b,h,units);
+ if(cast&&!cast.cancel&&cast.k===2&&b.role===1&&!b.cd[1]){
  var line=Tide.aim(b,cast.dx,cast.dy),tone=line.reward?gold:milk;
  at(h.x,h.y,1,Math.atan2(line.y,line.x),function(){box(0,-54,430,108,line.reward?'#ffbf1844':'#10568544');poly([0,0,430,0],null,ink,5);poly([0,0,430,0],null,tone,2)});
  units.forEach(function(u){if(line.ids.indexOf(u.id)>=0)oval(u.x,u.y,35,35,null,tone,4)})
@@ -236,7 +301,7 @@ function board(){
  if(b.arrow&&b.t-b.arrow.t<7){var v=b.arrow;poly([v.x,v.y,v.x+430*v.dx,v.y+430*v.dy],null,v.reward?gold:milk,4)}
  if(b.riposte>b.t)ring(h.x,h.y,39,(b.riposte-b.t)/54,gold);
  var self=side?c:h;units.concat(h).sort(function(a,b){return a.y-b.y}).forEach(function(u){if(u!==self)fighter(u,b)});oval(self.x,self.y+18,34,11,'#52e1c845',ink,5);oval(self.x,self.y+18,34,11,null,aqua,3);fighter(self,b);
- damageLabels();
+ localBars(b,h,c);damageLabels();
  if(side&&h.hp){
   var ex=h.x,ey=Math.max(45,h.y-62);
   box(ex-22,ey-7,44,6,ink,ink,2);box(ex-22,ey-7,44*h.hp/h.max,6,red);
@@ -255,9 +320,10 @@ function board(){
  var x=drag?drag.x:117,y=drag?drag.y:387;
  g.save();if(Math.hypot(h.x-x,h.y-y)<104)g.globalAlpha=drag?.45:.09;oval(x,y,51,51,'#09283599',milk,2);oval(x+(drag?drag.dx:0),y+(drag?drag.dy:0),23,23,aqua,ink);g.restore();
  growth(b);
+ if(cast&&cast.aimed){tag(675,323,240,34,ink);text(cast.cancel?'놓으면 취소':'버튼으로 돌아오면 취소',795,340,16,cast.cancel?red:milk)}
  for(i=0;i<3;i++){
  var xx=684+i*110,cd=b.cd[i],on=i===2?b.power>=100:!cd;
- oval(xx,420,49,49,wash(xx,370,96,100,'#ffe2a0','#915228'),ink,3);oval(xx,420,43,43,on?i===2||i===1&&b.riposte>b.t?wash(xx,380,88,80,'#fff0a1','#ffa32b'):wash(xx,380,88,80,'#a0ffeb','#35baa5'):wash(xx,380,88,80,'#425566','#11283c'),ink,2);
+ oval(xx,420,49,49,wash(xx,370,96,100,'#ffe2a0','#915228'),ink,3);oval(xx,420,43,43,on?i===2||i===1&&(b.riposte>b.t||b.follow>b.t)?wash(xx,380,88,80,'#fff0a1','#ffa32b'):wash(xx,380,88,80,'#a0ffeb','#35baa5'):wash(xx,380,88,80,'#425566','#11283c'),ink,2);
  if(i===0&&b.trip&&b.trip.crab&&b.trip.crab.due>b.t&&b.role===0&&on){
   var claw=b.trip.crab,perfectNow=parryNow(b);
   oval(xx,420,53,53,null,ink,6);
@@ -265,7 +331,7 @@ function board(){
   text(perfectNow?'지금!':'금빛에 회피',xx,354,16,perfectNow?gold:milk)
  }
  if(i===2)ring(xx,420,45,b.power/100,gold);
- text(i===0?'회피':i===1?(b.riposte>b.t?'돌진 베기':job[1]):'필살기',xx,409,17,on?ink:milk);
+ text(i===0?'회피':i===1?(b.follow>b.t?'마무리':b.riposte>b.t?'돌진 베기':job[1]):'필살기',xx,409,17,on?ink:milk);
  text(i===2?b.power+'%':cd?(cd/30).toFixed(1)+'초':'준비',xx,435,15,on?ink:milk)
  }
  }
@@ -347,11 +413,12 @@ canvas.onpointermove=function(e){
  if(!a||a.id!==e.pointerId||quit)return;
  var p=loc(e),v=Tide.d(p,a),r=Math.min(1,36/(v||1));
  a.dx=(p.x-a.x)*r;a.dy=(p.y-a.y)*r;
+ if(a===cast){if(e.getCoalescedEvents)e.getCoalescedEvents().forEach(function(m){if(Tide.d(loc(m),a)>=22)a.aimed=true});if(v>=22)a.aimed=true;a.cancel=a.aimed&&v<14;if(a.cancel)a.dx=a.dy=0}
  if(a===drag){if(v>=6)a.moved=true;steer(false)}
 };
 function lift(e){
  if(cast&&cast.id===e.pointerId){
- if(e.type==='pointerup')use(cast.k,cast.dx,cast.dy);cast=null
+ if(e.type==='pointerup'){if(Number.isFinite(e.clientX)&&Number.isFinite(e.clientY))canvas.onpointermove(e);if(!cast.cancel)use(cast.k,cast.dx,cast.dy)}cast=null
  }
  if(drag&&drag.id===e.pointerId){var tapX=drag.x,tapY=drag.y,moved=drag.moved;drag=null;steer(true);if(!moved&&e.type==='pointerup'){(ghost||s).teams.concat((ghost||s).chief).forEach(function(u){if(u.hp&&Tide.d(u,{x:tapX,y:tapY})<38)order(4,u.id,0)})}}
 }

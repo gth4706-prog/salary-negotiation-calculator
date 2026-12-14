@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=850',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=860',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  var o=audio.createOscillator(),a=audio.createGain(),t=audio.currentTime;
@@ -207,7 +207,7 @@ function pick(){
  tag(x,y,252,72,kit===j?gold:milk,ink);pirate(x+46,y+39,.48,side,false,0,0,k);text(Tide.jobs[k][0],x+153,y+38,21,ink);
  zone(x,y,252,72,function(){if(!meReady)kit=j})
  })(i);
- tag(397,257,516,92,ink);text(a[1],422,284,20,gold,'left');text(voyage&&!side&&kit===0?'공격 직전 회피 → 1.8초 안에 돌진 베기':voyage&&!side&&kit===1?'보스와 병사를 관통하거나 단독 보스를 멀리서 맞히세요.':a[2],422,320,16,milk,'left');text(a[3],889,285,15,aqua,'right');
+ tag(397,257,516,92,ink);text(a[1],422,284,20,gold,'left');text(voyage&&!side&&kit===0?'공격 직전 회피 → 1.8초 안에 돌진 베기':voyage&&!side&&kit===2?'끌어서 2.4초간 감속과 반복 피해를 주는 폭풍 설치':voyage&&!side&&kit===3?'돌진 적중 시 회복하고 1.2초 안에 다시 눌러 마무리':voyage&&!side&&kit===1?'보스와 병사를 관통하거나 단독 보스를 멀리서 맞히세요.':a[2],422,320,16,milk,'left');text(a[3],889,285,15,aqua,'right');
  if(!voyage&&(!online||host))btn(55,392,293,43,['해변 · 기본','화산 · 중앙 폭발','설원 · 중앙 회복'][terrain]+'  ↻',function(){if(!meReady)terrain=(terrain+1)%3},milk,17);
  btn(397,368,515,66,online&&meReady?'상대 선택 대기 중…':'전투 시작     ›',function(){
  var enemy=Math.floor(Math.random()*4);

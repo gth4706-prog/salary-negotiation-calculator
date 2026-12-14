@@ -7,7 +7,7 @@ var jobs=[
  ['닻 권투가','흡수 강타','가까운 적을 강타하고 체력을 회복합니다','근접  ·  빠른 연타와 체력 회복',545,92,13,10],
  ['돌격 대장','총돌격','아군 전원이 영웅을 향해 돌진합니다','기동  ·  돌진 중 첫 충돌로 피해',365,138,18,32],
  ['철갑 대장','철벽 진형','잠시 아군이 받는 피해를 절반으로 줄입니다','방어  ·  체력이 가장 높은 대장',435,110,18,35],
- ['의무 대장','긴급 치료','살아있는 아군의 체력을 회복합니다','지원  ·  부대가 쓰러지기 전에 치료',338,175,13,34],
+ ['의무 대장','긴급 치료','대장 최대 86 · 병사마다 최대 51 회복','지원  ·  부대가 쓰러지기 전에 치료',338,175,13,34],
  ['화산 대장','연쇄 폭발','영웅 주변에 세 번 폭발을 일으킵니다','지역 장악  ·  적의 퇴로를 차단',326,210,18,34]
 ];
 function d(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
@@ -645,6 +645,21 @@ function timingOrder(s,side,k){
  }
 }
 
+function medic838(s){
+ var m={count:0,total:0,chief:0,crew:0,amount:[]};
+ s.teams.concat(s.chief).forEach(function(u,i){
+  var n=u.hp>0?Math.max(0,Math.min(u.max-u.hp,i===5?86:51)):0;
+  m.amount.push(n);if(!n)return;
+  m.total+=n;m.count++;if(i===5)m.chief=n;else m.crew+=n
+ });
+ return m
+}
+function aid838(s){
+ if(s.cap!==2)return true;
+ if(!s.aim836||s.trip||s.easy)return s.chief.hp<s.chief.max-40;
+ var m=medic838(s);
+ return s.chief.hp<s.chief.max*.5||s.chief.hp<s.chief.max-86&&m.crew>=41
+}
 function order(s,side,a){
  if(!s.hero.hp||!s.chief.hp||s.over||!Array.isArray(a)||!Number.isFinite(a[1])||!Number.isFinite(a[2]))return;
  if(!side&&s.duel&&a[0]===22){throw816(s);return}
@@ -743,10 +758,18 @@ function order(s,side,a){
  if(s.deck827){blast[2]=33;blast[6]=0;blast[5]=0;blast[7]=33}
  s.blasts.push(blast);s.cd[2]=126}
  if(k===3&&!s.cd[3]){
+ var aid=s.cap===2?medic838(s):null;
+ if(aid&&!aid.total)return;
  s.cd[3]=222;
  if(!s.cap)targets(s).forEach(function(u){u.rush=31;u.mark=0;u.stun=0});
  if(s.cap===1)s.guard=75;
- if(s.cap===2)targets(s).forEach(function(u){u.hp=Math.min(u.max,u.hp+(u.id===2?86:51))});
+ if(aid){
+  s.aid838=[s.t,aid.total,aid.count];
+  s.teams.concat(s.chief).forEach(function(u,i){
+   var n=aid.amount[i];if(!n)return;
+   u.hp+=n;s.aid838.push(Math.round(u.x),Math.round(u.y),n)
+  })
+ }
  if(s.cap===3)for(var i=-1;i<=1;i++)s.blasts.push([h.x+i*95,h.y,29+i*7,72,32]);
  s.call=s.t+31
  }
@@ -811,6 +834,7 @@ function step(s){
  if((!s.deck827||!s.deck827.anchor&&!s.blasts.length&&!s.trip.w.length&&(!s.deck827.at||s.t-s.deck827.at>9))&&(!u.mark||d(u,dest)<10)&&!u.atk&&d(h,u)<=m[5]&&!(s.hunt814&&s.trip.f===1&&u===c)){u.ax=h.x;u.ay=h.y;u.wind=s.windTicks||10;u.rad=u.id===2?76:u.kind===4?116:70}
  });
  a.forEach(function(u,i){[h].concat(a.slice(0,i)).forEach(function(v){if(!(s.duel&&u===c&&s.duel.attack)&&d(u,v)<49)move(u,(u.x-v.x)||1,u.y-v.y,4)})});
+ if(s.aid838&&s.t-s.aid838[0]>=32)delete s.aid838;
  if(s.tactics){net817(s);if(s.over)return}
  s.blasts=s.blasts.filter(function(b){if(--b[2]>0)return true;
  if(s.deck827&&b[8]&&h.inv&&!s.over){s.deck827.queued=false;s.deck827.until=s.t+42;s.deck827.caught++;s.deck827.at=s.t;return false}
@@ -842,6 +866,7 @@ function bot(s,side,hard){if(s.over)return;
  if(s.t%(hard?25:66)===0&&(!s.easy||s.t>50)){
  var ids=[0,2,1,3,2,0,1,3],index=ids[(s.calls+s.cap)%8];if(hard&&s.aim836&&!s.trip&&(s.cap===3||s.cap===2)&&!s.teams[0].hp)index=0;
  if(s.teams[index].hp&&s.teams[index].rank===2)index=s.teams.slice(0,4).findIndex(function(u){return !u.hp||u.rank<2});
+ if(hard&&s.aim836&&!s.trip&&s.cap===2&&s.teams[0].hp&&s.teams[0].rank===1&&s.teams[0].hp<190)index=0;
  if(index>=0)order(s,1,[5+index,index===0?s.chief.x-55:index===1?h.x+111:645,index%2?145:300])
  }
  if(s.tactics&&s.aim836&&s.t>=90&&s.t>=s.tieCd&&!s.snare&&s.energy>=2){
@@ -856,7 +881,7 @@ function bot(s,side,hard){if(s.over)return;
  if(s.t>75&&(!s.easy||s.t%22===0)&&(!s.deck827||!s.blasts.length&&!s.trip.w.length&&s.trip.next-s.t>39))order(s,1,[2,h.x+(hard?h.dx*67:0),h.y+(hard?h.dy*67:0)]);
  var rush837=hard&&s.aim836&&!s.trip&&s.cap===0;
  var ready837=!rush837||s.chief.hp<s.chief.max*.3||s.teams.some(function(u){return u.hp>0});
- if(ready837&&s.t>101&&(!s.deck827||s.cap!==3||!s.blasts.length&&!s.trip.w.length&&s.trip.next-s.t>40)&&d(h,s.chief)<(rush837?210:310)&&(s.cap!==2||s.chief.hp<s.chief.max-40))order(s,1,[3,0,0]);
+ if(ready837&&s.t>101&&(!s.deck827||s.cap!==3||!s.blasts.length&&!s.trip.w.length&&s.trip.next-s.t>40)&&d(h,s.chief)<(rush837?210:310)&&!s.cd[3]&&aid838(s))order(s,1,[3,0,0]);
  if((!s.aim836||s.trip||s.cap<2)&&hard&&!s.snare&&s.t%145===0)order(s,1,[10,0,1])
  }else{
  if(s.offer)order(s,0,[5,h.hp<h.max*.5?1:0,s.path.length]);var v=d(h,t),k=v>jobs[s.role][5]*.76?1:v<jobs[s.role][5]*.5?-1:0;
@@ -890,7 +915,7 @@ function project824(h){
  if(h.stun)h.stun--;if(h.slow)h.slow--;
  if(h.roll){h.roll--;move(h,h.rx*22,h.ry*22,22)}else if(!h.stun)move(h,h.dx*5.9,h.dy*5.9,h.slow?3.1:5.9)
 }
-return {pair836:pair836,threat827:threat827,ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
+return {medic838:medic838,pair836:pair836,threat827:threat827,ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
 })();
 
 var Sea=(function(){

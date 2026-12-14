@@ -262,6 +262,27 @@ function pursuit822(s,run){
  s.chief.x=750;s.chief.hp=s.chief.max=run.leg===2?2700:3450;
  s.trip.limit=1350;s.chief.atk=0
 }
+function stop840(s){
+ var v=s.run822&&s.run822.shell;
+ return !!(s.role===1&&v&&v.due>s.t&&v.due-s.t<=25&&d(s.hero,v)<96&&!s.chief.inv&&!s.duel.leap&&d(s.hero,s.chief)<430)
+}
+function exit840(s){
+ var v=s.run822&&s.run822.shell,h=s.hero,a=s.duel&&s.duel.attack;
+ if(!v||d(v,h)>=96||v.due<=s.t)return null;
+ var best=null,c=s.chief,low=Infinity;
+ for(var i=0;i<24;i++){
+  var x=Math.cos(i*Math.PI/12),y=Math.sin(i*Math.PI/12);
+  var p={x:bound(h.x+x*132,134,1180),y:bound(h.y+y*132,106,580)};
+  var gap=d(v,p),dist=d(c,p),penalty=Math.max(0,116-gap)*12+Math.max(0,132-d(h,p))*3;
+  if(gap<96)penalty+=5000;
+  if(a&&danger816(a,p))penalty+=1600;
+  if(dist<56)penalty+=480;
+  penalty+=Math.abs(dist-(s.role===1?243:jobs[s.role][5]*.8))*.45;
+  penalty+=Math.hypot(p.x-657,p.y-343)*.09;
+  if(penalty<low){low=penalty;best={x:x,y:y,px:p.x,py:p.y,clear:gap>=96&&(!a||!danger816(a,p))}}
+ }
+ return best
+}
 function salvo822(s){
  var r=s.run822,h=s.hero,c=s.chief,t=s.t,b=s.duel;
  if(r.returnAt&&t>=r.returnAt){
@@ -277,7 +298,16 @@ function salvo822(s){
  r.shell=null;r.blast={x:v.x,y:v.y,t:t};
  if(d(v,h)<96&&!h.inv){
   r.burn++;hurt(s,h,c,315,false,5);if(s.over===2)r.cause=3
- }else r.escaped++
+ }else{
+  r.escaped++;
+  if(d(v,h)>=96&&d(v,c)<96&&!c.inv){
+   var n=hurt(s,c,h,100,false,6);
+   if(n){
+    r.baits840=(r.baits840||0)+1;r.blast.bait=n;
+    r.total840=(r.total840||0)+n
+   }
+  }
+ }
 }
 
 // One tap after an earned opening. Aimed skills and the ultimate stay independent.
@@ -764,6 +794,9 @@ function order(s,side,a){
   }
   catch827(s)
  }
+ if(s.run822&&Math.hypot(x,y)<7&&Math.hypot(h.dx,h.dy)<.01){
+  var escape=s.run822.shell&&s.run822.shell.due-s.t<=9&&exit840(s);if(escape)v=escape
+ }
  if(s.duel)s.duel.rolled=s.duel.attack&&s.duel.attack.due>s.t&&danger816(s.duel.attack,h)?s.t:null;if(soloHero(s)&&r===0)s.lastRoll=s.t;h.parried=false;h.roll=6;h.rx=v.x;h.ry=v.y;h.inv=12;h.stun=0;s.cd[0]=s.path[1]===2?38:64;return}
  var ult=k===3,sweep=k===2&&r===0&&soloHero(s)&&s.riposte>s.t;
  var shot=k===2&&r===1&&soloHero(s)?aim(s,x,y):null;
@@ -781,6 +814,12 @@ function order(s,side,a){
  var ok=ult?l<178:r===0?l<(sweep?214:161):r===1?shot?shot.ids.indexOf(b.id)>=0:inline(h,b,v):r===2?d(t,b)<124&&d(h,t)<320:b===t&&l<144;
  if(ok){n+=hurt(s,b,h,ult?78:sweep?66:[47,58,42,64][r],true,ult?6:sweep?7:r+1);if(r===2)b.slow=70}
  });
+ if(shot&&n&&stop840(s)&&shot.ids.indexOf(s.chief.id)>=0){
+  var r840=s.run822;
+  r840.stopped840=(r840.stopped840||0)+1;
+  r840.cut840={x:r840.shell.x,y:r840.shell.y,t:s.t};
+  r840.shell=null
+ }
  if(shot&&n){
  s.arrow={x:h.x,y:h.y,dx:shot.x,dy:shot.y,t:s.t,reward:shot.reward};
  if(shot.reward)s.refund=s.t+30
@@ -952,7 +991,7 @@ function project824(h){
  if(h.stun)h.stun--;if(h.slow)h.slow--;
  if(h.roll){h.roll--;move(h,h.rx*22,h.ry*22,22)}else if(!h.stun)move(h,h.dx*5.9,h.dy*5.9,h.slow?3.1:5.9)
 }
-return {fin839:fin839,medic838:medic838,pair836:pair836,threat827:threat827,ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
+return {stop840:stop840,exit840:exit840,fin839:fin839,medic838:medic838,pair836:pair836,threat827:threat827,ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
 })();
 
 var Sea=(function(){

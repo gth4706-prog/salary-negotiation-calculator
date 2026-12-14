@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8630',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8640',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -518,29 +518,30 @@ function crabZone(b){
  });
  if(c.sent&&b.teams[c.binder].hp){var u=b.teams[c.binder];poly([u.x,u.y,p.x,p.y],null,ink,5);poly([u.x,u.y,p.x,p.y],null,gold,2)}
  }else{
- if(c.vertical){
-  box(c.x-63,67,126,310,'#c5312444');
-  for(var n=-1;n<=1;n+=2){
-   var xx=c.x+n*63;
-   poly([xx,67,xx,377],null,'#a32b21',3);
-   for(var yy=75;yy<365;yy+=47)poly([xx-n*12,yy,xx-n*3,yy+11,xx-n*12,yy+22],null,'#b83524',3)
-  }
-  box(c.x-63,67,126,155*k,'#bc302535');box(c.x-63,377-155*k,126,155*k,'#bc302535')
-  return
+ var locked=Tide.grip864(b),hot=parryNow(b),tint=locked?'#50f3ce':hot?'#ffdc59':'#ff665c';
+ var len=c.vertical?310:758;
+ g.save();
+ if(c.vertical){g.translate(c.x,67);g.rotate(Math.PI/2)}else g.translate(101,c.y);
+ box(0,-63,len,126,locked?'#14747845':hot?'#73391355':'#71142c66');
+ g.save();g.beginPath();g.rect(0,-61,len,122);g.clip();
+ for(var j=-120;j<len;j+=25)poly([j,-62,j+122,62],null,'#21182f30',5);
+ g.restore();
+ for(var n=-1;n<=1;n+=2){
+  var edge=n*63;
+  poly([0,edge,len,edge],null,ink,6);
+  poly([0,edge,len,edge],null,tint,3);
+  for(var i=9;i<len-24;i+=52)poly([i,edge-n*15,i+10,edge-n*5,i+20,edge-n*15],null,tint,3)
  }
- box(101,c.y-63,758,126,'#c5312444');
- for(var j=-1;j<=1;j+=2){
- var y=c.y+j*63;
- poly([103,y,857,y],null,'#a32b21',3);
- for(var i=130;i<850;i+=55)poly([i,y-j*12,i+11,y-j*3,i+22,y-j*12],null,'#b83524',3)
+ if(!locked){
+  box(0,-59,len*.5*k,118,'#55153230');box(len-len*.5*k,-59,len*.5*k,118,'#55153230')
  }
- box(102,c.y-63,378*k,126,'#bc302535');box(858-378*k,c.y-63,378*k,126,'#bc302535')
+ g.restore()
  }
 }
 function anchorButton(p){return {x:p.x+84,y:34+.81*p.y-22,w:132,h:44}}
 function parryNow(b){
  var c=b.trip&&b.trip.crab;
- return c&&!b.trip.k&&Math.abs(c.vertical?b.hero.x-c.x:b.hero.y-c.y)<=63&&!b.cd[0]&&c.due>b.t&&c.due-b.t<=5
+ return c&&!b.trip.k&&Math.abs(c.vertical?b.hero.x-c.x:b.hero.y-c.y)<=63&&!b.cd[0]&&c.due>b.t&&c.due-b.t<=11
 }
 function crabNote(b){
  var c=b.trip.crab;
@@ -548,8 +549,13 @@ function crabNote(b){
  var p=anchorButton(c.anchor),u=b.teams[c.binder],alive=c.sent&&u&&u.hp&&u.binding>=c.start,held=alive&&Tide.d(u,c.anchor)<78;
  medal(p.x,p.y,p.w,p.h,held?aqua:gold);text(held?'고정 완료':alive?'이동 중':'닻 터치',p.x+66,p.y+22,18,ink)
  }
- var msg=parryNow(b)?'지금 회피!  ·  집게 잡기':c.due?(b.trip.k?'닻으로 병사 보내기':c.vertical?'좌우로 피하기':'위아래로 피하기')+'  '+((c.due-b.t)/TICKS_PER_SECOND).toFixed(1)+'초':c.open>b.t?'껍질 파괴   ·   피해 2배':c.fail>b.t?'집게에 잡혔다!':'갑각왕   ·   집게 저지 '+c.breaks+'회';if(!b.trip.k&&c.due&&Math.abs(c.vertical?b.hero.x-c.x:b.hero.y-c.y)>63)msg='집게 밖  ·  안전';
- if(!b.trip.k&&c.ready856>b.t)msg='집게 획득  ·  기술로 반격';else if(c.impact856&&b.t-c.impact856.t<24)msg='집게 반격  ·  '+c.impact856.n+' 피해';
+ var msg=parryNow(b)?'지금 받아치기!  ·  집게 잡기':c.due?(b.trip.k?'닻으로 병사 보내기':c.vertical?'좌우로 피하기':'위아래로 피하기')+'  '+((c.due-b.t)/TICKS_PER_SECOND).toFixed(1)+'초':c.open>b.t?'껍질 파괴   ·   피해 2배':c.fail>b.t?'집게에 잡혔다!':'갑각왕   ·   집게 저지 '+c.breaks+'회';if(!b.trip.k&&c.due&&Math.abs(c.vertical?b.hero.x-c.x:b.hero.y-c.y)>63)msg='집게 밖  ·  안전';
+ if(Tide.grip864(b))msg=c.tap864?'집게 반격 예약 완료':'집게 포착  ·  반격을 누르세요';else if(!b.trip.k&&c.ready856>b.t)msg='집게 획득  ·  기술로 반격';else if(c.impact856&&b.t-c.impact856.t<24)msg='집게 반격  ·  '+c.impact856.n+' 피해';
+ if(!b.trip.k){
+  if(Tide.grip864(b))msg='집게 고정  ·  '+((c.due-b.t)/30).toFixed(1)+'초';
+  else if(c.due)msg=(c.vertical?'세로 집게':'가로 집게')+'  ·  '+((c.due-b.t)/30).toFixed(1)+'초';
+  else if(c.open>b.t)msg='피해 2배  ·  '+((c.open-b.t)/30).toFixed(1)+'초'
+ }
  var hx=480;if(b.trip.k&&(b.hero.y<155&&Math.abs(b.hero.x-480)<195||b.chief.y<155&&Math.abs(b.chief.x-480)<195))hx=(b.trip.k?b.chief:b.hero).x>531?337:746;if(b.trip.k&&c.due&&c.sent){var unit=b.teams[c.binder];msg=unit&&unit.hp&&unit.binding>=c.start?(Tide.d(unit,c.anchor)<78?'닻 고정 · 유지하세요':'닻으로 이동 중'):'병사 손실 · 닻을 다시 눌러요'}if(c.due&&b.trip.k&&!b.teams.some(function(u){return u.hp}))msg='먼저 병사를 소환하세요';tag(hx-145,59,290,35,ink);text(msg,hx,76,17,c.due?'#ffca43':c.open>b.t?aqua:milk)
 }
 

@@ -1056,6 +1056,14 @@ function aid838(s){
  var m=medic838(s);
  return s.chief.hp<s.chief.max*.5||s.chief.hp<s.chief.max-86&&m.crew>=41
 }
+function grip864(s){
+ var m=s.trip&&s.trip.crab;
+ return !!(m&&!s.trip.k&&m.due>s.t&&m.evade856===m.due)
+}
+function throw864(s,m){
+ m.ready856=0;m.tap864=false;m.shot856={x:s.hero.x,y:s.hero.y,t:s.t,end:s.t+10};
+ m.returns856=(m.returns856||0)+1;s.hero.sw=7;s.hero.special817=s.t
+}
 function order(s,side,a){
  if(!s.hero.hp||!s.chief.hp||s.over||!Array.isArray(a)||!Number.isFinite(a[1])||!Number.isFinite(a[2]))return;
  if(!side&&s.trip&&s.trip.k&&s.trip.blocked&&s.t<s.trip.land+(s.trip.salvo857&&s.trip.salvo857.match?48:34))return;
@@ -1106,10 +1114,10 @@ function order(s,side,a){
  if(s.trip&&(s.trip.land>s.t||s.trip.crab&&s.trip.k&&(s.trip.crab.due||s.trip.crab.open>s.t)&&k!==5))return;
  if(k===0){h.dx=bound(x,-100,100)/100;h.dy=bound(y,-100,100)/100;return}
  if(k===5){choose(s,x,y);return}if(k===4){if(targets(s).some(function(z){return z.id===x}))s.lock=s.lock===x?-1:x;return}
- if(k===2&&s.trip&&!s.trip.k&&s.trip.crab&&s.trip.crab.ready856>s.t&&!s.lunge){
+ if(k===2&&s.trip&&!s.trip.k&&s.trip.crab&&Math.hypot(x,y)<7){
   var armor856=s.trip.crab;
-  armor856.ready856=0;armor856.shot856={x:h.x,y:h.y,t:s.t,end:s.t+10};
-  armor856.returns856=(armor856.returns856||0)+1
+  if(grip864(s)){armor856.tap864=true;return}
+  if(armor856.ready856>s.t){if(s.lunge||h.stun)armor856.tap864=true;else throw864(s,armor856);return}
  }
  if(k===2&&s.deck827&&s.deck827.pending863>s.t&&Math.hypot(x,y)<7){s.deck827.tap863=true;return}
  if(k===2&&s.deck827&&s.deck827.until>s.t&&Math.hypot(x,y)<7){if(s.lunge||h.stun)s.deck827.queued=true;else launch827(s);return}
@@ -1131,7 +1139,7 @@ function order(s,side,a){
  t=nearest(s);v=facing(s,x,y,k);
  if(k===1){
  var crab856=s.trip&&s.trip.crab;
- if(crab856&&!s.trip.k&&crab856.due>s.t&&crab856.due-s.t<=5&&Math.abs(crab856.vertical?h.x-crab856.x:h.y-crab856.y)<=63)crab856.evade856=crab856.due;
+ if(crab856&&!s.trip.k&&crab856.due>s.t&&crab856.due-s.t<=11&&Math.abs(crab856.vertical?h.x-crab856.x:h.y-crab856.y)<=63)crab856.evade856=crab856.due;
  if(crab856&&!s.trip.k&&crab856.due>s.t&&Math.hypot(x,y)<7&&Math.hypot(h.dx,h.dy)<.01){
   v=crab856.vertical?{x:h.x<480?1:-1,y:0}:{x:0,y:h.y<222?1:-1}
  }
@@ -1259,6 +1267,7 @@ function step(s){
  }
  }
  var boss856=s.trip&&!s.trip.k&&s.trip.crab;
+ if(boss856&&boss856.tap864&&boss856.ready856>s.t&&!s.lunge&&!h.stun)throw864(s,boss856);
  if(boss856&&boss856.shot856&&s.t>=boss856.shot856.end){
   boss856.shot856=null;
   var hit856=hurt(s,c,h,145,false,7,true,false,3);
@@ -1413,7 +1422,7 @@ function project824(h){
  if(h.stun)h.stun--;if(h.slow)h.slow--;
  if(h.roll){h.roll--;move(h,h.rx*22,h.ry*22,22)}else if(!h.stun)move(h,h.dx*5.9,h.dy*5.9,h.slow?3.1:5.9)
 }
-return {runner859:runner859,post857:post857,holds857:holds857,dodge854:dodge854,challenge850:challenge850,goal850:goal850,bow849:bow849,lane846:lane846,danger846:danger846,storm844:storm844,wind843:wind843,link842:link842,stop840:stop840,exit840:exit840,fin839:fin839,medic838:medic838,pair836:pair836,window863:window863,threat827:threat827,ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
+return {grip864:grip864,runner859:runner859,post857:post857,holds857:holds857,dodge854:dodge854,challenge850:challenge850,goal850:goal850,bow849:bow849,lane846:lane846,danger846:danger846,storm844:storm844,wind843:wind843,link842:link842,stop840:stop840,exit840:exit840,fin839:fin839,medic838:medic838,pair836:pair836,window863:window863,threat827:threat827,ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
 })();
 
 var Sea=(function(){
@@ -1440,6 +1449,7 @@ function setup(s,k,f){
 function clawTick(s,a,bad,good){
  var c=a.crab,t=s.t;
  if(t===c.next){
+ if(!a.k)c.tap864=false;
  c.start=t;c.count++;c.y=good.y;c.x=good.x;c.vertical=!a.k&&c.count%2===0;c.hot=bad.hp<bad.max*.5;
  c.due=t+(a.k?72:43)-(c.hot?9:0);
  c.anchor={x:502,y:good.y>220?151:293};c.sent=false;

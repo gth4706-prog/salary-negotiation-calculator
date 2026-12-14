@@ -545,10 +545,10 @@ function helm(b){
   var label=i===0?'회피':i===1?(b.follow>b.t?'마무리':b.riposte>b.t?'돌진 베기':Tide.jobs[b.role][1]):'필살기';
   var wind=i===0&&Tide.wind843(b);
   if(wind){label=sailName844(b.role);ready=true;cd=0;tint='#65e4ff'}
-  var shard856=i===1&&b.trip&&b.trip.crab&&b.trip.crab.ready856>b.t;
-  if(shard856){label='집게 반격';tint='#ffb92c';ready=true;cd=0}
+  var shard856=i===1&&b.trip&&b.trip.crab&&(b.trip.crab.ready856>b.t||Tide.grip864(b));
+  if(shard856){label=b.trip.crab.tap864?'예약됨':'집게 반격';tint='#ffb92c';ready=true;cd=0}
   if(!i&&catch862(b)){label='받아치기';tint='#ffb92c'}
-  if(i===0&&b.trip&&b.trip.crab&&parryNow(b)){label='지금 회피';tint='#ffb92c'}
+  if(i===0&&b.trip&&b.trip.crab&&parryNow(b)){label='받아치기';tint='#ffb92c'}
   var signature=i===2&&b.duel&&!b.drill834;
   if(signature){label=titles839[b.role];tint=colors839[b.role]}
   var early=i===1&&Tide.link842(b);
@@ -574,7 +574,7 @@ function helm(b){
   }
   if(wind)ring(x,y,47,(b.run822.wind843-b.t)/39,'#55eeff');
   if(!i&&catch862(b))ring(x,y,47,(b.duel.disc862.due-b.t)/14,'#ffb92c');
-  if(shard856)ring(x,y,47,(b.trip.crab.ready856-b.t)/39,tint);
+  if(shard856)ring(x,y,47,Tide.grip864(b)?1:(b.trip.crab.ready856-b.t)/39,tint);
   if(early)ring(x,y,47,Math.max(.1,(b.duel.attack.due-b.t+1)/7),tint);
   if(rip)ring(x,y,47,(b.open814-b.t)/(b.open814-b.duel.last.t),"#ffcb46");
   if(i===2)ring(x,y,44,b.power/100,signature?tint:gold);
@@ -587,7 +587,7 @@ function helm(b){
   text(label,x,y+19,18,fg);
   if(i===0&&b.trip&&b.trip.crab&&b.trip.crab.due>b.t&&ready){
    var claw=b.trip.crab,now=parryNow(b);if(Math.abs(claw.vertical?b.hero.x-claw.x:b.hero.y-claw.y)>63)continue;
-   ring(x,y,51,now?1:(b.t-claw.start)/(claw.due-claw.start-5),now?'#ffca43':'#52e1c8');
+   ring(x,y,51,now?1:(b.t-claw.start)/(claw.due-claw.start-11),now?'#ffca43':'#52e1c8');
    tag(630,336,108,30,ink);text(now?'지금!':'금빛에 회피',684,351,15,now?'#ffca43':milk)
   }
  }
@@ -1616,7 +1616,7 @@ canvas.onpointerdown=function(e){
  if(p.x<739&&dodge836(state)){use(1,0,0);return}
  var falling=Tide.threat827(state);
  if(p.x<739&&falling&&falling[2]<=Tide.window863(state)&&!state.cd[0]){use(1,0,0);return}
- if(p.x<739&&state.trip&&!state.trip.k&&state.trip.crab&&state.trip.crab.due>state.t&&state.trip.crab.due-state.t<=10&&!state.cd[0]){
+ if(p.x<739&&state.trip&&!state.trip.k&&state.trip.crab&&state.trip.crab.due>state.t&&state.trip.crab.due-state.t<=11&&!state.cd[0]){
   use(1,0,0);return
  }
  cast={id:e.pointerId,k:p.x<739?1:p.x<849?2:3,x:p.x,y:p.y,dx:0,dy:0};return
@@ -1639,7 +1639,7 @@ function lift(e){
   fire88=null;return
  }if(tap&&tap.id===e.pointerId){commandEnd(e);return}
  if(cast&&cast.id===e.pointerId){
- if(e.type==='pointerup'){if(Number.isFinite(e.clientX)&&Number.isFinite(e.clientY))canvas.onpointermove(e);if(!cast.cancel){if(cast.k===1&&!cast.aimed&&Tide.wind843(s)&&Math.hypot(cast.dx,cast.dy)<14)use(1,0,0);else if(cast.k===2&&!cast.aimed&&(Tide.link842(s)||Tide.ready826(s)||s.deck827&&(s.deck827.until>s.t||s.deck827.pending863>s.t))&&Math.hypot(cast.dx,cast.dy)<14)use(2,0,0);else use(cast.k,cast.dx,cast.dy)}}cast=null
+ if(e.type==='pointerup'){if(Number.isFinite(e.clientX)&&Number.isFinite(e.clientY))canvas.onpointermove(e);if(!cast.cancel){if(cast.k===1&&!cast.aimed&&Tide.wind843(s)&&Math.hypot(cast.dx,cast.dy)<14)use(1,0,0);else if(cast.k===2&&!cast.aimed&&(Tide.link842(s)||Tide.ready826(s)||Tide.grip864(s)||s.trip&&s.trip.crab&&s.trip.crab.ready856>s.t||s.deck827&&(s.deck827.until>s.t||s.deck827.pending863>s.t))&&Math.hypot(cast.dx,cast.dy)<14)use(2,0,0);else use(cast.k,cast.dx,cast.dy)}}cast=null
  }
  if(drag&&drag.id===e.pointerId){var pick=drag.picked837,moved=drag.moved;drag=null;steer(true);if(!moved&&pick!=null&&!s.duel&&!quit&&e.type==='pointerup')order(4,pick,0)}
 }
@@ -1971,11 +1971,15 @@ function hud814(b){
  }
  if(b.trip.crab&&!b.trip.k){
   var claw856=b.trip.crab,edge856=Math.abs(claw856.vertical?h.x-claw856.x:h.y-claw856.y);
-  if(claw856.due){
-   focus=claw856.vertical?'세로 집게':'가로 집게';
-   tip=edge856>63?'안전  ·  이 위치를 지키세요':parryNow(b)?'회피를 누르면 집게를 잡습니다':claw856.vertical?'좌우로 이동하거나 금빛에 회피':'위아래로 이동하거나 금빛에 회피'
+  if(Tide.grip864(b)){
+   focus='집게 포착';tip=claw856.tap864?'반격 예약 완료':'금색 집게 반격을 누르세요'
+  }else if(claw856.due){
+   focus=edge856>63?'안전 지대':parryNow(b)?'반격 기회':'집게를 피하세요';
+   tip=edge856>63?'이 위치를 지키세요':parryNow(b)?'금색 받아치기를 누르세요':b.cd[0]?claw856.vertical?'좌우로 이동하세요':'위아래로 이동하세요':claw856.vertical?'좌우로 이동하거나 금빛에 회피':'위아래로 이동하거나 금빛에 회피'
   }else if(claw856.ready856>b.t){focus='집게 반격   '+((claw856.ready856-b.t)/30).toFixed(1)+'초';tip='금색 기술 버튼을 누르세요'}
-  else if(claw856.open>b.t){focus='껍질 파괴  ·  피해 2배';tip='갑각왕을 공격하세요'}
+  else if(claw856.shot856){focus='집게 반격';tip='이어서 기술로 공격하세요'
+  }else if(claw856.impact856&&b.t-claw856.impact856.t<17){focus='집게 반격  ·  '+claw856.impact856.n;tip='갑각왕을 집중 공격하세요'
+  }else if(claw856.open>b.t){focus='껍질 파괴';tip='갑각왕을 공격하세요'}
  }
  if(b.duel){deck816(b);var hint815=advice815(b);if(hint815){tip=hint815[1];focus=hint815[0]}}
  if(b.duel&&!b.over&&!b.drill834){

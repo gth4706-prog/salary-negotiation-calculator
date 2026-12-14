@@ -655,6 +655,37 @@ function blade855(s,t){
  z.hit=s.t;z.dealt=hurt(s,t,s.hero,150,true,1,true,false,1)
 }
 
+// One opening throw. Target locks before release. Once airborne the shield is independent.
+function guard862(s){
+ var b=s.duel,h=s.hero,u=s.teams[0],q=b.disc862,t=s.t;
+ if(b.elite||s.run822||s.drill834||!soloHero(s)||s.trip.f!==1)return;
+ if(!q){
+  if(!s.shield814||t<13)return;
+  var span=[45,53,39][b.route];
+  q=b.disc862={t:t,span:span,due:t+span,r:84,x:h.x,y:h.y,ox:u.x,oy:u.y};
+ }
+ if(q.end)return;
+ if(q.back){
+  if(t===q.back+24){
+   q.end=t;q.damage=hurt(s,s.chief,h,220,true,7,true,false,62);
+   if(q.damage)s.chief.stun=12
+  }
+  return
+ }
+ if(!u.hp&&t<=q.due-18){q.end=t;q.cancel=true;return}
+ if(t<=q.due-30){q.x=h.x;q.y=h.y}
+ if(t<=q.due-18){q.ox=u.x;q.oy=u.y}
+ if(t===q.due){
+  if(q.catchAt){
+   q.back=t;q.x=h.x;q.y=h.y;
+   if(u.hp)hurt(s,u,h,u.hp,true,7,true,false,62);
+   s.cd[0]=0
+  }else{
+   q.end=t;
+   q.lost=d(q,h)<=q.r?hurt(s,h,u,92,true,0,true,false,62):0
+  }
+ }
+}
 function captain(s,u){
  var h=s.hero,b=s.duel,t=s.t,a=b.attack,l=d(h,u);
  if(b.leap){
@@ -1118,6 +1149,10 @@ function order(s,side,a){
    var shell843=s.run822.shell;
    if(shell843&&shell843.due>s.t&&shell843.due-s.t<=9&&d(h,shell843)<96)shell843.sail843=true
   }
+  var disc862=s.duel&&s.duel.disc862;
+  if(disc862&&!disc862.end&&!disc862.back&&disc862.due>s.t&&disc862.due-s.t<=14&&d(h,disc862)<=disc862.r){
+   disc862.catchAt=s.t
+  }
   if(s.duel)s.duel.rolled=s.duel.attack&&s.duel.attack.due>s.t&&danger816(s.duel.attack,h)?s.t:null;if(soloHero(s)&&r===0)s.lastRoll=s.t;if(!s.trip)s.teams.concat(s.chief).forEach(function(enemy){
   if(dodge854(s,enemy))enemy.evade854=s.t+enemy.wind
  });
@@ -1185,6 +1220,7 @@ function step(s){
  var h=s.hero,c=s.chief,j=jobs[s.role],a=targets(s),t=nearest(s),i;
  for(i=0;i<4;i++)if(s.cd[i])s.cd[i]--;
  if(s.duel){
+ guard862(s);if(s.over)return;
  if(s.until839<=s.t)s.shell839=0;
  var recoil855=s.duel.repel855;
  if(recoil855&&!s.duel.leap&&!s.duel.attack&&s.t-recoil855.t<=8){
@@ -1238,6 +1274,7 @@ function step(s){
  if(s.over)return;
  a.forEach(function(u){
  if(!u.hp||s.over||u.stun)return;
+ if(s.duel&&s.duel.disc862&&u===s.teams[0]&&!s.duel.disc862.end)return;
  if(s.shield814&&u===c)return;
  var z=army[u.kind],m=u.id===2?jobs[s.cap+4]:[0,0,0,0,0,z[3],z[4],z[5]];if(u.kind===2&&u.braced)m[5]=310;
  if(u.fused&4)m[5]=277;if(u.fused&2)m[7]=23;

@@ -21,14 +21,43 @@ var talents=[
  [['연쇄','주변 추가타'],['흡혈','피해 6.5% 회복'],['가속','회피 대기 −41%']],
  [['일격','강타 +65%'],['불사','치명상 1회 버팀'],['각성','필살기 즉시 충전']]
 ];
-function twins(s){
- if(!s.trip||!s.trip.k||s.bossUsed||s.t<300)return null;
- for(var i=0;i<4;i++)for(var j=i+1;j<4;j++){
-  var a=s.teams[i],b=s.teams[j];
-  if(a.hp&&b.hp&&a.rank===2&&b.rank===2&&d(a,b)<98)return [a,b]
- }
- return null
+function crew819(s){
+ if(!s.trip||!s.trip.k||s.bossUsed||s.teams[4].hp)return null;
+ var a=s.teams.slice(0,4).filter(function(u){return u.hp&&u.rank===2});
+ if(s.link819)return [s.teams[s.link819.i],s.teams[s.link819.j]];
+ if(a.length<2)return null;
+ var near=Infinity,pair;
+ a.forEach(function(u,i){a.slice(i+1).forEach(function(v){var len=d(u,v);if(len<near){near=len;pair=[u,v]}})});
+ return pair
 }
+function traits819(pair){return (1<<pair[0].kind)|(1<<pair[1].kind)}
+function twins(s){
+ if(s.t<300)return null;
+ var pair=crew819(s);
+ return pair&&pair[0].hp&&pair[1].hp&&d(pair[0],pair[1])<98?pair:null
+}
+function cancel819(s){
+ if(!s.link819)return;
+ s.link819=null;s.release819=s.t+45
+}
+function rendezvous819(s){
+ var link=s.link819;if(!link)return;
+ var a=crew819(s);
+ if(!a||a.some(function(u,i){return !u.hp||u.rank!==2||u.id!==link.ids[i]})||s.t>link.end){cancel819(s);return}
+ if(s.t<300||s.energy<2||s.trip.crab&&s.trip.crab.due)return;
+ if(twins(s)){order(s,1,[21,0,0]);return}
+ var x=(a[0].x+a[1].x)/2,y=(a[0].y+a[1].y)/2;
+ a.forEach(function(u){if(!u.stun){u.mark=u.rush=u.wind=0;toward(u,{x:x,y:y},5.6)}})
+}
+function pulse819(s){
+ var u=s.teams[4],m=u.fused;
+ if(!m||!u.hp||s.over)return;
+ if((m&8)&&s.t>=u.healAt){
+  var weak=targets(s).filter(function(v){return v.hp<v.max&&d(v,u)<240}).sort(function(a,b){return a.hp/a.max-b.hp/b.max})[0];
+  if(weak){u.healAt=s.t+60;var n=Math.min(38,weak.max-weak.hp);weak.hp+=n;s.healed819={t:s.t,x:weak.x,y:weak.y,n:n}}
+ }
+}
+
 function recruit(s,i,x,y){
  var u=s.teams[i],z=army[i],h=s.hero;
  if(!z||s.energy<z[1]||i===4&&(s.t<(s.trip&&s.trip.k?450:900)||s.bossUsed)||u.hp&&u.rank>=2)return;
@@ -306,6 +335,7 @@ function hurt(s,u,a,n,heavy,style){
  }if(!hero&&s.guard)n*=.5;
  if(hero&&s.trip&&s.trip.k){if(a===s.chief)n*=.54+.1*Math.min(1,s.trip.f/60);n*=1-.46*Math.max(0,1-(s.trip.f-1)/50)}
  if(s.trip&&s.trip.crab&&hero===!!s.trip.k&&s.trip.crab.open>s.t)n*=2;
+ if(u.fused&1)n*=.62;
  if(hero&&s.easy===1)n*=.55;
  if(!hero&&s.easy===2)n*=.94;
  n=Math.min(u.hp,Math.max(1,Math.round(n*(s.t>2250?2:s.t>1950?1.28:1))));
@@ -320,6 +350,7 @@ function hurt(s,u,a,n,heavy,style){
  if(heavy&&!(s.duel&&u===s.chief&&(s.duel.attack||s.open814>s.t))){u.stun=3;u.wind=0;move(u,(u.x-a.x)*30,(u.y-a.y)*30,19)}
  if(!hero)s.power=Math.min(100,s.power+Math.ceil(n*(s.path[2]===2?.42:.21)));
  if(s.hunt814){if(u===s.chief){s.bossDamage+=n;if(s.duel&&s.open814>s.t)s.duel.counterDamage=(s.duel.counterDamage||0)+n}if(!hero&&!u.hp&&u!==s.chief){s.kills++;if(s.shield814){s.shield814=false;s.breach=s.t}}if(!hero&&!style)style=1+s.role}
+ if(!u.hp&&s.link819&&(s.teams[s.link819.i]===u||s.teams[s.link819.j]===u))cancel819(s);
  if(!u.hp)u.fall=17;if(!u.hp&&s.lock===u.id)s.lock=-1;
  if(!hero){s.chain=s.chainEnd>s.t?s.chain+1:1;s.chainEnd=s.t+45;s.chainDmg=s.chain===1?n:s.chainDmg+n;s.best=Math.max(s.best||0,s.chain)}
  s.fx.push([++s.seq,s.t,Math.round(a.x),Math.round(a.y),Math.round(u.x),Math.round(u.y),n,heavy?1:0,u.id,style||0]);
@@ -465,20 +496,25 @@ function order(s,side,a){
  if(!s.hero.hp||!s.chief.hp||s.over||!Array.isArray(a)||!Number.isFinite(a[1])||!Number.isFinite(a[2]))return;
  if(!side&&s.duel&&a[0]===22){throw816(s);return}
  if(side&&a[0]===23){tie817(s);return}
+ if(side&&a[0]===24){
+  if(s.link819){cancel819(s);return}
+  var team=crew819(s);if(!team)return;
+  s.link819={ordered:s.t,i:team[0].kind,j:team[1].kind,ids:[team[0].id,team[1].id],end:Math.max(s.t,300)+180};return
+ }
  if(a[0]===21&&side){
   var pair=twins(s);if(!pair||s.teams[4].hp||s.energy<2)return;
   var x0=(pair[0].x+pair[1].x)/2,y0=(pair[0].y+pair[1].y)/2;
   pair.forEach(function(z){z.hp=0;z.fall=0;if(s.lock===z.id)s.lock=-1});
   s.energy-=2;s.calls++;s.bossUsed=true;
   var giant=unit(6,x0,y0,army[4][2]);giant.kind=4;giant.rank=1;giant.pop=18;giant.atk=8;s.teams[4]=giant;
-  s.joined=s.t;return
+  giant.fused=traits819(pair);giant.healAt=s.t+12;s.link819=null;s.joined=s.t;return
  }
  if(a[0]===20&&!side&&s.direct){swing88(s,a[1],a[2]);return}
  if(a[0]===18||a[0]===19){timingOrder(s,side,a[0]);return}
  if(s.trip&&s.trip.crab&&side&&a[0]===17){
  var crab=s.trip.crab;if(!crab.due)return;
  var pick=s.teams.filter(function(u){return u.hp>0}).sort(function(u,v){return d(u,crab.anchor)-d(v,crab.anchor)})[0];
- if(pick){pick.tx=crab.anchor.x;pick.ty=crab.anchor.y;pick.mark=crab.due-s.t+4;pick.rush=pick.wind=0;crab.sent=true;crab.binder=pick.kind;pick.binding=s.t}return
+ if(pick){if(s.link819&&(s.link819.i===pick.kind||s.link819.j===pick.kind))cancel819(s);pick.tx=crab.anchor.x;pick.ty=crab.anchor.y;pick.mark=crab.due-s.t+4;pick.rush=pick.wind=0;crab.sent=true;crab.binder=pick.kind;pick.binding=s.t}return
  }
  if(s.trip&&side&&a[0]===16){if(s.energy>=3&&(!s.trip.tower||s.trip.tower.hp<=0)){s.energy-=3;s.trip.tower={x:bound(a[1],404,820),y:bound(a[2],114,310),hp:160}}return}var h=s.hero,k=a[0],x=a[1],y=a[2],u,t,v,r=s.role,n=0;
  if(!side){
@@ -534,7 +570,7 @@ function order(s,side,a){
  if(n){h.sw=8;h.special817=s.t;if(ult){s.power=0;h.inv=8}else{s.cd[1]=[113,105,126,115][r];if(r===3)h.hp=Math.min(h.max,h.hp+24)}}else s.miss=s.t+22
  if(n&&shot&&shot.reward)s.cd[1]=60
  }else{
- if(k>=5&&Number.isInteger(k)){command(s,k,x,y);return}if(k===0||k===1||k===4){u=k===4?s.chief:s.teams[k];u.tx=bound(x,134,829);u.ty=bound(y,106,338);u.mark=150;return}
+ if(k>=5&&Number.isInteger(k)){if(s.link819&&(k===9||k===10||k===11+s.link819.i||k===11+s.link819.j))cancel819(s);command(s,k,x,y);return}if(k===0||k===1||k===4){u=k===4?s.chief:s.teams[k];u.tx=bound(x,134,829);u.ty=bound(y,106,338);u.mark=150;return}
  if(k===2&&!s.cd[2]){var blast=[bound(x,130,830),bound(y,100,342),25,86,38];
  if(s.trip&&s.trip.k){s.salvo=s.t+25;blast[6]=s.salvo}
  s.blasts.push(blast);s.cd[2]=126}
@@ -550,6 +586,7 @@ function order(s,side,a){
 function step(s){
  if(s.over)return;
  s.t++;if(s.trip){Sea.tick(s);if(s.over)return}s.teams.forEach(function(u){if(u.fall)u.fall--});phase(s);s.fx=s.fx.filter(function(f){return s.t-f[1]<15});
+ if(s.trip&&s.trip.k){rendezvous819(s);pulse819(s)}
  var h=s.hero,c=s.chief,j=jobs[s.role],a=targets(s),t=nearest(s),i;
  for(i=0;i<4;i++)if(s.cd[i])s.cd[i]--;
  if(s.duel){
@@ -581,6 +618,8 @@ function step(s){
  if(!u.hp||s.over||u.stun)return;
  if(s.shield814&&u===c)return;
  var z=army[u.kind],m=u.id===2?jobs[s.cap+4]:[0,0,0,0,0,z[3],z[4],z[5]];if(u.kind===2&&u.braced)m[5]=310;
+ if(u.fused&4)m[5]=277;if(u.fused&2)m[7]=23;
+ if(s.link819&&s.t>=300&&s.energy>=2&&!(s.trip.crab&&s.trip.crab.due)&&(u.kind===s.link819.i||u.kind===s.link819.j))return;
  
  if(s.trip&&s.trip.crab&&s.trip.crab.due&&s.trip.crab.binder===u.kind&&u.binding>=s.trip.crab.start){toward(u,s.trip.crab.anchor,5.7);return}
  if(support(s,u)&&!u.mark)return;
@@ -590,7 +629,7 @@ function step(s){
  var dest=u.mark?{x:u.tx,y:u.ty}:h;
  if(s.trip&&s.trip.land>s.t&&!u.mark)return;
  if(u===c&&s.trip&&s.trip.k&&!u.mark&&d(u,h)>m[5]&&s.trip.tower&&s.trip.tower.hp&&d(s.trip.tower,h)>226)dest=s.trip.tower;
- if(d(u,dest)>(u.mark?2:u.braced?m[5]:m[5]*.68))toward(u,dest,(u.slow?1.45:u===c?2.35:u.kind===1?4.6:3.25)*(u.mark?1.5:1));
+ if(d(u,dest)>(u.mark?2:u.braced?m[5]:m[5]*.68))toward(u,dest,(u.slow?1.45:u===c?2.35:u.kind===1?4.6:u.fused&2?5.6:3.25)*(u.mark?1.5:1));
  if(!u.atk&&d(h,u)<=m[5]&&!(s.hunt814&&s.trip.f===1&&u===c)){u.ax=h.x;u.ay=h.y;u.wind=s.windTicks||10;u.rad=u.id===2?76:u.kind===4?116:70}
  });
  a.forEach(function(u,i){[h].concat(a.slice(0,i)).forEach(function(v){if(!(s.duel&&u===c&&s.duel.attack)&&d(u,v)<49)move(u,(u.x-v.x)||1,u.y-v.y,4)})});
@@ -625,7 +664,7 @@ function bot(s,side,hard){if(s.over)return;
  if(hard&&s.blasts.length&&s.blasts[0][2]<10)order(s,0,[1,0,h.y>220?-30:30]);
  if(!s.easy||s.t%33===0)order(s,0,[2,0,0]);order(s,0,[3,0,0])
  }}
-return {seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
+return {crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
 })();
 
 var Sea=(function(){

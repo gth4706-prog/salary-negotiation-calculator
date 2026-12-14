@@ -118,11 +118,12 @@ function paintedPirate(x,y,size,flip,walk,action,i){
   g.drawImage(im,i%4*w,((i>3?1:0)+(flip?2:0))*w,w,w,x-z/2,y+size*44-z*130/162,z,z)
  }else modelPose(x,y+size*44,size,flip,i,action?12:0)
 }
-function modelPose(x,base,scale,left,i,pose){
- var w=paint.mates.naturalWidth/7,z=scale*145,k=pose+(left?35:0);
+function modelPose(x,base,scale,left,i,pose,sheet){
+ sheet=sheet||paint.mates;
+ var w=sheet.naturalWidth/7,z=scale*145,k=pose+(left?35:0);
  oval(x+7*scale,base+scale,scale*40,scale*9,'#32162940');
  oval(x,base-1,scale*26,scale*5,'#240e2466');
- g.drawImage(paint.mates,k%7*w,(10*i+Math.floor(k/7))*w,w,w,x-z/2,base-z*130/162,z,z)
+ g.drawImage(sheet,k%7*w,(10*i+Math.floor(k/7))*w,w,w,x-z/2,base-z*130/162,z,z)
 }
 function splash(){
  docks88();
@@ -482,3 +483,5 @@ function chartPiece88(i,x,y,z){
  })
 }
 
+
+function loadGiants819(){if(typeof Image!=="undefined"&&!paint.giants){var img=new Image();paint.giants=img;img.src="assets/giants-88.webp"}}

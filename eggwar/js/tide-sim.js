@@ -433,6 +433,7 @@ function captain(s,u){
 
 function hunt814(s,route){
  s.hunt814=true;s.kills=0;s.bossDamage=0;s.events814=[];
+ if(s.trip.f>1&&s.trip.f<100&&!s.trip.k&&s.trip.j)s.supply830={pick:0};
  if(s.trip.f!==1){if(!s.trip.k&&s.trip.j)s.deck827={returns:0,caught:0,damage:0,until:0};return}
  s.chief.x=765;s.hero.x=209;s.hero.inv=0;
  recruit(s,0,487,222);
@@ -485,6 +486,7 @@ function hurt(s,u,a,n,heavy,style,relative){
  if(u===s.chief&&s.duel&&s.duel.plates){var floorHp=s.duel.plates===2?Math.ceil(u.max*.56):Math.ceil(u.max*.18);n=Math.min(n,u.hp-floorHp);if(n<=0){s.duel.blocked=s.t;return 0}}
  if(hero&&s.wardEnd>s.t&&s.ward>0){
   var absorb=Math.min(n,s.ward);n-=absorb;s.ward-=absorb;s.savedHp=(s.savedHp||0)+absorb;
+  if(s.supply830&&s.supply830.pick===2)s.supply830.block=[s.t,absorb];
   if(!n)return 0
  }
  if(hero&&n>=u.hp&&s.revive){s.revive=false;u.inv=42;u.hp=Math.round(u.max*.32);return 0}
@@ -619,7 +621,7 @@ function timingOrder(s,side,k){
    s.accents=(s.accents||0)+1;s.clean=(s.clean||0)+(clean?1:0);
    s.beatMark=s.t+18;s.exact=clean;
    if(clean)s.power=Math.min(100,s.power+5);
-   else{s.ward=32;s.wardEnd=s.t+36}
+   else if(!s.ward||s.wardEnd<=s.t||s.wardEnd<=s.t+36){s.ward=32;s.wardEnd=s.t+36}
   }
  }
  if(side&&k===18&&s.salvo>s.t){
@@ -761,6 +763,12 @@ function step(s){
  if(s.lunge)uppercut(s);else if(h.roll){h.roll--;move(h,h.rx*22,h.ry*22,22)}
  else if(!h.stun)move(h,h.dx*5.9,h.dy*5.9,h.slow?3.1:5.9);
  if(s.over)return;
+ if(s.supply830&&!s.supply830.pick&&s.t<=180){
+ var box=s.supply830;
+ if(d(h,{x:356,y:153})<=39){box.pick=1;s.power=100}
+ else if(d(h,{x:356,y:290})<=39){box.pick=2;s.ward=160;s.wardEnd=99999}
+ if(box.pick)box.at=s.t
+ }
  if(s.deck827){anchor828(s);if(s.over)return}
  if(!t.hp)t=nearest(s);
  if(s.hunt814)t=nearest(s);

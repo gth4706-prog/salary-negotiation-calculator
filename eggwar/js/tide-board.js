@@ -845,7 +845,7 @@ function tactics(b,h,units){
  if(b.lunge)poly([b.lunge.ox,b.lunge.oy,h.x,h.y],null,'#ffe39499',18);
  if(b.finisher>b.t)oval(h.x,h.y,144-7*(b.finisher-b.t),144-7*(b.finisher-b.t),null,gold,3);
  if(b.wardEnd>b.t&&b.ward){
-  oval(h.x,h.y-5,38,40,'#00f8ee23',aqua,2);ring(h.x,h.y-5,42,b.ward/32,milk)
+  oval(h.x,h.y-5,38,40,'#00f8ee23',aqua,2);ring(h.x,h.y-5,42,b.ward/(b.supply830&&b.supply830.pick===2?160:32),milk)
  }
  if(b.follow>b.t)ring(h.x,h.y,40,(b.follow-b.t)/36,gold);
  if(side||!cast||cast.cancel||cast.k!==2||b.cd[1])return;
@@ -921,7 +921,7 @@ function board(){
  if(b.map){oval(480,224,112,112,b.map===1?'#c644302e':'#74cecb88',b.map===1?red:blue,2);text(b.map===1?'화산':'회복',480,320,15,ink)}
  g.save();if(side){g.translate(0,34);g.scale(1,.81)}
  if(!b.over&&b.tactics)chain817(b);
- tracks89(b);
+ tracks89(b);supply830(b);
  if(side&&aim>=5){rim(404,107,421,227,'#20aca433','#135a69',3);g.setLineDash([9,7]);rim(407,110,415,221,null,milk,2);g.setLineDash([])}
  if(side){
   var pair=Tide.twins(b);
@@ -961,8 +961,8 @@ function board(){
  hp(h,24,'Lv.'+(1+b.path.length)+'  '+(b.trip&&!b.trip.j&&side?Sea.names[b.trip.b]:job[0]),side?'#ff8190':'#59edff');hp(c,561,b.run822?'추격 '+b.run822.leg+'/3  ·  '+Tide.jobs[b.cap+4][0]:b.hunt814&&b.shield814?'대장  ·  방패 보호 중':b.hunt814&&b.trip.j?'격파 목표  ·  '+Tide.jobs[b.cap+4][0]:b.trip&&!b.trip.j&&!side?Sea.names[b.trip.b]:Tide.jobs[b.cap+4][0],side?'#59edff':'#ff8190');
  var secs=Math.ceil(((b.trip?b.trip.limit:2700)-b.t)/TICKS_PER_SECOND);
  cabin811(405,-16,140,72);tack811(418,25,3);tack811(532,25,3);text(Math.floor(secs/60)+':'+('0'+secs%60).slice(-2),475,26,29,secs<=10?red:milk);btn(855,7,92,37,'나가기',function(){quit=true;fire88=drag=cast=null;if(!side)order(0,0,0)},milk,15);
- if(b.run822&&b.ward>0)text('보호막 '+b.ward,350,26,15,aqua);
- if(online||diag&&!b.run822)text((online?(route==='RTC'?ice820:route)+' '+(rtt?rtt+'ms':'…'):'연습'),352,26,13,milk);
+ if((b.run822||b.supply830&&b.wardEnd>b.t)&&b.ward>0)text('보호막 '+b.ward,350,26,15,aqua);
+ if(online||diag&&!b.run822&&!b.supply830)text((online?(route==='RTC'?ice820:route)+' '+(rtt?rtt+'ms':'…'):'연습'),352,26,13,milk);
  if(diag&&online&&rescue820){var q820=rescue820;tag(315,59,330,25,ink);text((host?'호스트':'게스트  ·  최대 간격 '+Math.round(q820.gap||0)+'ms')+(q820.locked?'  ·  WS 전환 '+(q820.reason||''):'')+(host?'':'  ·  대기 '+orders.length),480,71,14,milk)}
  if(!side)rail811(394,86,false);
  box(24,47,272*Math.min(1,b.xp/Tide.threshold(b)),4,gold);
@@ -1228,6 +1228,12 @@ function hud814(b){
  if(b.duel&&b.duel.elite&&!b.over)sealHud818(b);
  if(b.deck827){
   var deckHint=tip827(b);if(deckHint){focus=deckHint[0];if(b.deck827.anchor||tip.indexOf("위험")!==0||Tide.threat827(b)||b.deck827.until>b.t)tip=deckHint[1]}
+ }
+ if(b.supply830&&!deckHint&&tip.indexOf('위험')!==0){
+  var p830=b.supply830;
+  if(!p830.pick&&b.t<65&&h.x<390)tip='상자 하나로 이동하거나 직진하세요';
+  if(p830.pick&&b.t-p830.at<39)tip=p830.pick===1&&b.power===100?'충전 완료!  적에게 다가가 필살기':p830.pick===2?'보호막 장착  ·  피해 160 흡수':tip;
+  if(p830.block&&b.t-p830.block[0]<23)tip='보호막이 피해 '+p830.block[1]+' 흡수'
  }
  if(b.duel){deck816(b);var hint815=advice815(b);if(hint815){tip=hint815[1];focus=hint815[0]}}
  text(focus,b.duel?317:364,418,b.duel?20:22,milk);text(tip,b.duel?317:364,451,b.duel?16:19,tip.indexOf('위험')===0?'#ff9273':gold);
@@ -1610,4 +1616,27 @@ function number823(b,f,age,labels){
  var x=u.x*viewScale+viewX,y=u.y*viewScale+viewY-(calm?0:age*16);
  var side=x<other.x*viewScale+viewX?-1:1,reach=(take?34:45)*viewScale+(take||f[10]?79:50);
  return label823(b,[[x+side*reach,y-49],[x+side*reach,y+6],[x-side*reach,y-45],[x+side*reach,y-102],[x,y+80],[x,y-154]],take||f[10]?79:48,24,labels)
+}
+
+function coin830(x,y,k,r){
+ var a=k===1,c=a?'#ffbe45':'#66e6e3',base=a?'#ad441e':'#126081';
+ g.save();g.translate(x,y);g.scale(r,r);
+ oval(0,3,17,17,base,ink,2);oval(0,0,17,17,c,ink,2);
+ oval(0,0,13,13,base,'#fff5c5',1);
+ if(a)poly([-1,-11,8,-11,2,-2,8,-2,-6,12,-2,2,-8,2],'#ffef94');
+ else{poly([-9,-7,0,-10,9,-7,8,3,0,11,-8,3],'#e4fff3');poly([0,-7,6,-5,5,2,0,7],'#52bfcb')}
+ g.restore()
+}
+function supply830(b){
+ var p=b.supply830;if(!p||p.pick||b.t>180)return;
+ for(var k=1;k<=2;k++){
+ var x=356,y=k===1?153:290,c=k===1?'#ffc449':'#63eeea';
+ oval(x,y+4,35,13,'#08203288',c,1.6);
+ rim(x-20,y-15,40,20,'#773923',ink,2);
+ rim(x-21,y-23,42,13,'#cc7343',ink,2);
+ coin830(x,y-12,k,.91);
+ var labelY=k===1?y+25:y-44;
+ tag(x-40,labelY-10,80,20,ink);
+ text(k===1?'필살기 충전':'보호막 160',x,labelY,13,c)
+ }
 }

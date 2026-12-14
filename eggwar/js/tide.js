@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8290',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8300',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -410,13 +410,27 @@ function chart(){
  cabin811(591,78,347,314);anchor811(627,113,.7,brass811);anchor811(897,113,.7,brass811);
  text(floorNo>100?'무한 심연   +'+(floorNo-100):Sea.islands[b],763,116,29,gold);
  text(floorNo+'층    '+(floorNo%10?Sea.rule[(floorNo-1)%10]:Sea.names[b]),763,158,21);
+ if(!side&&ordinary830(floorNo)){
+ var rec=entry830(floorNo);
+ text('6초 안에 상자 하나를 열거나 직진하세요',763,199,16,milk);
+ coin830(646,232,1,.7);coin830(780,232,2,.7);
+ text(rec[1]?'돌격  '+time830(rec[1]):'필살기 충전',707,232,16,'#ffcb57');
+ text(rec[2]?'수호  '+time830(rec[2]):'보호막 160',848,232,16,aqua);
+ text(rec[0]?'최단  '+time830(rec[0])+'   ·   '+Tide.jobs[rec[3]][0]:'목표   ·   왕관을 쓴 대장 처치',763,271,17,gold)
+ }else{
  text(floorNo===10?(side?'닻을 눌러 집게를 묶어라.':'집게가 닫히기 전에 붉은 띠를 벗어나라.'):side?(floorNo<=35&&floorNo%10&&floorNo%10!==8?'같은 병종을 다시 누르면 정예가 됩니다.':'침공 함대가 접근한다. 방어탑을 세워라.'):floorNo===1?'방패병을 잡으면 대장의 보호가 풀립니다.':Sea.story[b].split('. ')[0],763,204,16,aqua);
  text(floorNo===10?'껍질이 깨지면 받는 피해가 두 배가 된다.':side?(floorNo<=35&&floorNo%10&&floorNo%10!==8?'정예 둘을 합체하면 능력을 이어받습니다.':'대장 곁의 방패병이 피해를 줄인다.'):floorNo===1?'폭약통으로 돌진을 막거나 반격하세요.':Sea.story[b].split('. ')[1]||'섬의 주인을 쓰러뜨려라.',763,231,16);
  text(!side&&floorNo===1?'금색에 회피하면 반격 피해 2.5배':!side&&floorNo%10&&floorNo>=5?'닻이 떨어질 때 적만 원 안에 남겨 두세요':!side&&floorNo%10?'금색에 회피 → 반격으로 포탄 돌려주기':'보스  '+Sea.names[b]+'    ·    공격 +'+Math.round(b*(side?4.8:3.2))+'%',763,270,16,gold);
+ }
  btn(617,308,288,57,'직업 선택    ›',function(){go('pick')},aqua);
  for(var j=0;j<10;j++)(function(k){
  var n=10*b+k+1;
  btn(23+65*k,407,61,50,''+n,function(){if(n<=hi)floorNo=n},n===floorNo?gold:n<=hi?milk:'#407a86',18)
+ if(!side&&ordinary830(n)){
+ var q=entry830(n);
+ if(q[1])star(47+65*k,466,7,'#ffc449');
+ if(q[2])star(61+65*k,466,7,aqua)
+ }
  })(j);
  btn(696,407,239,50,hi>100?'심연  +'+(hi-101+1):'이어서   '+hi+'층',function(){floorNo=hi},gold);
  text(saved?'점령   '+logbook[side]+'층    /    100층 돌파 후 심연 개방':'저장 공간 부족 · 기기 저장 실패',284,379,16,milk)
@@ -436,6 +450,7 @@ function raidResult(win){
  trophies[side]={best:Math.min(s.t,old.best||Infinity),stars:Math.max(old.stars||0,c.stars)};savePort('ew.harbor83',trophies)
  }
  if(hunt)return;
+ if(win&&s.supply830)record830(s);
  if(win&&f>logbook[side]){logbook[side]=f;savePort('ew.towers',logbook)}
 }
 function recap(){
@@ -443,6 +458,7 @@ function recap(){
  if(s.run822){end822(s.over===1);return}
  var win=s.over===side+1,f=s.trip.f;
  ocean();tag(116,51,725,370,ink);
+ if(s.supply830){result830(win,f);return}
  var accent=win?gold:'#ff9071';
  var link822=s.duel&&win&&!s.duel.elite;
  port811(249,link822?150:176,link822?68:83,win);
@@ -840,4 +856,39 @@ function step825(){
   u.x=Math.max(134,Math.min(829,u.x+q[0]*k));u.y=Math.max(106,Math.min(338,u.y+q[1]*k));
   q[0]*=1-k;q[1]*=1-k
  })
+}
+
+function ordinary830(f){return f>1&&f<100&&f%10!==0}
+var book830=readPort('ew.supplies830',{});
+if(!book830||typeof book830!=='object'||Array.isArray(book830))book830={};
+function entry830(f){
+ var a=book830[f];
+ if(!Array.isArray(a)||a.length!==4||!a.every(function(v){return v>=0&&v===(v|0)})||a[3]>3)return [0,0,0,0];
+ return a.slice()
+}
+function time830(t){return (t/30).toFixed(2)+'초'}
+function record830(b){
+ var p=b.supply830,f=b.trip.f,k=p.pick,a=entry830(f);
+ p.before=a[k];p.newBest=!a[0]||b.t<a[0];
+ if(p.newBest){a[0]=b.t;a[3]=b.role}
+ if(k&&(!a[k]||b.t<a[k]))a[k]=b.t;
+ book830[f]=a;savePort('ew.supplies830',book830)
+}
+function result830(win,f){
+ var a=entry830(f),p=s.supply830,k=p.pick;
+ text(f+'층   '+(win?'점령 성공':'재정비'),480,95,32,win?gold:'#ff9271');
+ text(['무보급','돌격','수호'][k]+'   ·   '+time830(s.t)+'     '+(win&&p.newBest?'최단 기록!':a[0]?'최단 '+time830(a[0]):'대장 체력 '+Math.ceil(s.chief.hp)),480,136,21,milk);
+ for(var i=1;i<=2;i++){
+ var x=188+(i-1)*300,c=i===1?'#ffcc57':aqua;
+ rim(x,168,284,77,'#122f41',k===i?c:'#466470',2);
+ coin830(x+40,204,i,1.2);
+ text(i===1?'돌격   ·   필살기 충전':'수호   ·   보호막 160',x+168,191,18,c);
+ text(a[i]?time830(a[i])+(win&&k===i&&p.before>s.t?'   −'+time830(p.before-s.t):''):i===1?'위쪽 상자로 도전':'아래쪽 상자로 도전',x+168,220,17,milk)
+ }
+ text('처치 '+s.kills+'   ·   받은 피해 '+s.damage[1]+'   ·   흡수 '+(s.savedHp||0)+'   ·   포탄 반격 '+s.deck827.returns+'회',480,262,16,milk);
+ text(!saved?'기기 저장 실패':!win?(s.hero.hp?'시간 초과  ·  왕관을 쓴 대장을 집중 공격하세요':'붉은 공격 범위를 빠져나온 뒤 반격하세요'):a[1]&&a[2]?'두 항로 점령!   ·   '+Tide.jobs[a[3]][0]+' 최단 기록':a[1]?'아래 상자를 열어 피해를 막고 돌파해 보세요':'위 상자를 열면 시작부터 필살기를 쓸 수 있어요',480,289,17,gold);
+ btn(163,315,165,56,'항해도',function(){go('chart')},milk);
+ btn(343,315,257,56,'같은 층 재도전',raidStart,aqua);
+ btn(615,315,185,56,win?'다음 층  ›':'직업 변경',function(){if(win){floorNo=f+1;raidStart()}else go('pick')},gold);
+ btn(390,381,180,33,'다시 보기',watch,milk,16)
 }

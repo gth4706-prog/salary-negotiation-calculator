@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8590',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8600',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -41,13 +41,17 @@ function shape833(b,fn){
  q.hero=fn(b.hero);q.chief=fn(b.chief);q.teams=b.teams.map(fn);
  return q.hero&&q.chief&&q.teams.every(Boolean)?q:null
 }
+function cancel860(){
+ var old=retry833;retry833=null;
+ if(old&&old.timer!=null&&typeof clearTimeout==='function')clearTimeout(old.timer)
+}
 function early833(token){
  if(retry833!==token||!online||host||screenId!=='play'||route!=='RTC'||!wire||!orders.length)return;
- if(orders[0][0]<=token.last)sendOrders()
+ if(orders[0][0]<=token.last&&(token.attempt===0||!unavailable829()))sendOrders()
 }
 function resend833(){
- if(!orders.length){retry833=null;return}
- if(route!=='RTC'){retry833=null;if(lag%3===0)sendOrders();return}
+ if(!orders.length){cancel860();return}
+ if(route!=='RTC'){cancel860();if(lag%3===0)sendOrders();return}
  if(!retry833||lag>=retry833.next&&performance.now()-retry833.at>=23)sendOrders()
 }
 var partner88=false,guestDirect88=false,manual88=readPort('ew.manual88',false);
@@ -318,8 +322,15 @@ function sendOrders(){
  var batch=batch851(),last=batch[batch.length-1][0];
  if(route==='RTC'){
   var fresh=!retry833||last>retry833.last;
-  retry833={last:last,next:lag+(fresh?1:3),at:performance.now()};
-  if(fresh)setTimeout(early833.bind(null,retry833),24)
+  // The RTC channel is unreliable. Bound the extra copies to a single burst.
+  // Newer batches already include every unacknowledged action.
+  var attempt=fresh?0:retry833.attempt+1;
+  cancel860();
+  var token=retry833={last:last,next:lag+(fresh?1:3),at:performance.now(),attempt:attempt};
+  if(attempt===0||attempt<3&&rtt<95){
+   var delay=attempt===0?24:attempt===1?Math.max(30,Math.round(rtt*.8+9)):Math.max(38,Math.round(rtt*.6+15));
+   token.timer=setTimeout(early833.bind(null,token),delay)
+  }
  }
  wire.send({m:match,o:batch})
 }
@@ -335,7 +346,7 @@ function network(k,v){
  if(k==='code')code=v;
  if(k==='host')host=v;
  if(k==='ice820'&&route==='RTC')ice820=v;
- if(k==='path'){if(route!==v){ice820='RTC';rtt=0}route=v;if(v==='RTC'&&rescue820)rescue820.rtc=performance.now()}
+ if(k==='path'){if(route!==v){cancel860();ice820='RTC';rtt=0}route=v;if(v==='RTC'&&rescue820)rescue820.rtc=performance.now()}
  if(k==='rtt'){rtt=v;if(log852&&visible852()&&Number.isFinite(v)&&v>=0){log852.rtt.push(v);log852.byPath[log852.path].push(v)}}
  if(k==='ice820'||k==='path')path852();
  if(k==='fail'){if(screenId==='result'||screenId==='replay'){stopTV();wire.close();wire=null;otherAgain=false;return}leave(v);return}
@@ -365,6 +376,7 @@ function network(k,v){
  snapshot852(v.a);if(rescue820){rescue820.gap=Math.max(rescue820.gap||0,performance.now()-netAt)}
  if(rescue820&&v.a>rescue820.ack&&v.a<=seq){rescue820.ack=v.a;rescue820.pending=v.a<seq?performance.now():null}
  var old=ghost;lastSnap=v.s.t;netAt=performance.now();s=v.s;if(side&&s.receipt847)confirm847(s,v.a);orders=orders.filter(function(e){return e[0]>v.a});
+ if(retry833&&v.a>=retry833.last)cancel860();
  ghost=JSON.parse(JSON.stringify(s));if(s.over){result();return}orders.forEach(function(a){Tide.order(ghost,side,a.slice(1))});
  for(var i=0;i<Math.min(5,Math.round(rtt/67));i++)Tide.step(ghost);
  if(motion824)correct824(v,old);else if(side&&old)correct825(old);else if(old){var list=side?ghost.teams.concat(ghost.chief):[ghost.hero],prev=side?old.teams.concat(old.chief):[old.hero];list.forEach(function(u,j){if(u.hp&&prev[j].hp&&Tide.d(u,prev[j])<65){u.x=u.x*.5+prev[j].x*.5;u.y=u.y*.5+prev[j].y*.5}})}
@@ -1132,7 +1144,7 @@ function end822(win){
 var motion824=null,received824=0;
 function begin824(){
  begin852();
- received824=0;retry833=null;meter832=diag&&online&&!host?{recent:[],wait:[],label:'입력 대기'}:null;sync832=online&&host?{tick:0,sent:0,credit:30,ack:0,local:false}:null;
+ received824=0;cancel860();meter832=diag&&online&&!host?{recent:[],wait:[],label:'입력 대기'}:null;sync832=online&&host?{tick:0,sent:0,credit:30,ack:0,local:false}:null;
  motion824=online&&!host&&!side?{when:{},ack:0,at:0,px:0,py:0,age:0,offsets:{}}:null;
  age825=0;offset825=[];if(online&&!host)ghost=JSON.parse(JSON.stringify(s))
 }

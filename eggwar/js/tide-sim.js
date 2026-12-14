@@ -18,12 +18,12 @@ var army=[
 ];
 var talents=[
  [['쌍날','공격 +16%'],['갑각','피해 −22%'],['바람','공속 +25%']],
- [['연쇄','주변 추가타'],['흡혈','피해 14% 회복'],['가속','회피 대기 −41%']],
- [['일격','강타 +65%'],['불사','치명상 1회 버팀'],['각성','필살기 2배 충전']]
+ [['연쇄','주변 추가타'],['흡혈','피해 6.5% 회복'],['가속','회피 대기 −41%']],
+ [['일격','강타 +65%'],['불사','치명상 1회 버팀'],['각성','필살기 즉시 충전']]
 ];
 function recruit(s,i,x,y){
  var u=s.teams[i],z=army[i],h=s.hero;
- if(!z||s.energy<z[1]||i===4&&(s.t<900||s.bossUsed)||u.hp&&u.rank>=2)return;
+ if(!z||s.energy<z[1]||i===4&&(s.t<(s.trip&&s.trip.k?450:900)||s.bossUsed)||u.hp&&u.rank>=2)return;
  s.energy-=z[1];s.calls++;
  if(u.hp){u.rank=2;u.max+=Math.round(z[2]*.65);u.hp=Math.min(u.max,u.hp+z[2]);u.pop=18;return}
  if(i===4)s.bossUsed=true;
@@ -52,12 +52,13 @@ function command(s,k,x,y){
  }
  if(k>=11&&k<=15){var u=s.teams[k-11];if(u&&u.hp){u.tx=bound(x,134,829);u.ty=bound(y,106,338);u.mark=120}}
 }
+function threshold(s){return (s.trip&&!s.trip.k?[130,550,1190]:[130,405,825])[s.path.length]||1}
 function phase(s){
  var h=s.hero;
  if(s.t%53===0&&s.energy<10)s.energy++;
- if(s.t===900)s.energy=10;
+ if(s.t===(s.trip&&s.trip.k?450:900))s.energy=10;
  if(s.t===1950){s.energy=10;s.power=100}
- if(!s.offer&&s.path.length<3&&s.xp>=[130,405,825][s.path.length])s.offer=s.t;
+ if(!s.offer&&s.path.length<3&&s.xp>=threshold(s))s.offer=s.t;
  if(s.offer&&s.t-s.offer>=210)choose(s,h.hp<h.max*.45?1:0,s.path.length);
  if(s.map===1&&s.t%300===0)s.blasts.push([480,220,38,111,27,1]);
  if(s.map===2&&s.t%240===0)targets(s).concat(h).forEach(function(u){if(d(u,{x:480,y:224})<113)u.hp=Math.min(u.max,u.hp+Math.ceil(u.max*.08))})
@@ -96,6 +97,7 @@ function hurt(s,u,a,n,heavy){
  if(u===s.chief&&s.teams[0].hp&&d(u,s.teams[0])<146)n*=.64;
  if(u!==s.chief)n*=.9
  }if(!hero&&s.guard)n*=.5;
+ if(hero&&s.trip&&s.trip.k){if(a===s.chief)n*=.54+.1*Math.min(1,s.trip.f/60);n*=1-.46*Math.max(0,1-(s.trip.f-1)/50)}
  if(hero&&s.easy===1)n*=.55;
  if(!hero&&s.easy===2)n*=.94;
  n=Math.min(u.hp,Math.max(1,Math.round(n*(s.t>2250?2:s.t>1950?1.28:1))));
@@ -166,6 +168,7 @@ function step(s){
  if(u.rush){u.rush--;toward(u,h,9);if(d(u,h)<68){u.rush=0;hurt(s,h,u,16,false)}return}
  if(u.wind){if(!--u.wind){u.sw=6;u.atk=m[7];if(d(h,{x:u.ax,y:u.ay})<u.rad)hurt(s,h,u,m[6],u.id===2)}return}
  var dest=u.mark?{x:u.tx,y:u.ty}:h;
+ if(u===c&&s.trip&&s.trip.k&&!u.mark&&d(u,h)>m[5]&&s.trip.tower&&s.trip.tower.hp&&d(s.trip.tower,h)>226)dest=s.trip.tower;
  if(d(u,dest)>(u.mark?2:m[5]*.68))toward(u,dest,(u.slow?1.45:u===c?2.35:u.kind===1?4.6:3.25)*(u.mark?1.5:1));
  if(!u.atk&&d(h,u)<=m[5]){u.ax=h.x;u.ay=h.y;u.wind=10;u.rad=u.id===2?76:u.kind===4?116:70}
  });
@@ -188,11 +191,16 @@ function bot(s,side,hard){
  if(hard&&s.t%145===0)order(s,1,[10,0,1])
  }else{
  if(s.offer)order(s,0,[5,h.hp<h.max*.5?1:0,s.path.length]);var v=d(h,t),k=v>jobs[s.role][5]*.76?1:v<jobs[s.role][5]*.5?-1:0;
- order(s,0,[0,(t.x-h.x)*k,(t.y-h.y)*k+Math.cos(s.t/26)*50]);
+ var vx=(t.x-h.x)*k,vy=(t.y-h.y)*k+Math.cos(s.t/26)*50;
+ if(s.trip&&s.trip.k){
+ if(h.x<175&&vx<=0||h.x>785&&vx>=0){vx=h.x<480?40:-40;vy=h.y<220?90:-90}
+ if(h.y<135&&vy<=0||h.y>308&&vy>=0){vy=h.y<220?44:-44;vx=h.x<480?90:-90}
+ }
+ order(s,0,[0,vx,vy]);
  if(hard&&s.blasts.length&&s.blasts[0][2]<10)order(s,0,[1,0,h.y>220?-30:30]);
  if(!s.easy||s.t%33===0)order(s,0,[2,0,0]);order(s,0,[3,0,0])
  }}
-return {strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
+return {threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
 })();
 
 var Sea=(function(){
@@ -206,7 +214,7 @@ function setup(s,k,f){
  s.trip={k:k,f:f,b:b,j:j,w:[],phase:1,next:92};var a=s.trip;
  var scale=.48+Math.min(100,f)*.005+Math.max(0,f-100)*.007;
  foe.hp=foe.max=Math.round(foe.max*scale*(j===0?1.18:j===5?1.15:1));
- if(k){s.energy=9;s.chief.hp=s.chief.max=Math.round(s.chief.max*(f===100?1.2:.81));s.hero.atk=48}
+ if(k){foe.hp=foe.max=Math.round(foe.max*(1+.27*Math.max(0,1-(f-1)/70)));s.energy=9;s.chief.hp=s.chief.max=Math.round(s.chief.max*(f===100?1.2:.81));s.hero.atk=48}
  else {s.energy=4;s.hero.inv=45;if(j&&j!==1)Tide.order(s,1,[5+([0,0,1,2,0,1,3,2,1,0][j]),575,165])}
  if(k){if(j===2)foe.dx=1;if(j===3)foe.atk=0;if(j===6)foe.hp=foe.max=Math.round(foe.max*1.17);if(j===5)foe.inv=32}if(j===4){if(k)foe.inv=65;else s.guard=100}
  if(j===9)s.power=60;
@@ -216,7 +224,7 @@ function towardShip(u,p){u.x+=(p.x-u.x)*.46;u.y+=(p.y-u.y)*.46}
 function tick(s){
  var a=s.trip;if(!a||s.over)return;
  var bad=a.k?s.hero:s.chief,good=a.k?s.chief:s.hero,t=s.t,b=a.b,j=a.j;
- if(a.k&&a.tower&&a.tower.hp>0&&t%39===0&&Tide.d(a.tower,bad)<226)Tide.strike(s,bad,good,14,false);
+ if(a.k&&a.tower&&a.tower.hp>0&&t%39===0&&Tide.d(a.tower,bad)<226){a.tower.shot=t;Tide.strike(s,bad,a.tower,14,false)}
  if(s.over)return;
  var previousPhase=a.phase;
  if(!j&&b===8&&!a.rose&&bad.hp<bad.max*.24){a.rose=1;bad.hp=Math.ceil(bad.max*.64)}

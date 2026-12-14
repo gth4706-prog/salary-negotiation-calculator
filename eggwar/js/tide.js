@@ -2,15 +2,15 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=800',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=810',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  var o=audio.createOscillator(),a=audio.createGain(),t=audio.currentTime;
  o.type=n||'sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(v||f*.6,t+d);a.gain.setValueAtTime(.075,t);a.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(a);a.connect(audio.destination);o.start(t);o.stop(t+d)
 }
 function chime(win){[0,1,2,3].forEach(function(i){setTimeout(function(){beep((win?[440,554,659,880]:[392,330,262,196])[i],.32,'triangle')},i*95)})}
-function go(k){screenId=k;cast=null;keys={};lastDir='';buttons=[];drag=tap=null;quit=false;aim=-1;selected=4;field.style.display=k==='enter'?'block':'none';if(k==='enter'){field.value='';field.focus()}draw()}
-function leave(msg){stopTV();viewing=false;voyage=false;season=[0,0];if(wire)wire.close();wire=null;online=false;ready=false;notice=msg||'';go(msg?'lobby':'home')}
+function go(k){screenId=k;hintEnd=0;cast=null;keys={};lastDir='';buttons=[];drag=tap=null;quit=false;aim=-1;selected=4;field.style.display=k==='enter'?'block':'none';if(k==='enter'){field.value='';field.focus()}draw()}
+function leave(msg){meReady=opReady=false;stopTV();viewing=false;voyage=false;season=[0,0];if(wire)wire.close();wire=null;online=false;ready=false;notice=msg||'';go(msg?'lobby':'home')}
 var terrain=0;function start(p,q,map){selected=4;s=Tide.make(p,q,map===undefined?terrain:map);s.easy=online||hard?0:side+1;historyFrames=[];if(voyage&&!online){Sea.setup(s,side,floorNo);s.easy=0}ghost=null;lastSnap=lastFX=seq=recv=clock=lag=0;orders=[];stamp=performance.now();netAt=stamp;again=otherAgain=false;go('play');beep(390,.24,'triangle',780)}
 function result(){
  if(screenId==='result')return;
@@ -109,8 +109,8 @@ function pick(){
  ocean();titleBar((side?'전략가':'영웅')+'  /  직업 선택',function(){if(online)leave();else go(voyage?'chart':'roles')});
  var a=Tide.jobs[side*4+kit];
  tag(36,79,345,362,side?'#ff996d':aqua,ink);
- pirate(197,234,2.18,side,false,0,0,kit+side*4);
- text(a[0],204,341,32,ink);text('체력 '+Math.round(a[4]*(side?8:2.3))+'    /    사거리 '+a[5],204,374,17,ink);
+ pirate(198,212,1.94,side,false,0,0,kit+side*4);
+ text(a[0],204,341,32,ink);text('체력 '+Math.round(a[4]*(side?8:2.3)*(side&&voyage?(floorNo===100?1.2:.81):1))+'    /    사거리 '+a[5],204,374,17,ink);
  for(var i=0;i<4;i++)(function(j){
  var x=397+264*(j%2),y=80+85*Math.floor(j/2),k=4*side+j;
  tag(x,y,252,72,kit===j?gold:milk,ink);pirate(x+46,y+39,.48,side,false,0,0,k);text(Tide.jobs[k][0],x+153,y+38,21,ink);
@@ -155,7 +155,7 @@ function finish(){if(s.trip){recap();return}
 
 
 var voyage=false,floorNo=1,logbook=[0,0],season=[0,0],rating=1000,seasonKey='sea.'+new Date().toISOString().slice(0,7),saved=true;
-function readPort(key,def){try{return JSON.parse(localStorage.getItem(key))||def}catch(e){return def}}
+function readPort(key,def){try{return (function(v){return v===null?def:v})(JSON.parse(localStorage.getItem(key)))}catch(e){return def}}
 function savePort(key,v){try{localStorage.setItem(key,JSON.stringify(v))}catch(e){saved=false}}
 logbook=readPort('ew.towers',logbook);rating=readPort(seasonKey,1000);
 var calm=readPort('ew.calm',true)!==false,lastDraw=0,historyFrames=[],replayAt=0;
@@ -242,8 +242,8 @@ function beast(u,b){
 function hazards(b){
  var a=b.trip;
  a.w.forEach(function(z){warn(z[0],z[1],z[2],Math.min(.99,Math.max(.02,1-(z[3]-b.t)/46)))});
- if(a.tower&&a.tower.hp){var p=a.tower;box(p.x-20,p.y-24,40,42,ink);box(p.x-15,p.y-19,30,24,gold);text('탑',p.x,p.y-5,15,ink);box(p.x-20,p.y-31,p.hp/4,4,aqua)}
- if(a.open&&b.t<65||!a.j){tag(310,55,340,32,ink);text(a.f+'층   '+(a.j?Sea.rule[(a.f-1)%10]:Sea.names[a.b]+(a.b===9?'   '+a.phase+'단계':'')),480,71,17,gold)}
+ if(a.tower&&a.tower.hp){var p=a.tower;drawFort(p,b)}
+ if((a.open&&b.t<65||!a.j)&&!(b.call>b.t)){tag(310,55,340,32,ink);text(a.f+'층   '+(a.j?Sea.rule[(a.f-1)%10]:Sea.names[a.b]+(a.b===9?'   '+a.phase+'단계':'')),480,71,17,gold)}
 }
 
 function setSail(k){side=k;voyage=true;kit=0;floorNo=logbook[k]+1;go('chart')}

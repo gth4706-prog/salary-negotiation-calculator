@@ -2985,10 +2985,21 @@ function slide940(b){
  return !!(cast&&cast.k===1&&!cast.cancel&&(!cast.aimed||cast.over)&&earlyWindow940(b))
 }
 var swipe928=null;
+// Sample the stick at the action boundary. A slide onto the counter is a
+// command, not an aim vector. Keep the vector in the existing dodge packet
+// so host rewind and prediction do not depend on the next movement sample.
+function stick942(b){
+ if(!b||!b.fleet866||side)return null;
+ if(!drag)return cast&&cast.k===1&&cast.axis942&&performance.now()-cast.up942<=40?cast.axis942:null;
+ var n=Math.hypot(drag.dx,drag.dy);
+ if(!(n>=6))return null;
+ return [Math.round(100*drag.dx/n),Math.round(100*drag.dy/n)]
+}
 function early928(b,a){
  if(!a||a!==cast||a.k!==1||!a.over||!a.aimed||a.cancel||!b)return false;
  var v=earlyWindow940(b);if(!v)return false;
- swipe928={battle:b,id:v.actor.id,at:b.t,due:b.t+v.left,guest:online&&!host?motion824:null,steps:0,dx:a.dx,dy:a.dy};
+ var axis=stick942(b);
+ swipe928={battle:b,id:v.actor.id,at:b.t,due:b.t+v.left,guest:online&&!host?motion824:null,steps:0,dx:axis?axis[0]:a.dx,dy:axis?axis[1]:a.dy};
  return true
 }
 function flush928(b){
@@ -3014,7 +3025,8 @@ function release904(b,a){
  }
  if(early928(b,a))return true;
  if(!a||!a.over||!a.aimed||a!==cast||!bridge904(b))return false;
- use(1,a.dx,a.dy);
+ var axis=stick942(b);
+ use(1,axis?axis[0]:a.dx,axis?axis[1]:a.dy);
  if(wait887(b))counter887(b);
  return true
 }
@@ -3025,7 +3037,8 @@ function route904(){
 }
 
 function begin887(e,p,b){
- use(1,0,0);
+ var axis=stick942(b);
+ use(1,axis?axis[0]:0,axis?axis[1]:0);
  if(!wait887(b)&&!Tide.link842(b)&&!Tide.ready826(b))return;
  canvas.setPointerCapture(e.pointerId);
  slide887={id:e.pointerId,x:p.x,start:b.t,over:false}
@@ -3165,9 +3178,13 @@ function lift(e){if(e.type==='pointerup'&&sound&&(!audio||audio.state!=='running
   fire88=null;return
  }if(tap&&tap.id===e.pointerId){commandEnd(e);return}
  if(cast&&cast.id===e.pointerId){
- if(e.type==='pointerup'){if(Number.isFinite(e.clientX)&&Number.isFinite(e.clientY))canvas.onpointermove(e);if(!cast.cancel&&!release904(ghost||s,cast)){if(cast.k===1&&!cast.aimed&&Tide.wind843(s)&&Math.hypot(cast.dx,cast.dy)<14)use(1,0,0);else if(cast.k===2&&!cast.aimed&&(Tide.link842(s)||Tide.ready826(s)||Tide.grip864(s)||s.trip&&s.trip.crab&&s.trip.crab.ready856>s.t||s.deck827&&(s.deck827.until>s.t||s.deck827.pending863>s.t))&&Math.hypot(cast.dx,cast.dy)<14)use(2,0,0);else use(cast.k,cast.dx,cast.dy)}}cast=null
+ if(e.type==='pointerup'){if(Number.isFinite(e.clientX)&&Number.isFinite(e.clientY))canvas.onpointermove(e);if(!cast.cancel&&!release904(ghost||s,cast)){if(cast.k===1&&!cast.aimed&&Tide.wind843(s)&&Math.hypot(cast.dx,cast.dy)<14)use(1,0,0);else if(cast.k===2&&!cast.aimed&&(Tide.link842(s)||Tide.ready826(s)||Tide.grip864(s)||s.trip&&s.trip.crab&&s.trip.crab.ready856>s.t||s.deck827&&(s.deck827.until>s.t||s.deck827.pending863>s.t))&&Math.hypot(cast.dx,cast.dy)<14)use(2,0,0);else if(cast.k===1&&!cast.aimed&&Math.hypot(cast.dx,cast.dy)<7&&stick942(ghost||s)){var axis942=stick942(ghost||s);use(1,axis942[0],axis942[1])}else use(cast.k,cast.dx,cast.dy)}}cast=null
  }
- if(drag&&drag.id===e.pointerId){var pick=drag.picked837,moved=drag.moved;drag=null;steer(true);if(!moved&&pick!=null&&!s.duel&&!quit&&e.type==='pointerup')order(4,pick,0)}
+ if(drag&&drag.id===e.pointerId){
+  if(e.type==='pointerup'&&cast&&cast.k===1){
+   cast.axis942=stick942(ghost||s);cast.up942=performance.now()
+  }
+  var pick=drag.picked837,moved=drag.moved;drag=null;steer(true);if(!moved&&pick!=null&&!s.duel&&!quit&&e.type==='pointerup')order(4,pick,0)}
 }
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=lift;
 window.addEventListener('keydown',function(e){if(key891(e))return;if(choosing810()||screenId!=='play'||side||e.repeat)return;var k=e.key.toLowerCase();if(k==='f'&&s.direct){use(20,0,0);return}keys[k]=1;if(k==='q'&&wait887(ghost||s)){counter887(ghost||s);return}if(k===' '||k==='q'||k==='e')use(k===' '?1:k==='q'?2:3);else steer(true)});

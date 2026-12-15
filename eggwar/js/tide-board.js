@@ -695,8 +695,8 @@ function helm(b){
   var pre887=i===1&&wait887(b);if(pre887){ready=true;cd=0;label=queued887?"예약됨":"반격";tint=queued887?aqua:"#ffb129"}
   if(gold866||reply866){ready=true;cd=0;label=i?'반격':'회피';tint='#ffb129'}
   if(drill834&&drill834.lesson873){if(i===2)continue;if(i===1&&!rip&&!early&&!pre887){label='반격';tint='#7090a1';ready=false;cd=0}}
-  if(i===1&&cast&&bridge904(b)){label='반격';cd=0;ready=true;tint=cast.over?'#79ffcd':'#ffca4d'}
-  if(i===1&&pending937(b)){label='예약됨';cd=0;ready=true;tint='#79ffcd'}
+  if(i===1&&cast&&(bridge904(b)||slide940(b))){label='반격';cd=0;ready=true;tint=cast.over?'#79ffcd':'#ffca4d'}
+  if(i===1&&(pending937(b)||pending940(b))){label='예약됨';cd=0;ready=true;tint='#79ffcd'}
   var y=pressed?423:418,fg=ready?'#071f38':'#c7d3de';
   var hot921=ready&&i!==2&&(pre887||gold866||reply866||early||rip||tint.indexOf('#ff')===0);
   var top921=!ready?'#355574':hot921||i===2?'#fff2a3':i===0?'#dcffef':'#e0f2ff';
@@ -2108,6 +2108,8 @@ function feedback893(b){
 function label877(b){
  if(screenId==='play'&&!b.over&&!side){
   if(queued887||pending937(b))return '반격 예약';
+  if(pending940(b))return '회피 예약';
+  if(slide940(b))return cast.over?'놓으면 회피 후 반격':'반격까지 밀기';
   if(link937(b))return cast.over?'놓으면 반격':'반격까지 밀기';
   if(bridge904(b))return cast&&cast.over?'놓으면 회피 후 반격':'회피에서 오른쪽으로 밀기';
   if(slide887&&(wait887(b)||Tide.target866(b)||Tide.ready826(b)||Tide.link842(b)))return slide887.over?'놓으면 반격':'반격까지 밀기';
@@ -2747,8 +2749,8 @@ function board(){
  if(drill834&&drill834.lesson873){btn(40,408,145,48,'직업 변경',function(){leave873(false)},milk,18)}
  if(b.duel||b.fleet866)show877(b);
  if(b.hunt814)hud814(b);else if(b.fleet866)feedback893(b);else if(!choosing810())growth(b);
- if(cast&&cast.aimed&&!bridge904(b)){tag(737,323,213,34,ink);text(cast.cancel?'놓으면 취소':'버튼으로 돌아오면 취소',843,340,16,cast.cancel?red:milk)}
- helm(b);if(bridge904(b)||pending937(b)||!cast&&!slide887&&!queued887&&!swipe928&&threat937(b)&&Tide.gold866(b))route904();if(!b.hunt814&&!b.fleet866)tempo(b);trigger88(b);
+ if(cast&&cast.aimed&&!bridge904(b)&&!slide940(b)){tag(737,323,213,34,ink);text(cast.cancel?'놓으면 취소':'버튼으로 돌아오면 취소',843,340,16,cast.cancel?red:milk)}
+ helm(b);if(bridge904(b)||pending937(b)||pending940(b)||slide940(b)||!cast&&!slide887&&!queued887&&!swipe928&&threat937(b)&&Tide.gold866(b))route904();if(!b.hunt814&&!b.fleet866)tempo(b);trigger88(b);
  }
  if(!b.fleet866&&!showPort859(b)&&!(b.trip&&b.trip.land&&b.t<=b.trip.land+80)&&!netActive836(b)&&!b.hunt814&&!(b.trip&&b.trip.crab)&&!(b.cap===2&&b.call>b.t&&side)&&(b.call>b.t||b.t>1950&&b.t<2000||online&&!host&&performance.now()-netAt>1600)){var msgX=self.y<170?(self.x<480?729:231):480;var callY=diag&&online?106:79;if(b.cap===2&&confirmed838(b)){var free=Infinity;[480,230,730].forEach(function(x){var cost=Math.abs(480-x)/500;units.concat(h).forEach(function(u){if(u.hp&&u.y<callY+96&&Math.abs(u.x-x)<193)cost+=u===h?4:1});if(cost<free){free=cost;msgX=x}})}tag(msgX-135,callY-18,270,34,ink);text(b.call>b.t?(b.cap===2&&confirmed838(b)?'적 회복  +'+confirmed838(b)[1]:Tide.jobs[4+b.cap][1]):b.t>1950&&b.t<2000?'결전 · 지휘력과 필살기 충전':'연결 확인 중',msgX,callY,17,gold)}
  if(choosing810()&&!quit)readChoice810(b); if(pause829===b&&screenId==='play'&&!online){paused829(b);return} if(quit){buttons=[];box(0,0,960,480,'#06161fb0');tag(270,147,420,186,ink);text('이번 판을 끝낼까요?',480,200,24);btn(315,247,155,47,'계속',function(){quit=false},aqua);btn(490,247,155,47,'나가기',function(){if(duel879&&duel879.four913)back879();else leave()},milk);if(online)btn(275,335,410,48,tvLink?'관전 코드  '+(tvCode||'···')+(tvLive?'   연결됨':'')+'    /    종료':'관전 코드 만들기  ·  1명',function(){if(tvLink)stopTV();else tune()},gold,18)}
@@ -2900,13 +2902,25 @@ function bridge904(b){
   !b.over&&!b.intro866&&(!cast||cast.k===1&&!cast.cancel&&(!cast.aimed||cast.over))&&
   !Tide.target866(b)&&cue868(b))
 }
-// Only a completed swipe in an offline four-hero raid can wait for the final two ticks.
+// The guest replaces its predicted object after snapshots. Track the match,
+// attacker and impact tick instead, and expire even if prediction stalls.
+function earlyWindow940(b){
+ if(!b||!b.fleet866||b.hero.stun||b.hero.roll||b.hero.counter||queued887||slide887||Tide.gold866(b))return null;
+ var v=warning928(b);
+ return v&&v.live&&v.left>=11&&v.left<=12?v:null
+}
+function pending940(b){
+ var q=swipe928;
+ return !!(q&&!q.tower937&&b&&b.fleet866&&(q.guest?online&&!host&&motion824===q.guest&&b===ghost:q.battle===b))
+}
+function slide940(b){
+ return !!(cast&&cast.k===1&&!cast.cancel&&(!cast.aimed||cast.over)&&earlyWindow940(b))
+}
 var swipe928=null;
 function early928(b,a){
- if(!a||a!==cast||a.k!==1||!a.over||!a.aimed||a.cancel||online||!duel879||!duel879.four913||queued887||slide887||Tide.gold866(b))return false;
- var v=warning928(b);
- if(!v||!v.live||v.left<11||v.left>12)return false;
- swipe928={battle:b,id:v.actor.id,at:b.t,dx:a.dx,dy:a.dy};
+ if(!a||a!==cast||a.k!==1||!a.over||!a.aimed||a.cancel||!b)return false;
+ var v=earlyWindow940(b);if(!v)return false;
+ swipe928={battle:b,id:v.actor.id,at:b.t,due:b.t+v.left,guest:online&&!host?motion824:null,steps:0,dx:a.dx,dy:a.dy};
  return true
 }
 function flush928(b){
@@ -2916,13 +2930,13 @@ function flush928(b){
   if(!Tide.gold866(b))return;
   swipe928=null;trigger937(b);return
  }
- if(q.battle!==b||online||!duel879||!duel879.four913||b.t-q.at>2||screenId!=='play'||quit||side||b.over||b.cd[0]||b.lunge){swipe928=null;return}
- if(b.t===q.at)return;
- var v=warning928(b);
- if(v&&v.actor.id===q.id&&v.live&&v.left>10&&b.t-q.at<2)return;
+ if(!pending940(b)||screenId!=='play'||quit||side||b.over||b.intro866||b.cd[0]||b.lunge||b.hero.stun||b.hero.roll||queued887||slide887||Tide.target866(b)){swipe928=null;return}
+ var v=warning928(b),same=v&&v.live&&v.actor.id===q.id&&b.t+v.left===q.due;
+ if(++q.steps<=2&&same&&v.left>10&&b.t>=q.at&&b.t-q.at<2)return;
  swipe928=null;
+ if(b.t<q.at-2||b.t>=q.due)return;
  use(1,q.dx,q.dy);
- if(wait887(b)&&b.dodge867&&b.dodge867[1]===q.id)counter887(b)
+ if(same&&wait887(b)&&b.dodge867&&b.dodge867[0]===q.due&&b.dodge867[1]===q.id)counter887(b)
 }
 function release904(b,a){
  if(a&&a===cast&&a.over&&a.aimed&&link937(b)){
@@ -2937,7 +2951,7 @@ function release904(b,a){
  return true
 }
 function route904(){
- var on=cast&&cast.over||pending937(ghost||s),col=on?'#79ffcd':'#ffca4d';
+ var on=cast&&cast.over||pending937(ghost||s)||pending940(ghost||s),col=on?'#79ffcd':'#ffca4d';
  oval(794,418,49,49,null,col,3);
  poly([720,409,736,409,736,398,757,418,736,438,736,427,720,427,728,418],col,ink,3)
 }
@@ -3038,7 +3052,7 @@ canvas.onpointerdown=function(e){
   canvas.setPointerCapture(e.pointerId);fire88={id:e.pointerId,x:p.x,y:p.y,dx:0,dy:0,start:time,used:false};return
  }
  if(p.x>630&&p.y>364&&!cast){
- if(p.x<739||pending937(state))swipe928=null;
+ if(p.x<739||pending937(state)||pending940(state))swipe928=null;
  canvas.setPointerCapture(e.pointerId);
  if(p.x<739&&(cue868(state)||catch862(state))){begin887(e,p,state);return}
  if(p.x>=739&&p.x<849&&(wait887(state)||Tide.target866(state)||Tide.ready826(state)||Tide.link842(state))){counter887(state);return}

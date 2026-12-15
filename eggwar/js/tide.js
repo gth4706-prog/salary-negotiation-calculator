@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9220',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9230',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -353,7 +353,7 @@ function monitor820(now){
  // Hedge only outstanding input. The host accepts each numbered order once.
  if(wire.direct841&&route==='RTC'&&!q.locked&&orders.length&&q.pending!==null&&
     now-q.pending>=Math.min(400,Math.max(155,2*rtt+50))&&now-(q.backup841||-500)>=400){
-  q.backup841=now;var back861=batch851();sent861(back861[back861.length-1][0],true);wire.sure({m:match,o:back861})
+  q.backup841=now;var back861=batch851();sent861(back861[back861.length-1][0],true);sent923(back861,wire.sure({m:match,o:back861}))
  }
  if(now-q.last<1000)return;
  var limit=Math.min(1450,Math.max(560,3*rtt+220));
@@ -562,7 +562,7 @@ function sendOrders(){
   }
  }
  if(route==='WS')ws861={at:performance.now(),last:last};
- sent861(last,false);wire.send({m:match,o:batch})
+ sent861(last,false);sent923(batch,wire.send({m:match,o:batch}))
 }
 function beginNet(){
  if(!host||!meReady||!opReady||ready)return;
@@ -3554,6 +3554,72 @@ var log852=null,panel852=false,last852=readPort('ew.last852',null);
 if(!last852||last852.v!==1||!['rtt','frame','gap','move','act','paths'].every(function(k){return Array.isArray(last852[k])&&last852[k].length===4&&last852[k].every(function(n){return Number.isFinite(n)&&n>=0})}))last852=null;
 function pathId852(){return route==='WS'?3:ice820==='P2P'?0:ice820==='TURN'?1:2}
 var panel906=false,copyState906='';
+// Measure guest actions through the first completed game draw after host ACK.
+// No clock sync, coordinates, candidate addresses or per-input data on disk.
+function path923(l,transport){
+ return transport==='WS'?3:transport==='RTC'&&l.path!==3?l.path:-1
+}
+function sent923(batch,transport){
+ var l=log852;if(!l||!l.guest||l.hidden||!l.queue)return;
+ var p=path923(l,transport);
+ for(var i=0;i<batch.length;i++){
+  var e=batch[i];if(!e[1])continue;
+  for(var j=0;j<l.queue.length;j++){
+   var w=l.queue[j];if(w[0]!==e[0])continue;
+   if(w[4]==null)w[4]=p;else if(w[4]!==p)w[4]=-1;
+   break
+  }
+ }
+}
+function ack923(l,w,t,transport){
+ if(w[2]!=='act'||!l.guest)return;
+ var p=w[4];
+ if(p==null||p<0||p!==path923(l,transport)||w[5]!==l.epoch923){
+  l.skip923++;return
+ }
+ l.draw923.push([p,w[1],t])
+}
+function finish923(l,t){
+ var q=l.draw923;if(!q)return;
+ for(var i=0;i<q.length;i++){
+  var w=q[i],a=l.timing923[w[0]];
+  a[0].push(w[2]-w[1]);a[1].push(t-w[2]);a[2].push(t-w[1])
+ }
+ q.length=0
+}
+function valid923(r){
+ var v=r.timing923;
+ return !!r.guest&&Number.isSafeInteger(r.skip923)&&r.skip923>=0&&Array.isArray(v)&&v.length===4&&v.every(function(a){
+  return Array.isArray(a)&&a.length===3&&a.every(function(s){
+   return Array.isArray(s)&&s.length===4&&s.every(function(n){return Number.isSafeInteger(n)&&n>=0})&&s[0]===a[0][0]&&s[1]<=s[2]&&s[2]<=s[3]
+  })
+ })
+}
+function report923(r,rows){
+ if(!valid923(r))return;
+ rows.push('행동 입력 · 표본/중앙값/p95/최대 ms · 제외 '+r.skip923);
+ r.timing923.forEach(function(a,i){
+  if(!a[0][0])return;
+  a.forEach(function(v,j){rows.push(['P2P','TURN','RTC','WS'][i]+' '+['입력→확인','확인→갱신','입력→갱신'][j]+' '+[v[0],v[1],v[0]>=20?v[2]:'-',v[3]].join('/'))})
+ })
+}
+function view923(r){
+ text('행동 입력 후 방장 확인과 첫 화면 갱신',480,87,23,gold);
+ var cols=[143,297,464,630,801];
+ ['경로','표본','방장 확인','이후 갱신','전체'].forEach(function(s,i){text(s,cols[i],133,18,milk)});
+ r.timing923.forEach(function(a,i){
+  var y=177+i*49;
+  rim(65,y-20,830,42,i%2?'#14374a':'#0d293a',ink,1);
+  text(['직결','TURN','RTC 미분류','WS'][i],cols[0],y,18,milk);
+  text(a[0][0]+'건',cols[1],y,18,a[0][0]?milk:'#91acbb');
+  a.forEach(function(v,j){text(v[0]?v[1]+' ms':'—',cols[j+2],y,20,j===2?gold:aqua)})
+ });
+ text('각 열은 중앙값   ·   이동과 정지 제외   ·   경로 혼합·표본 부족 등 '+r.skip923+'건 제외',480,384,16,milk);
+ text('방장 확인은 응답이 도착할 때까지, 이후 갱신은 다음 화면을 그릴 때까지 걸린 시간입니다.',480,418,16,aqua);
+ text('끊김 분석에서 측정값을 복사하면 최대 지연도 확인할 수 있습니다.',480,449,16,milk)
+}
+
+
 function record906(l,t,send,recv){
  if(l.snap==null||l.break906||recv<250)return;
  l.count906++;
@@ -3602,7 +3668,7 @@ function report906(r){
  if(r.rev906===906&&r.guest)rows.push('비교 가능 공백 '+n(r.count906)+'회');
  var v=r.bad906;
  if(valid906(v))rows.push(['P2P','TURN','RTC','WS'][v.path]+' 종료시점 '+v.at+'ms 수신 '+v.recv+'ms 전송 '+v.send+'ms 화면 '+(v.ticks?Math.max(v.frame,v.tail)+'ms':'-')+' 대기 '+v.waiting+'건');
- rows.push('화면 이탈 '+n(r.interrupt)+'회');
+ report923(r,rows);rows.push('화면 이탈 '+n(r.interrupt)+'회');
  return rows.join('\n')
 }
 function copy906(r){
@@ -3635,7 +3701,7 @@ function begin852(){
  log852=null;
  if(!online||viewing)return;
  var now=performance.now();
- log852={count906:0,long896:[0,0,0],mixed895:[],sent861:0,retries861:0,backups861:0,last861:0,stops861:[],start:now,at:now,path:pathId852(),paths:[0,0,0,0],changes:0,hidden:false,interrupt:0,rtt:[],byPath:[[],[],[],[]],frame:[],gap:[],move:[],act:[],queue:[],peak:0,full:0,held:0,guest:!host,role:side};
+ log852={epoch923:0,skip923:0,draw923:[],timing923:[0,1,2,3].map(function(){return [[],[],[]]}),count906:0,long896:[0,0,0],mixed895:[],sent861:0,retries861:0,backups861:0,last861:0,stops861:[],start:now,at:now,path:pathId852(),paths:[0,0,0,0],changes:0,hidden:false,interrupt:0,rtt:[],byPath:[[],[],[],[]],frame:[],gap:[],move:[],act:[],queue:[],peak:0,full:0,held:0,guest:!host,role:side};
  visible852()
 }
 function visible852(){
@@ -3643,7 +3709,7 @@ function visible852(){
  var hide=unavailable829();
  if(l.hidden!==hide){
   var t=performance.now();
-  if(hide){l.paths[l.path]+=Math.max(0,t-l.at);l.interrupt++;l.queue=[]}
+  if(hide){l.paths[l.path]+=Math.max(0,t-l.at);l.interrupt++;l.skip923+=l.draw923.length+l.queue.filter(function(w){return w[2]==='act'}).length;l.draw923=[];l.queue=[]}
   l.hidden=hide;l.at=t;l.draw=l.snap=null;l.visibleAt=t
  }
  return !hide
@@ -3656,13 +3722,13 @@ function path852(){
   l.paths[l.path]+=Math.max(0,t-l.at);
   if(p!==2&&l.path!==2)l.changes++
  }
- l.break906=true;l.path=p;l.at=t
+ l.epoch923++;l.break906=true;l.path=p;l.at=t
 }
 function input852(id,k,stop){
  if(!log852||!visible852())return;
  var l=log852;
  l.peak=Math.max(l.peak,orders.length);
- l.queue.push([id,performance.now(),k===0?'move':'act',!!stop])
+ l.queue.push([id,performance.now(),k===0?'move':'act',!!stop,null,l.epoch923])
 }
 // Compare elapsed intervals on each clock, never absolute time across peers.
 // Only consecutive regular snapshots permit a sender/receiver comparison.
@@ -3698,13 +3764,13 @@ function snapshot852(ack,v,transport){
  l.snap=t;
  if(!Number.isSafeInteger(ack)||ack>seq)return;
  while(l.queue.length&&l.queue[0][0]<=ack){
-  var w=l.queue.shift();l[w[2]].push(t-w[1]);if(w[3])l.stops861.push(t-w[1])
+  var w=l.queue.shift();ack923(l,w,t,transport);l[w[2]].push(t-w[1]);if(w[3])l.stops861.push(t-w[1])
  }
 }
 function paint852(){
  if(!visible852())return;
  var l=log852,t=performance.now();
- frame906(l,t);if(l.draw!=null)l.frame.push(t-l.draw);
+ finish923(l,t);frame906(l,t);if(l.draw!=null)l.frame.push(t-l.draw);
  l.draw=t
 }
 function stats852(a){
@@ -3716,9 +3782,10 @@ function end852(reason){
  var l=log852;if(!l)return;
  var t=performance.now(),visible=visible852();
  if(visible)l.paths[l.path]+=Math.max(0,t-l.at);
- var r={v:1,rev906:906,build907:'9.22.0',count906:l.count906,bad906:l.bad906,long896:l.long896.slice(),mixed895:stats852(l.mixed895),fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
+ var r={v:1,rev906:906,build907:'9.23.0',count906:l.count906,bad906:l.bad906,long896:l.long896.slice(),mixed895:stats852(l.mixed895),fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
   pending:l.guest?orders.length:0,silence:l.guest&&visible?Math.round(t-(l.snap==null?(l.visibleAt||l.start):l.snap)):0};
  ['rtt','frame','gap','move','act'].forEach(function(k){r[k]=stats852(l[k])});
+ if(l.guest){r.skip923=l.skip923+l.draw923.length+l.queue.filter(function(w){return w[2]==='act'}).length;r.timing923=l.timing923.map(function(a){return a.map(stats852)})}
  if(l.guest)r.flow861=[l.sent861,l.retries861,l.backups861].concat(stats852(l.stops861));
  if(l.walk875)r.walk875=l.walk875.slice();r.byPath=l.byPath.map(stats852);log852=null;last852=r;
  try{localStorage.setItem('ew.last852',JSON.stringify(r))}catch(e){}
@@ -3749,6 +3816,10 @@ function view852(){
  var multi=choices.length>2,flow=r.guest&&Array.isArray(r.flow861)&&r.flow861.length===7&&r.flow861.every(function(n){return Number.isSafeInteger(n)&&n>=0})?r.flow861:null;
  if(flow&&!flowPanel861)btn(715,8,202,40,"입력 상세  ›",function(){flowPanel861=true;draw()},milk,17);
  if(flow&&flowPanel861){
+  if(valid923(r)){
+   btn(714,8,205,40,flowPanel861===2?'입력 묶음 보기':'경로별 지연 보기',function(){flowPanel861=flowPanel861===2?true:2;draw()},aqua,17);
+   if(flowPanel861===2)return view923(r)
+  }
   text("이 기기에서 보낸 입력 묶음",480,91,22,gold);
   var values=flow.slice(0,3);
   values.forEach(function(n,i){var x=70+278*i;cabin811(x,121,262,104);text(["전송 시도","같은 묶음 재시도","WS 보완 전송"][i],x+131,149,18,milk);text(n+"회",x+131,192,29,i===1?gold:aqua)});

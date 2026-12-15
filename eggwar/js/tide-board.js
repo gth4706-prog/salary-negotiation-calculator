@@ -2038,7 +2038,7 @@ function use(k,x,y){
 }
 canvas.onpointerdown=function(e){
  e.preventDefault();if(!audio)try{audio=new(window.AudioContext||window.webkitAudioContext)()}catch(ignore){}if(audio&&audio.state==='suspended')audio.resume();
- prime814();if(tap||unavailable829())return;var p=loc(e),i;
+ prime814();if(tap||unavailable829())return;var p=loc(e),i;if(grab884(e,p))return;
  if(screenId==='replay'&&duel879&&duel879.preview&&film854&&p.x>=38&&p.x<=579&&p.y>=405){
   seek854(90+(film854.end-90)*Math.min(1,Math.max(0,(p.x-58)/501)));return
  }
@@ -2103,7 +2103,7 @@ canvas.onpointerdown=function(e){
  if(picked&&p.x>335){order(4,picked.id,0);return}
  if(!drag){canvas.setPointerCapture(e.pointerId);drag={x:p.x,y:p.y,dx:0,dy:0,id:e.pointerId,picked837:picked?picked.id:null}}
 };
-canvas.onpointermove=function(e){if(fire88&&e.pointerId===fire88.id){fireMove88(e);return}if(tap&&tap.id===e.pointerId){commandMove(e);return}
+canvas.onpointermove=function(e){if(haul884){slide884(e);return}if(fire88&&e.pointerId===fire88.id){fireMove88(e);return}if(tap&&tap.id===e.pointerId){commandMove(e);return}
  var a=cast&&cast.id===e.pointerId?cast:drag;
  if(!a||a.id!==e.pointerId||quit)return;
  var p=loc(e),v=Tide.d(p,a),r=Math.min(1,36/(v||1));
@@ -2111,7 +2111,7 @@ canvas.onpointermove=function(e){if(fire88&&e.pointerId===fire88.id){fireMove88(
  if(a===cast){if(e.getCoalescedEvents)e.getCoalescedEvents().forEach(function(m){if(Tide.d(loc(m),a)>=22)a.aimed=true});if(v>=22)a.aimed=true;a.cancel=a.aimed&&v<14;if(a.cancel)a.dx=a.dy=0}
  if(a===drag){if(v>=6)a.moved=true;steer(false)}
 };
-function lift(e){
+function lift(e){if(haul884){drop884(e);return}
  if(fire88&&fire88.id===e.pointerId){
   if(e.type==='pointerup'&&!quit&&!fire88.used){fireMove88(e);if(!fire88.cancel)use(20,fire88.dx,fire88.dy)}
   fire88=null;return
@@ -2170,7 +2170,7 @@ if(portrait829){
 field.onkeydown=function(e){if(e.key==='Enter'&&/^[a-z0-9]{3,8}$/i.test(field.value.trim()))lobby('join')};
 function hash879(){
  if(screenId!=='home'||online||duel879||trial878)return;
- var hash=location.hash||'',m=/^#fleet1=(\d{8})(?:\.r1\.([A-Za-z0-9_-]{9,12009}))?$/.exec(hash.slice(0,12040));
+ var hash=location.hash||'',m=/^#fleet1=(\d{8}|9\d{29})(?:\.r1\.([A-Za-z0-9_-]{9,12009}))?$/.exec(hash.slice(0,12064));
  if(m&&decode879(m[1])){open879(m[1],'home');if(duel879&&m[2])duel879.raw=m[2]}
 }
 window.addEventListener('hashchange',hash879);

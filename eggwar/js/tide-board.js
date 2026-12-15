@@ -1932,7 +1932,7 @@ function board(){
 function draw(){
  g.save();g.setTransform(1.5,0,0,1.5,0,0);box(0,0,960,480,ink);
  buttons=[];
- if(screenId==='puzzle878')puzzle878();else if(screenId==='crest865')album865();else if(screenId==='drill834')drillEnd834();else if(screenId==='hunt')huntView();else if(screenId==='tv')tvView();else if(screenId==='chart')chart();else if(screenId==='replay')watchView();else if(screenId==='home')portHome();else if(screenId==='roles')roles();else if(screenId==='pick')pick();else if(screenId==='play'||screenId==='strike'){board();if(screenId==='strike')buttons=[]}else if(screenId==='result')finish();else lobbyView();g.restore();front.drawImage(surface,0,0,canvas.width,canvas.height);if(log852&&screenId==='play')paint852()
+ if(screenId==='fleet879')fleet879();else if(screenId==='digits879')digits879();else if(screenId==='puzzle878')puzzle878();else if(screenId==='crest865')album865();else if(screenId==='drill834')drillEnd834();else if(screenId==='hunt')huntView();else if(screenId==='tv')tvView();else if(screenId==='chart')chart();else if(screenId==='replay')watchView();else if(screenId==='home')portHome();else if(screenId==='roles')roles();else if(screenId==='pick')pick();else if(screenId==='play'||screenId==='strike'){board();if(screenId==='strike')buttons=[]}else if(screenId==='result')finish();else lobbyView();g.restore();front.drawImage(surface,0,0,canvas.width,canvas.height);if(log852&&screenId==='play')paint852()
 }
 var rest872=0;
 function frame(now){
@@ -2107,6 +2107,13 @@ if(portrait829){
  else if(portrait829.addListener)portrait829.addListener(check829)
 }
 field.onkeydown=function(e){if(e.key==='Enter'&&/^[a-z0-9]{3,8}$/i.test(field.value.trim()))lobby('join')};
+function hash879(){
+ if(screenId!=='home'||online||duel879||trial878)return;
+ var m=/^#fleet1=(\d{8})$/.exec(location.hash||'');
+ if(m&&decode879(m[1]))open879(m[1],'home')
+}
+window.addEventListener('hashchange',hash879);
+hash879();
 requestAnimationFrame(frame);
 
 

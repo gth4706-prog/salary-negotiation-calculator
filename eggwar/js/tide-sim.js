@@ -943,7 +943,7 @@ function hurt(s,u,a,n,heavy,style,relative,net854,fixed855){
  if(s.path[2]===0&&heavy)n*=1.65;
  
  
- if(u===s.chief&&s.fleet866)review869(s)[1]++;
+ if(u===s.chief&&s.fleet866){review869(s)[1]++;if(s.observe885)s.observe885(!!s.teams[0].hp&&d(u,s.teams[0])<146)}
  if(u===s.chief&&s.teams[0].hp&&d(u,s.teams[0])<146){n*=.64;if(s.fleet866)review869(s)[0]++}
  if(u!==s.chief)n*=.9
  }if(!hero&&s.guard)n*=.5;

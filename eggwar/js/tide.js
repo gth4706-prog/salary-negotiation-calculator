@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9760',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9770',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -455,6 +455,14 @@ function land963(){
 }
 function remember868(){
  if(!past868||s.over||s.intro866)return;
+ // A missing release must not leave a remote hero running. Record the
+ // neutral move for replay, without acknowledging any unseen packet.
+ if(past868.until977&&s.t>=past868.until977){
+  past868.until977=0;
+  apply868([recv,0,0,0],true);
+  if(sync832)sync832.local=true;
+  if(log852)log852.stop977=(log852.stop977||0)+1
+ }
  land963();
  var early=past868.early876;
  if(early&&early[1]===2){
@@ -566,7 +574,10 @@ function accept851(e){
    if(!Number.isSafeInteger(first)||first<1||first>recv+1||first>=n||n-first>=64)return
   }else if(e.length!==4||n!==recv+1)return
  }else if(n!==recv+1)return;
- recv=n;received824=s.t;apply868(e,steer)
+ recv=n;received824=s.t;apply868(e,steer);
+ if(steer&&past868&&!s.intro866&&!s.over){
+  past868.until977=e[2]||e[3]?s.t+13+Math.min(5,Math.floor(Math.max(0,rtt||0)/100)):0
+ }
 }
 var flow861=null,ws861=null;
 // Count logical send attempts only. A retry does not prove packet loss.
@@ -4347,6 +4358,13 @@ function correct824(v,old){
  m.age=0;
  if(!h.hp||!prior.hp||s.over){m.px=m.py=0;return}
  m.px=Math.max(s.fleet866?95:134,Math.min(s.fleet866?865:829,copy.x))-prior.x;m.py=Math.max(s.fleet866?100:106,Math.min(s.fleet866?351:338,copy.y))-prior.y;
+  // Once released, ignore small speculative corrections until the stop is acknowledged.
+  if(s.fleet866&&tail&&!copy.dx&&!copy.dy&&!prior.dx&&!prior.dy&&!h.hit&&!h.stun&&!h.roll&&Math.hypot(m.px,m.py)<16){
+   for(var j=tail-1;j>=0;j--)if(orders[j][1]===0){
+    if(!orders[j][2]&&!orders[j][3])m.px=m.py=0;
+    break
+   }
+  }
  if(Math.hypot(m.px,m.py)>195){g.x=prior.x+m.px;g.y=prior.y+m.py;m.px=m.py=0}
  else{g.x=prior.x;g.y=prior.y}
  if(m.dash!=null&&lag-m.dash<24&&(m.dashSeq>m.ack||s.cd[0]>0)){
@@ -4363,6 +4381,8 @@ function step824(){
  var u=ghost.hero,d=Math.hypot(m.px,m.py);
  if(d>.01&&!u.roll){
   var speed=d>50?7:d>16?3.3:1.6;
+  // Avoid accelerating a healthy stride to chase a noisy forward estimate.
+  if(s.fleet866&&d<16&&!u.hit&&!u.stun&&(u.dx*m.px+u.dy*m.py)>0)speed=.08;
   var ratio=d<.5?1:Math.min(.32,speed/d);
   var x=m.px*ratio,y=m.py*ratio;
   u.x=Math.max(s.fleet866?95:134,Math.min(s.fleet866?865:829,u.x+x));u.y=Math.max(s.fleet866?100:106,Math.min(s.fleet866?351:338,u.y+y));
@@ -4736,6 +4756,7 @@ function report906(r){
   '경로 ms 직결/TURN/미분류/WS '+list(r.paths,4),
   '표본/중앙값/p95/최대 ms'];
  if(r.guest&&Array.isArray(r.buffer943))rows.push('입력 대기 최대 B/전송 보류/WS 보완 '+list(r.buffer943,3));
+ if(!r.guest&&Number.isSafeInteger(r.stop977)&&r.stop977>0)rows.push('방향 갱신 공백으로 정지 '+r.stop977+'회');
  if(!r.guest&&Array.isArray(r.buffer935))rows.push('송신 대기 최대 B/중간 상태 생략/WS 보완 '+list(r.buffer935,3));
  ['frame','rtt','gap','move','act'].forEach(function(key,i){
   var v=r[key];if(!Array.isArray(v)||!n(v[0])||n(v[0])==='-')return;
@@ -4867,14 +4888,16 @@ function end852(reason){
  var l=log852;if(!l)return;
  var t=performance.now(),visible=visible852();
  if(visible)l.paths[l.path]+=Math.max(0,t-l.at);
- var r={v:1,rev906:906,build907:'9.76.0',count906:l.count906,bad906:l.bad906,long896:l.long896.slice(),mixed895:stats852(l.mixed895),fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
+ var r={v:1,rev906:906,build907:'9.77.0',count906:l.count906,bad906:l.bad906,long896:l.long896.slice(),mixed895:stats852(l.mixed895),fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
   pending:l.guest?orders.length:0,silence:l.guest&&visible?Math.round(t-(l.snap==null?(l.visibleAt||l.start):l.snap)):0};
  ['rtt','frame','gap','move','act'].forEach(function(k){r[k]=stats852(l[k])});
  if(l.guest){r.skip923=l.skip923+l.draw923.length+l.queue.filter(function(w){return w[2]==='act'}).length;r.action970=l.action970.map(function(a){return a.map(stats852)});r.timing923=l.timing923.map(function(a){return a.map(stats852)})}
  if(l.guest)r.buffer943=[l.peak943||0,l.defer943||0,l.relay943||0];
  if(!l.guest)r.buffer935=[l.peak935||0,l.skip935||0,l.relay935||0];
  if(l.guest)r.flow861=[l.sent861,l.retries861,l.backups861].concat(stats852(l.stops861));
- if(l.walk875)r.walk875=l.walk875.slice();r.byPath=l.byPath.map(stats852);log852=null;last852=r;
+ if(l.walk875)r.walk875=l.walk875.slice();
+ if(!l.guest&&l.stop977)r.stop977=l.stop977;
+ r.byPath=l.byPath.map(stats852);log852=null;last852=r;
  try{localStorage.setItem('ew.last852',JSON.stringify(r))}catch(e){}
 }
 var flowPanel861=false,filter852=-1;

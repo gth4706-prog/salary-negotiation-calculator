@@ -2262,6 +2262,56 @@ function marks914(b,prime){
  })
 }
 
+function gains933(b,labels){
+ var a=b.g933;
+ if(!Array.isArray(a)||b.intro866||b.over)return;
+ var best=null,top=0,k=0;
+ for(var i=0;i<Math.min(a.length,15);i+=3){
+  var age=b.t-a[i],slot=a[i+1],gain=a[i+2];
+  if(!(age>=0&&age<21&&slot>=0&&slot<=4&&slot%1===0&&gain>0&&gain<=70&&gain%1===0))continue;
+  var u=slot===4?b.chief:b.teams[slot];
+  if(!u||!u.hp)continue;
+  var fade=Math.min(1,(21-age)/6);
+  if(labels){
+   if(a.length>3){
+    var cx=u.x,cy=u.y+27;
+    g.save();g.globalAlpha*=fade;
+    oval(cx,cy,8,8,'#075747',ink,1);
+    poly([cx-5,cy,cx+5,cy],null,'#9effb4',3);
+    poly([cx,cy-5,cx,cy+5],null,'#9effb4',3);
+    g.restore()
+   }else if(gain>top){best=u;top=gain;k=fade}
+  }else{
+   var d=offset870(u,b),x=u.x+(d?d[0]:0),y=u.y+(d?d[1]:0)+14;
+   var r=(slot===4?29:18)+(calm?2:Math.min(6,age*.6));
+   g.save();g.globalAlpha*=fade;
+   oval(x,y,r,r*.38,null,'#0c493e',5);oval(x,y,r,r*.38,null,'#66ff9d',3);
+   if(!calm&&age<10){
+    var m=b.teams[3],dist=Math.hypot(m.x-x,m.y-y);
+    if(m.hp&&dist>48)at(x,y,1,Math.atan2(m.y+12-y,m.x-x),function(){
+     var end=r+(dist-18-r)*(1-age/10);
+     poly([r,0,end,0],null,'#14604c99',5);poly([r,0,end,0],null,'#80ffb7',2)
+    })
+   }
+   g.restore()
+  }
+ }
+ if(!best)return;
+ var px=best.x,py=best.y,seat=seat89(px,py-52,24,13,[0,0,0,0,px,py]);
+ if(!seat)return;
+ // A heal number between two bodies can look like the wrong sailor gained HP.
+ var gap=Math.hypot(seat.x-px,seat.y-py);
+ if(gap>78||b.teams.concat(b.hero,b.chief).some(function(v){
+  return v.hp&&v!==best&&Math.hypot(seat.x-v.x,seat.y-v.y)<gap+4
+ }))return;
+ g.save();g.globalAlpha*=k;
+ at(px,py,1,Math.atan2(seat.y-py,seat.x-px),function(){
+  var len=Math.hypot(seat.x-px,seat.y-py);
+  if(len>48)poly([24,0,len-17,0],null,'#127355',2)
+ });
+ g.font='22px Ink,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=4;g.strokeStyle=ink;
+ g.strokeText('+'+top,seat.x,seat.y);g.fillStyle='#89ffad';g.fillText('+'+top,seat.x,seat.y);g.restore()
+}
 function crew932(b,prime){
  if(b.intro866||b.over)return;
  var u=b.teams[1],a=b.teams[2],m=b.teams[3],h=b.hero,tone=side?aqua:'#ff774e';
@@ -2483,7 +2533,7 @@ function board(){
  }
  if(b.riposte>b.t)ring(h.x,h.y,39,(b.riposte-b.t)/54,gold);
  if(b.duel){trail826(b);art839(b)}if(b.deck827){b.blasts.forEach(function(v){if(v[7])incoming827(b,v)});volley827(b)}
- if(b.fleet866)crew932(b,prime870);
+ if(b.fleet866){crew932(b,prime870);gains933(b,false)}
  var self=side?c:h;units.concat(h).sort(function(a,b){return a.y-b.y}).forEach(function(u){if(u===self)return;var crowded=u!==h&&u!==c&&(Tide.d(u,h)<38||Tide.d(u,c)<38);if(crowded){g.save();g.globalAlpha=.63}drawActor870(u,b);if(crowded)g.restore()});
  if(trial878&&side&&b.fleet866&&!b.intro866){
   var moved878=b.teams[tests878[trial878.i][2]];
@@ -2507,11 +2557,11 @@ function board(){
  if(b.trip&&b.trip.k)glow819(b);
  if(b.duel)disc862(b);
  if(b.duel||b.fleet866)contactsArt871(b);if(b.wall881)shield881(b);if(b.aim901)tips901(b,units);
- if(b.herb882&&b.herb882.end>b.t)b.herb882.marks.forEach(function(i){
+ if(!b.g933&&b.herb882&&b.herb882.end>b.t)b.herb882.marks.forEach(function(i){
   var ally=i===4?b.chief:b.teams[i];
   if(ally.hp)text('+',ally.x+22,ally.y-48+b.herb882.end-b.t,28,'#8affae')
  });
- if(b.intro866){}else if(!b.hunt814){if(!b.fleet866)localBars(b,h,c);crew89(b);damageLabels(b)}else hits814(b);if(b.duel&&b.duel.loot909&&b.duel.loot909.at)salvage909(b);if(side&&!b.fleet866)commandRoute(b);if(b.cap===2)healMarks838(b);
+ if(b.intro866){}else if(!b.hunt814){if(!b.fleet866)localBars(b,h,c);crew89(b);damageLabels(b);if(b.fleet866)gains933(b,true)}else hits814(b);if(b.duel&&b.duel.loot909&&b.duel.loot909.at)salvage909(b);if(side&&!b.fleet866)commandRoute(b);if(b.cap===2)healMarks838(b);
  if(side&&h.hp&&!b.intro866&&!b.fleet866){
   var ex=h.x,ey=Math.max(45,h.y-62);
   box(ex-22,ey-7,44,6,ink,ink,2);box(ex-22,ey-7,44*h.hp/h.max,6,red);

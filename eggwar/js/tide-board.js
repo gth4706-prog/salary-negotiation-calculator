@@ -2160,9 +2160,23 @@ function board(){
 function draw(){
  g.save();g.setTransform(1.5,0,0,1.5,0,0);box(0,0,960,480,ink);
  buttons=[];
- if(screenId==='opening885')show885();else if(screenId==='fleet879')fleet879();else if(screenId==='digits879')digits879();else if(screenId==='puzzle878')puzzle878();else if(screenId==='crest865')album865();else if(screenId==='drill834')drillEnd834();else if(screenId==='hunt')huntView();else if(screenId==='tv')tvView();else if(screenId==='chart')chart();else if(screenId==='replay')watchView();else if(screenId==='home')portHome();else if(screenId==='roles')roles();else if(screenId==='pick')pick();else if(screenId==='play'||screenId==='strike'){board();if(screenId==='strike')buttons=[]}else if(screenId==='result')finish();else lobbyView();g.restore();front.drawImage(surface,0,0,canvas.width,canvas.height);if(log852&&screenId==='play')paint852()
+ if(screenId==='opening885')show885();else if(screenId==='fleet879')fleet879();else if(screenId==='digits879')digits879();else if(screenId==='puzzle878')puzzle878();else if(screenId==='crest865')album865();else if(screenId==='drill834')drillEnd834();else if(screenId==='hunt')huntView();else if(screenId==='tv')tvView();else if(screenId==='chart')chart();else if(screenId==='replay')watchView();else if(screenId==='home')portHome();else if(screenId==='roles')roles();else if(screenId==='pick')pick();else if(screenId==='play'||screenId==='strike'){board();if(screenId==='strike')buttons=[]}else if(screenId==='result')finish();else lobbyView();g.restore();if(log852&&screenId==='play')paint852()
 }
-var rest872=0;
+var rest872=0,pressure907=0,fast907=0,last907=0;
+function pace907(now,ms){
+ if(screenId!=='play'||calm||quit||now-last907>250||now<last907){
+  pressure907=fast907=rest872=0
+ }
+ last907=now;
+ if(screenId!=='play'||calm||quit)return;
+ if(ms>10){
+  fast907=0;pressure907=Math.min(6,pressure907+2);
+  if(pressure907>=5)rest872=now+450
+ }else{
+  pressure907=Math.max(0,pressure907-1);
+  if(ms<=8){if(++fast907>=8)rest872=0}else fast907=0
+ }
+}
 function frame(now){
  time=now/1000;if(screenId==='opening885')tick885(now-stamp);if(screenId==='strike'&&now>=finishAt)result();if(screenId==='replay'&&film854){if(film854.trial899&&film854.pause&&!unavailable829())run899(film854.trial899);if(film854.practice)advance897(film854.practice,now-stamp);else if(!film854.pause)seek854(film854.at+Math.min(200,Math.max(0,now-stamp))*TICKS_PER_SECOND/(film854.coach?2000:1000))}else if(screenId==='replay')replayAt=Math.min(historyFrames.length-1,replayAt+Math.min(200,now-stamp)*TICKS_PER_SECOND/5000);
  if(screenId==='play'&&!online&&!quit&&unavailable829())hold829();
@@ -2197,7 +2211,7 @@ function frame(now){
  }
  }
  }
- stamp=now;tune817();if(!unavailable829()&&now-lastDraw>=(calm&&screenId!=='play'?32:screenId==='play'&&!calm&&!quit&&now>=rest872?10:14)){lastDraw=now;sample875();var began872=performance.now();draw();if(performance.now()-began872>10)rest872=now+2000}requestAnimationFrame(frame)
+ stamp=now;tune817();if(!unavailable829()&&now-lastDraw>=(calm&&screenId!=='play'?32:screenId==='play'&&!calm&&!quit&&now>=rest872?10:14)){lastDraw=now;sample875();var began872=performance.now();draw();pace907(now,performance.now()-began872)}requestAnimationFrame(frame)
 }
 function loc(e){var r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*960/r.width,y:(e.clientY-r.top)*480/r.height}}
 var cast=null,keys={},lastDir='',lastMove=0;
@@ -2806,10 +2820,20 @@ function hud814(b){
  if(!simple870(b)&&!bowHUD849&&!msg&&kill&&kill[8]!==2){tag(18,68,177,38,ink);text(kill[11]+' 처치  ×'+b.kills,106,87,20,gold)}
 }
 
+// The coastline shares a single static wave path. Its transform follows the camera.
+var waves907=null;
 function shore815(b){
  var w=1314,h=686;
  box(-400,-250,2150,1250,'#115b6b');
- for(var i=0;i<16;i++)for(var j=0;j<8;j++)pathWave(i*140-350+j%2*47,j*145-185,'#287887');
+ if(!waves907){
+  var shape='';
+  for(var i=0;i<16;i++)for(var j=0;j<8;j++){
+   var wx=i*140-350+j%2*47,wy=j*145-185;
+   shape+='M'+(wx-12)+' '+wy+'l7 2 5 -3 6 3 9 -2'
+  }
+  waves907=new Path2D(shape)
+ }
+ g.strokeStyle='#287887';g.lineWidth=2;g.stroke(waves907);
  g.save();g.scale(w/960,h/480);harbor88(false,0);g.restore();
  g.setLineDash([8,11]);rim(127,100,1060,488,null,'#86563261',2);g.setLineDash([]);
  b.duel.barrels.forEach(function(v){

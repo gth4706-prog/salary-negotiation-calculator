@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9580',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9600',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -2547,7 +2547,7 @@ function sample885(track){
   var pose=u.roll?21:u.hit?23:u.sw?12+Math.min(3,Math.floor((8-Math.min(8,u.sw))/2)):u.wind?11:len>.1?1+Math.floor((phase%1)*10):0;
   return {x:u.x,y:u.y,phase:phase,left:left,hp:u.hp,max:u.max,pose:pose,hit:u.hit}
  });
- track.frames.push({bloom958:b.herb882?b.herb882.total:0,denied:track.denied,cut:!!(b.herb882&&b.herb882.cut>b.t),crew:crew,guard:!!crew[0].hp&&Tide.d(crew[0],crew[4])<146,blocks:b.blocks881||0,blasts:b.blasts.map(function(p){return p.slice(0,4)})})
+ track.frames.push({aided959:b.herb882&&b.herb882.end>b.t?b.herb882.marks:null,bloom958:b.herb882?b.herb882.total:0,denied:track.denied,cut:!!(b.herb882&&b.herb882.cut>b.t),crew:crew,guard:!!crew[0].hp&&Tide.d(crew[0],crew[4])<146,blocks:b.blocks881||0,blasts:b.blasts.map(function(p){return p.slice(0,4)})})
 }
 // Local only. Advance both rehearsals in bounded slices, preserving the
 // same tick on both sides even when one round finishes before the other.
@@ -3026,6 +3026,10 @@ function panel931(a,idx,x){
   oval(z.x,z.y+16,35*size,15*size,null,col,4);
   if(painted('mates'))modelPose(z.x,z.y+18,size,z.left,art,z.pose);else pirate(z.x,z.y,size,z.left,i!==5,z.phase,z.pose===12,art);
   if(i===4)crown870(z.x+40,z.y-38)
+ });
+ if(a.moved&&f.aided959)f.aided959.forEach(function(id){
+  var ally=f.crew[id];if(!ally||!ally.hp)return;
+  g.save();g.translate(ally.x+24,Math.max(52,ally.y-51));g.scale(1.8,1.8);cross957(0,0);g.restore()
  });
  if(j.hp)poly([j.x-14,j.y-72,j.x+14,j.y-72,j.x,j.y-53],tone,ink,4);
  else {poly([j.x-14,j.y-10,j.x+14,j.y+18],null,ink,7);poly([j.x-14,j.y+18,j.x+14,j.y-10],null,ink,7)}
@@ -4566,7 +4570,7 @@ function end852(reason){
  var l=log852;if(!l)return;
  var t=performance.now(),visible=visible852();
  if(visible)l.paths[l.path]+=Math.max(0,t-l.at);
- var r={v:1,rev906:906,build907:'9.58.0',count906:l.count906,bad906:l.bad906,long896:l.long896.slice(),mixed895:stats852(l.mixed895),fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
+ var r={v:1,rev906:906,build907:'9.60.0',count906:l.count906,bad906:l.bad906,long896:l.long896.slice(),mixed895:stats852(l.mixed895),fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
   pending:l.guest?orders.length:0,silence:l.guest&&visible?Math.round(t-(l.snap==null?(l.visibleAt||l.start):l.snap)):0};
  ['rtt','frame','gap','move','act'].forEach(function(k){r[k]=stats852(l[k])});
  if(l.guest){r.skip923=l.skip923+l.draw923.length+l.queue.filter(function(w){return w[2]==='act'}).length;r.timing923=l.timing923.map(function(a){return a.map(stats852)})}

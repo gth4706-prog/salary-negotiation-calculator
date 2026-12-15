@@ -320,6 +320,7 @@ function deploy866(s,a){
  s.energy=0;s.calls=0;s.windTicks=12;return true
 }
 function fleetTick866(s){
+ clock894(s);
  bloom882(s);
  var h=s.hero,c=s.chief,t=s.t-90;
  if(s.dodge867&&s.dodge867[0]<=s.t){
@@ -885,7 +886,39 @@ function review869(s){
  if(!a){a=[0,0,0,0,0,0,0];reviews869.set(s,a)}
  return a
 }
+// Per-battle coaching stays local until the host sends the final result.
+var timings894=new WeakMap();
+function timing894(s){
+ var v=timings894.get(s);
+ if(!v){v={opened:0,expired:0,early:0};timings894.set(s,v)}
+ return v
+}
+function roll894(s){
+ var v=timing894(s),wind=Infinity;
+ s.teams.concat(s.chief).forEach(function(u){
+  if(u.hp&&!u.stun&&u.wind>0&&d(s.hero,{x:u.ax,y:u.ay})<u.rad)wind=Math.min(wind,u.wind)
+ });
+ if(wind>10&&wind<=18)v.pending=[s.t,wind-10]
+}
+function clock894(s){
+ var v=timings894.get(s);if(!v)return;
+ if(v.pending&&s.t-v.pending[0]>12){
+  v.early++;v.fast=v.pending;delete v.pending
+ }
+ if(v.open!=null&&s.reply866===s.t){
+  if(v.available>=6){v.expired++;v.miss=v.open}
+  delete v.open
+ }
+ if(v.open!=null&&target866(s))v.available++
+}
+function finish894(s){
+ var v=timings894.get(s);if(!v)return;
+ s.timing894=[v.opened,v.expired,v.early,v.miss==null?-1:v.miss,v.fast?v.fast[0]:-1,v.fast?v.fast[1]:0]
+}
+
+
 function close869(s){
+ if(s.fleet866)finish894(s);
  if(s.fleet866)s.review869=review869(s).slice()
 }
 function dodge854(s,u){
@@ -903,7 +936,7 @@ function target866(s){
 }
 function return866(s,u){
  var h=s.hero,r=s.role;
- s.reply866=0;h.roll=0;h.sw=8;h.special817=s.t;
+ delete timing894(s).open;s.reply866=0;h.roll=0;h.sw=8;h.special817=s.t;
  if(r===0||r===3)toward(h,u,Math.max(0,d(h,u)-62));
  var power893=s.power,hp893=h.hp;
  var n=hurt(s,u,h,[57,53,50,45][r],true,7);
@@ -917,7 +950,7 @@ function return866(s,u){
 }
 function reward854(s,h,source){
  if(h.parried)return;
- h.parried=true;if(s.fleet866){s.reply866=s.t+54;s.foe866=source&&source.id;h.counter=0;return}h.counter=55;s.perfect=s.t+27;s.power=Math.min(100,s.power+18)
+ h.parried=true;if(s.fleet866){var v894=timing894(s);v894.opened++;delete v894.pending;v894.open=s.t;v894.available=0;s.reply866=s.t+54;s.foe866=source&&source.id;h.counter=0;return}h.counter=55;s.perfect=s.t+27;s.power=Math.min(100,s.power+18)
 }
 function hurt(s,u,a,n,heavy,style,relative,net854,fixed855){
  if(s.over||!u.hp||s.shield814&&u===s.chief)return 0;
@@ -1329,6 +1362,7 @@ function order(s,side,a,auto866){
    if(s.fleet866&&(!s.dodge867||s.dodge867[0]>enemy.evade854))s.dodge867=[enemy.evade854,enemy.id]
   }
  });
+ if(s.fleet866)roll894(s);
  h.parried=false;h.roll=6;h.rx=v.x;h.ry=v.y;h.inv=12;h.stun=0;s.cd[0]=s.path[1]===2?38:64;return}
  var ult=k===3,sweep=k===2&&r===0&&soloHero(s)&&s.riposte>s.t;
  var shot=k===2&&r===1&&soloHero(s)?aim(s,x,y):null;
@@ -1583,6 +1617,7 @@ function project824(h){
 function copy868(s){
  var copy=JSON.parse(JSON.stringify(s)),log=ledger854.get(s);
  if(log)ledger854.set(copy,log.slice());
+ if(timings894.has(s))timings894.set(copy,Object.assign({},timings894.get(s)));
  if(reviews869.has(s))reviews869.set(copy,reviews869.get(s).slice());
  return copy
 }

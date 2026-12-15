@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8930',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8940',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -1482,6 +1482,48 @@ function advice869(b){
  if(a[6]&&a[5]*2<a[6])return Tide.col884(b.fleet866[2])<3?'활잡이를 뒤로 옮겨 후속 포격을 강화하세요':'활잡이를 앞으로 옮겨 간격을 좁혀 보세요';
  return '돌격수를 더 앞이나 뒤에 놓아 보세요'
 }
+function coach894(b){
+ var a=b.timing894;
+ if(side||!a||a.length!==6||!b.fleet866)return null;
+ if(a[1]&&a[3]>=0)return {tick:a[3],head:'반격 기회  ·  '+a[1]+'회 놓침',tip:'회피에서 반격까지 밀고 놓으세요',end:54};
+ if(a[2]&&a[4]>=0)return {tick:a[4],head:'판정 구간보다 '+(a[5]/30).toFixed(2)+'초 빠른 회피',tip:'반격하려면 금색이 될 때 회피하세요',end:10+a[5]};
+ return null
+}
+function clip894(c){
+ if(!c||!historyFrames.length||again)return;
+ var lo=historyFrames[0].t,hi=historyFrames[historyFrames.length-1].t;
+ if(lo>c.tick||hi<=c.tick)return;
+ film854={coach:c,start:Math.max(lo,c.tick-32),end:Math.min(hi,c.tick+c.end+13),pause:false};
+ seek854(film854.start);go('replay')
+}
+function view894(f){
+ var c=f.coach,dt=f.at-c.tick;
+ box(0,345,960,135,ink);
+ text(c.head,310,372,21,gold);
+  var live=dt>=0&&dt<c.end,swipe=c.end===54;
+ var msg=dt<0?(swipe?'금색 회피 후 반격으로 밀기':'붉은 점은 회피 입력  ·  금색은 반격용 회피 구간'):c.tip;
+ if(swipe&&dt<0){
+  text('회피',145,408,19,milk);text('반격',454,408,19,'#ffcf62');
+  box(181,405,233,5,'#49737e');
+  var progress=Math.min(1,(dt+32)/30);
+  box(181,405,233*progress,5,'#ffcf62');
+  poly([409,398,421,407,409,416],'#ffcf62');
+  oval(181+progress*233,407,10,10,milk,ink,2)
+ }else text(live&&swipe?'지금은 가운데 반격을 탭하세요':msg,310,410,19,milk);
+ var x=function(t){return 54+513*(t-f.start)/(f.end-f.start)};
+ box(54,441,513,7,'#48636f');
+ var begin=c.tick+(c.end===54?0:c.end-10);
+ box(x(begin),441,x(c.tick+c.end)-x(begin),7,'#ffc44f');
+ oval(x(c.tick),444,6,6,'#ff8769',ink,2);
+ oval(x(f.at),444,9,9,milk,ink,2);
+ btn(600,368,151,76,f.at===f.end?'한 번 더':f.pause?'이어 보기':'일시 정지',function(){
+  if(f.at===f.end){seek854(f.start);f.pause=false}else f.pause=!f.pause
+ },gold,18);
+ btn(771,368,140,76,'기록으로',function(){film854=null;go('result');report869=true},aqua,18)
+}
+
+
+
 function reportView869(){
  var a=s.review869,prev=rival869&&rival869.report;
  ocean();titleBar('전투 기록',function(){report869=false});
@@ -1501,7 +1543,9 @@ function reportView869(){
   }else text(row[1],883,y,20,i===4?'#ffa28e':aqua,'right');
   if(i<4)box(513,y+22,370,1,'#38546a')
  });
- text(advice869(s),44,434,16,milk,'left');
+ var coach=coach894(s);
+ if(coach&&!again&&historyFrames.length&&historyFrames[0].t<=coach.tick&&historyFrames[historyFrames.length-1].t>coach.tick)btn(422,407,204,53,'반격 장면 보기',function(){clip894(coach)},'#ffc44f',18);
+ text(coach?coach.head:advice869(s),44,434,16,milk,'left');
  if(!online&&side){btn(464,407,203,53,'상대 선택',next874,milk,18);btn(682,407,235,53,'같은 상대  ·  재배치',retry869,gold,18)}
  else btn(644,407,267,53,'결과로 돌아가기',function(){report869=false},gold,19)
 }
@@ -2128,7 +2172,7 @@ function run854(full){
 }
 function watch(){if(!historyFrames.length||again)return;replayAt=0;film854=null;if(!s.trip)run854(false);go('replay')}
 function controls854(b){if(duel879&&duel879.preview)return panel880(b);
- var f=film854,a=b.film854,i=0,v=0;
+ var f=film854,a=b.film854,i=0,v=0;if(f.coach)return view894(f);
  box(0,345,960,135,ink);
  text(f.full?'전체 경기':'마지막 장면',99,370,19,gold);
  if(f.at===f.end){text(killer854(b),399,430,16,gold)}

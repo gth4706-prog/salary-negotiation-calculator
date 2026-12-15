@@ -2924,7 +2924,52 @@ function frost948(b,f){
  }
  g.restore()
 }
+// Read the actual intercepted target. A direct shield hit has no protected unit.
+// Damage records expire after 15 ticks. Never infer immunity from a missing record.
+var screenHit978=null;
+function escort978(b){
+ var v=b.block881;
+ if(!side||!b.fleet866||!b.wall881||b.over||b.intro866||!v||v[3]<0||b.t<v[0]||b.t-v[0]>=30)return null;
+ var k=4;
+ if(b.chief.id!==v[3]){
+  for(k=1;k<4;k++)if(b.teams[k].id===v[3])break;
+  if(k===4)return null
+ }
+ var u=k===4?b.chief:b.teams[k],wall=null,hit=null;
+ for(var i=0;i<b.fx.length;i++){
+  var f=b.fx[i];
+  if(f[1]!==v[0]||!(f[6]>0))continue;
+  if(f[8]===b.teams[0].id&&f[9]===11)wall=f;
+  if(f[8]===v[3]&&f[9]===0)hit=f
+ }
+ var splash=!!(wall&&hit&&wall[0]<hit[0]&&wall[2]===hit[2]&&wall[3]===hit[3]);
+ // Keep the observed result after the damage list expires, including guest snapshots.
+ if(wall)screenHit978={state:b,round:match,live:online&&b===ghost,key:v.join(','),splash:splash};
+ else{
+  var last=screenHit978;
+  if(!last||last.key!==v.join(',')||last.round!==match||last.state!==b&&!(last.live&&online&&b===ghost))return null;
+  splash=last.splash
+ }
+ return {unit:u,k:k,splash:splash,color:splash?'#ffbc64':'#63ffe0',age:b.t-v[0]}
+}
+function badge978(x,y,e){
+ at(x,y,.84,0,function(){
+  path('M0 -13 L13 -9 L12 2 Q11 9 0 15 Q-11 9 -12 2 L-13 -9Z',ink,ink,6);
+  path('M0 -13 L13 -9 L12 2 Q11 9 0 15 Q-11 9 -12 2 L-13 -9Z',ink,e.color,3);
+  path(e.splash?'M3 -9 L-5 0 L2 0 L-3 10':'M-7 -2 L0 -5 L7 -2 M0 -4 L0 8',null,e.color,3)
+ })
+}
+function protected978(b){
+ var e=escort978(b);
+ if(!e||!e.unit.hp||e.age>=22)return;
+ var u=e.unit,q=offset870(u,b),x=u.x+(q?q[0]:0),y=u.y+(q?q[1]:0);
+ g.save();
+ if(!calm)g.globalAlpha=Math.min(1,(22-e.age)/6);
+ badge978(x+25,y+14,e);
+ g.restore()
+}
 function shield881(b){
+ protected978(b);
  if(!b.wall881||b.intro866||b.over)return;
  if(!side&&b.lock>=0&&!fire88&&(b.role===1||b.role===2)&&!Tide.target866(b)){
   var locked=Tide.nearest(b),p=offset870(locked,b);
@@ -3164,8 +3209,8 @@ function board(){
  if(!b.over&&netActive836(b))netHud836(b);else if(!b.over&&b.lane846&&!b.offer&&!(b.call>b.t))hint846(b);if(b.trip&&b.trip.crab)crabNote(b);if(side&&b.fleet866){
   rail811(397,83,false);
   var shield874=b.teams[0],active874=shield874.hp&&b.chief.hp&&Tide.d(shield874,b.chief)<146;
-  var ice948=spill948(b);
-  text(ice948?'선장 범위 피격':b.brace900&&shield874.hp&&(b.braced900||0)<5&&active874?'정면 방어  '+(5-(b.braced900||0))+'회 남음':b.block881&&b.teams[0].hp&&b.block881[3]>=0&&b.t-b.block881[0]<32?'투사체 차단  '+b.blocks881+'회':active874?'호위 중':shield874.hp?'호위 거리 밖':'방패수 전사',114,427,19,ice948?'#ffbc64':active874?aqua:milk);
+  var ice948=spill948(b),saved978=escort978(b);
+  text(ice948?'선장 범위 피격':saved978?crewName883(saved978.k,b.herb882)+(saved978.splash?' 범위 피격':' 엄호'):b.brace900&&shield874.hp&&(b.braced900||0)<5&&active874?'정면 방어  '+(5-(b.braced900||0))+'회 남음':active874?'호위 중':shield874.hp?'호위 거리 밖':'방패수 전사',114,427,19,ice948?'#ffbc64':saved978?saved978.color:active874?aqua:milk);
   text(active874?'선장 피해 −36%':'자동 전투',114,454,16,active874?gold:'#afc6ce');
   b.teams.slice(0,4).forEach(function(v,i){
    var x=245+173*i;
@@ -3174,7 +3219,8 @@ function board(){
    if(painted('mates'))modelPose(x+20,460,.54,true,art,0);else pirate(x+20,441,.51,1,false,0,0,art);
    var cut902=i===3&&b.herb882&&b.herb882.cut>b.t&&(b.role===3||b.map===2);
    text(cut902?'회복 억제 '+Math.ceil((b.herb882.cut-b.t)/30)+'초':crewName883(i,b.herb882),x+91,426,cut902?15:17,cut902?'#90ffca':trial878&&tests878[trial878.i][2]===i?'#ffc44f':milk);
-   box(x+54,442,74,8,ink);box(x+54,442,74*v.hp/v.max,8,aqua);g.restore()
+   box(x+54,442,74,8,ink);box(x+54,442,74*v.hp/v.max,8,aqua);g.restore();
+   if(saved978&&saved978.k===i)badge978(x+144,437,saved978)
   })
  }else if(side){commander(b)}else{
  var dock929=drag&&b.fleet866,x=drag&&!dock929?drag.x:117,y=drag&&!dock929?drag.y:387;

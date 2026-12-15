@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8960',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8970',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -1505,7 +1505,95 @@ function clip894(c){
  film854={coach:c,start:Math.max(lo,c.tick-32),end:Math.min(hi,c.tick+c.end+13),pause:false};
  seek854(film854.start);go('replay')
 }
+// Rebuild a single telegraph from recorded positions, never resume the live match.
+function scene897(f){
+ var c=f.coach,at=c.tick-(c.end===54?6:0),frame=null;
+ historyFrames.forEach(function(v){if(v.t<=at&&!v.over&&v.fleet866)frame=v});
+ if(!frame)frame=historyFrames.filter(function(v){return v.fleet866&&!v.over&&v.t<=c.tick})[0];
+ if(!frame)return null;
+ var b=Tide.make(frame.role,frame.cap,frame.map);
+ Tide.deploy866(b,frame.fleet866);b.direct=true;b.intro866=0;b.t=90;b.cd[3]=300;
+ var h=b.hero;
+ h.x=frame.hero.x;h.y=frame.hero.y;h.hp=Math.max(1,h.max-100);
+ var src=frame.teams.slice(0,4).concat(frame.chief),actor=4,best=99;
+ src.forEach(function(u,i){
+  var z=i===4?b.chief:b.teams[i];
+  z.x=u.x;z.y=u.y;z.hp=u.hp;z.stun=200;z.atk=200;z.sent866=1;
+  if(!u.hp||u.stun||!u.wind||i===3||Tide.d(h,{x:u.ax,y:u.ay})>=u.rad)return;
+  if(i===0&&Tide.d(h,frame.chief)>184) return;
+  var err=Math.abs(frame.t+u.wind-c.tick-(c.end===54?0:c.end));
+  if(err<best&&err<=2){best=err;actor=i}
+ });
+ var enemy=actor===4?b.chief:b.teams[actor];
+ enemy.stun=0;enemy.ax=h.x;enemy.ay=h.y;enemy.rad=best===99?76:src[actor].rad;enemy.wind=36;
+ return {b:b,due:126,actor:actor,elapsed:0,fallback:best===99}
+}
+function practice897(f){
+ var v=scene897(f);if(!v)return;
+ if(f.at===f.end)seek854(f.start);f.pause=true;f.practice=v
+}
+function action897(v,k){
+ if(v.done)return;
+ var b=v.b;
+ if(k===1){
+  if(v.rolled||b.t>=v.due)return;
+  v.rolled=b.t;Tide.order(b,0,[1,0,0])
+ }else if(k===2&&v.rolled){
+  if(b.dodge867){v.queue=true;return}
+  if(!Tide.target866(b))return;
+  Tide.order(b,0,[2,0,0]);if(b.hit866)v.done='반격 '+b.r893[0]+'  ·  '+reward893(b)
+ }
+}
+function advance897(v,ms){
+ if(v.done||unavailable829())return;
+ v.elapsed+=Math.max(0,Math.min(100,ms))*.03;
+ var b=v.b;
+ while(v.elapsed>=1&&!v.done){
+  v.elapsed--;Tide.step(b);
+  if(v.queue&&Tide.target866(b)){v.queue=false;action897(v,2)}
+  if(!v.done&&b.t>=v.due&&!Tide.target866(b))v.done=b.reply866?'반격 기회를 놓쳤어요':v.rolled?'조금 더 늦게 회피하세요':'금색일 때 회피하세요'
+ }
+}
+function touch897(e,kind){
+ var f=screenId==='replay'&&film854,v=f&&f.practice;
+ if(!v||v.done)return false;
+ var p=loc(e),near=Math.hypot(p.x-794,p.y-418)<=58;
+ if(kind===0){
+  if(near){action897(v,2);return true}
+  if(Math.hypot(p.x-684,p.y-418)>54||v.id!=null)return false;
+  canvas.setPointerCapture(e.pointerId);v.id=e.pointerId;v.x=p.x;action897(v,1);return true
+ }
+ if(v.id!==e.pointerId)return false;
+ v.over=near&&p.x-v.x>=52;
+ if(kind===2){
+  if(e.type==='pointerup'&&v.over)action897(v,2);
+  v.id=null;v.over=false
+ }
+ return true
+}
+function panel897(f){
+ var v=f.practice,b=v.b,goldNow=Tide.gold866(b),can=!!(b.dodge867||Tide.target866(b));
+ box(0,345,960,135,ink);
+ text((v.fallback?'선장 공격 연습':crewName883(v.actor,false)+' 공격 연습')+'  ·  결과 미반영',224,377,17,aqua);
+ var msg=v.done||(v.queue?'반격 예약':can?'가운데 반격을 누르세요':goldNow?'지금 회피에서 반격까지 밀기':v.rolled?'회피 입력':'금색을 기다리세요');
+ text(msg,224,420,22,goldNow||v.done&&b.hit866?'#ffce54':milk);
+ btn(415,380,141,66,'복습으로',function(){f.practice=null;f.pause=false},milk,17);
+ if(v.done){btn(610,380,242,66,'다시 연습',function(){practice897(f)},'#ffcb58',21);return}
+ for(var i=0;i<2;i++){
+  var x=684+110*i,on=i?can:goldNow;
+  port811(x,418,49,on);oval(x,418,43,43,on?'#ffca4f':'#285267',on?'#ffe69c':'#53788b',3);
+  text(i?'반격':'회피',x,418,20,on?ink:milk);
+  if(i&&v.over)oval(x,418,49,49,null,aqua,4);
+  if(i&&b.reply866>b.t)ring(x,418,45,(b.reply866-b.t)/54,'#fff7ce')
+ }
+ if(!v.rolled)ring(684,418,46,(v.due-b.t)/36,goldNow?'#ffe79e':milk)
+}
+
+
+
+
 function view894(f){
+ if(f.practice)return panel897(f);
  var c=f.coach,dt=f.at-c.tick;
  box(0,345,960,135,ink);
  text(c.head,310,372,21,gold);
@@ -1525,10 +1613,11 @@ function view894(f){
  box(x(begin),441,x(c.tick+c.end)-x(begin),7,'#ffc44f');
  oval(x(c.tick),444,6,6,'#ff8769',ink,2);
  oval(x(f.at),444,9,9,milk,ink,2);
+ btn(778,349,154,46,'직접 연습',function(){practice897(f)},'#ffca4f',18);
  btn(600,368,151,76,f.at===f.end?'한 번 더':f.pause?'이어 보기':'일시 정지',function(){
   if(f.at===f.end){seek854(f.start);f.pause=false}else f.pause=!f.pause
  },gold,18);
- btn(771,368,140,76,'기록으로',function(){film854=null;go('result');report869=true},aqua,18)
+ btn(778,398,154,62,'기록으로',function(){film854=null;go('result');report869=true},aqua,18)
 }
 
 
@@ -2211,7 +2300,7 @@ function sample854(frame,next,t){
 }
 function watchView(){
  var hold=s,prev=ghost,keep=lastFX,old=quit;quit=false;
- s=historyFrames[Math.min(historyFrames.length-1,Math.floor(replayAt))];if(film854)s=sample854(s,historyFrames[replayAt+1],film854.at);lastFX=Infinity;ghost=null;board();
+ s=historyFrames[Math.min(historyFrames.length-1,Math.floor(replayAt))];if(film854&&film854.practice)s=film854.practice.b;else if(film854)s=sample854(s,historyFrames[replayAt+1],film854.at);lastFX=Infinity;ghost=null;board();
  s=hold;ghost=prev;lastFX=keep;quit=old;buttons=[];
  if(film854)return controls854(hold);
  box(0,345,960,135,ink);text('다시 보기    /    '+Math.floor(replayAt*5/TICKS_PER_SECOND)+'초',200,408,22);

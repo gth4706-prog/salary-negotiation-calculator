@@ -671,10 +671,28 @@ function cue955(b){
  if(bridge904(b)||slide940(b)||!cast&&(earlyWindow940(b)||threat937(b)))return cast&&cast.over?3:1;
  return 0
 }
-function trace955(v){
- var done=v>=3,c=done?'#82ffcb':'#ffdc68',x=739,y=337;
+function hint956(b){
+ var active=cue955(b);
+ if(active||!b||!b.duel||b.duel.attacks||b.practice910||b.intro866||drill834||b.hero.counter||swipe928||queued887||slide887)return active;
+ var a=danger956(b);
+ if(!a||a.kind!==0||a.tap842||a.due-b.t<=9)return 0;
+ if(!cast)return 5;
+ if(cast.k!==1||cast.cancel||cast.tell937!==a||cast.aimed&&!cast.over)return 0;
+ return cast.over?7:6
+}
+function trace955(v,b){
+ if(v>=5){
+  var a=b.duel.attack,fill=Math.max(0,Math.min(1,(b.t-a.t)/Math.max(1,a.due-a.t-9))),blue='#88ede2';
+  tag(652,320,174,34,ink,blue);
+  text(v===5?'회피 꾹 누르기':v===6?'금색에 밀기':'그대로 대기',739,336,20,blue);
+  box(662,350,154,3,'#32555c');box(662,350,154*fill,3,blue);
+  oval(v===7?794:684,418,49,49,null,blue,3);
+  return
+ }
+ var done=v>=3,c=v===3&&b&&b.duel&&!b.duel.attacks?'#ffdc68':done?'#82ffcb':'#ffdc68',x=739,y=337;
  tag(x-87,y-17,174,34,ink,c);
  if(v===4||v===3){
+  if(v===3)oval(794,418,49,49,null,c,3);
   poly([678,336,684,341,694,330,698,334,684,347,674,339],c);
   text(v===4?'반격 예약':'손 떼기',x+9,y+1,20,c)
  }else{
@@ -688,7 +706,7 @@ function trace955(v){
  }
 }
 function helm(b){
- var phase955=cue955(b);
+ var phase955=hint956(b);
  for(var i=0;i<3;i++){
   if(b.practice910&&i)continue;
   var x=684+i*110,cd=b.cd[i],armed=i===1&&(b.follow>b.t||b.riposte>b.t),ready=i===2?b.power>=100:!cd;
@@ -2228,7 +2246,7 @@ function burst930(b){
  g.restore()
 }
 function feedback893(b){
- if(cue955(b))return;
+ if(hint956(b))return;
  if(b.sail929&&!side&&!Tide.target866(b)&&!wait887(b)&&!queued887&&!slide887&&!bridge904(b)){
   if(b.slip929>b.t){text(b.class930?['공격 준비 중인 적 베기','거리를 벌려 사격','뭉친 적을 공격','붙어서 흡혈'][b.role]:'다음 공격 강화',346,426,20,aqua);box(272,444,148,5,ink);box(272,444,148*(b.slip929-b.t)/60,5,aqua);return}
   if(b.cut929>b.t){text(b.class930&&b.bonus930&&b.bonus930[1]?['공격 차단','장거리 사격','무리 둔화','흡혈 +'+b.bonus930[1]][b.role]:'강화 적중',346,433,21,gold);return}
@@ -2940,8 +2958,8 @@ function board(){
  if(drill834&&drill834.lesson873){btn(40,408,145,48,'직업 변경',function(){leave873(false)},milk,18)}
  if(b.duel||b.fleet866)show877(b);
  if(b.hunt814)hud814(b);else if(b.fleet866)feedback893(b);else if(!choosing810())growth(b);
- if(cast&&cast.aimed&&!bridge904(b)&&!slide940(b)){tag(737,323,213,34,ink);text(cast.cancel?'놓으면 취소':'버튼으로 돌아오면 취소',843,340,16,cast.cancel?red:milk)}
- helm(b);var cuePhase955=cue955(b);if(cuePhase955)trace955(cuePhase955);else if(bridge904(b)||pending937(b)||pending940(b)||slide940(b)||!cast&&!slide887&&!queued887&&!swipe928&&threat937(b)&&Tide.gold866(b))route904();if(!b.hunt814&&!b.fleet866)tempo(b);trigger88(b);
+ if(cast&&cast.aimed&&!bridge904(b)&&!slide940(b)&&!hint956(b)){tag(737,323,213,34,ink);text(cast.cancel?'놓으면 취소':'버튼으로 돌아오면 취소',843,340,16,cast.cancel?red:milk)}
+ helm(b);var cuePhase955=hint956(b);if(cuePhase955)trace955(cuePhase955,b);else if(bridge904(b)||pending937(b)||pending940(b)||slide940(b)||!cast&&!slide887&&!queued887&&!swipe928&&threat937(b)&&Tide.gold866(b))route904();if(!b.hunt814&&!b.fleet866)tempo(b);trigger88(b);
  }
  if(!b.fleet866&&!showPort859(b)&&!(b.trip&&b.trip.land&&b.t<=b.trip.land+80)&&!netActive836(b)&&!b.hunt814&&!(b.trip&&b.trip.crab)&&!(b.cap===2&&b.call>b.t&&side)&&(b.call>b.t||b.t>1950&&b.t<2000||online&&!host&&performance.now()-netAt>1600)){var msgX=self.y<170?(self.x<480?729:231):480;var callY=diag&&online?106:79;if(b.cap===2&&confirmed838(b)){var free=Infinity;[480,230,730].forEach(function(x){var cost=Math.abs(480-x)/500;units.concat(h).forEach(function(u){if(u.hp&&u.y<callY+96&&Math.abs(u.x-x)<193)cost+=u===h?4:1});if(cost<free){free=cost;msgX=x}})}tag(msgX-135,callY-18,270,34,ink);text(b.call>b.t?(b.cap===2&&confirmed838(b)?'적 회복  +'+confirmed838(b)[1]:Tide.jobs[4+b.cap][1]):b.t>1950&&b.t<2000?'결전 · 지휘력과 필살기 충전':'연결 확인 중',msgX,callY,17,gold)}
  if(choosing810()&&!quit)readChoice810(b); if(pause829===b&&screenId==='play'&&!online){paused829(b);return} if(quit){buttons=[];box(0,0,960,480,'#06161fb0');tag(270,147,420,186,ink);text('이번 판을 끝낼까요?',480,200,24);btn(315,247,155,47,'계속',function(){quit=false},aqua);btn(490,247,155,47,'나가기',function(){if(duel879&&duel879.four913)back879();else leave()},milk);if(online)btn(275,335,410,48,tvLink?'관전 코드  '+(tvCode||'···')+(tvLive?'   연결됨':'')+'    /    종료':'관전 코드 만들기  ·  1명',function(){if(tvLink)stopTV();else tune()},gold,18)}
@@ -3082,10 +3100,13 @@ function wait887(b){
 function over904(a,p){return p.x-a.x>=52&&Math.hypot(p.x-794,p.y-418)<=58}
 // The pointer can go down before the gold cue. Only a finished slide to
 // the second button can queue a dodge, bound to this exact captain attack.
-function threat937(b){
+function danger956(b){
  if(!b||!b.duel||online||side||quit||screenId!=='play'||b.over||b.drill834||b.run822||b.duel.elite||!b.trip||b.trip.f!==1||b.shield814||b.duel.plates||b.cd[0]||b.lunge||b.hero.stun||b.hero.roll||b.duel.throwing||b.chief.inv)return null;
  var a=b.duel.attack;
- return a&&a.due>b.t&&a.due-b.t<=9&&Tide.danger816(a,b.hero)?a:null
+ return a&&a.due>b.t&&Tide.danger816(a,b.hero)?a:null
+}
+function threat937(b){
+ var a=danger956(b);return a&&a.due-b.t<=9?a:null
 }
 function link937(b){
  return !!(cast&&cast.k===1&&!cast.cancel&&cast.tell937&&b&&b.duel&&cast.tell937===b.duel.attack&&(!cast.aimed||cast.over)&&threat937(b))
@@ -3831,7 +3852,7 @@ function hud814(b){
   text(drill834.prepare873?'금색 회피에서 반격까지 밀기':label877(b),390,433,22,gold)
  }else if(b.drill834||b.trip.crab||b.deck827||b.duel&&b.duel.elite){
   text(focus,b.duel?317:364,418,b.duel?20:22,milk);text(tip,b.duel?317:364,451,b.duel?16:19,tip.indexOf('위험')===0?'#ff9273':gold)
- }else if(cue955(b)){
+ }else if(hint956(b)){
   // The action prompt is anchored above the two controls.
  }else if(opener920(b)){
   guide920(b,opener920(b))

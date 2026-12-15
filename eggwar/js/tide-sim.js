@@ -905,13 +905,15 @@ function return866(s,u){
  var h=s.hero,r=s.role;
  s.reply866=0;h.roll=0;h.sw=8;h.special817=s.t;
  if(r===0||r===3)toward(h,u,Math.max(0,d(h,u)-62));
+ var power893=s.power,hp893=h.hp;
  var n=hurt(s,u,h,[57,53,50,45][r],true,7);
  if(!n)return;
  s.hit866=s.t+45;
  if(!r)s.cd[0]=0;
  if(r===1)s.power=Math.min(100,s.power+22);
  if(r===2)u.slow=80;
- if(r===3)h.hp=Math.min(h.max,h.hp+recovery882(s,60))
+ if(r===3)h.hp=Math.min(h.max,h.hp+recovery882(s,60));
+ s.r893=[n,r===3?h.hp-hp893:r===1?s.power-power893:r===2&&u.hp?u.slow:0]
 }
 function reward854(s,h,source){
  if(h.parried)return;
@@ -1386,7 +1388,7 @@ function order(s,side,a,auto866){
  }}
 function step(s){
  if(s.over)return;
- s.t++;if(s.intro866){s.intro866--;return}if(s.fleet866)fleetTick866(s);if(s.chief.evade854<s.t)delete s.chief.evade854;if(s.trip){Sea.tick(s);if(s.over)return}s.teams.forEach(function(u){if(u.evade854<s.t)delete u.evade854;if(u.fall)u.fall--});phase(s);s.fx=s.fx.filter(function(f){return s.t-f[1]<15});
+ s.t++;if(s.r893&&s.t>=s.hit866)delete s.r893;if(s.intro866){s.intro866--;return}if(s.fleet866)fleetTick866(s);if(s.chief.evade854<s.t)delete s.chief.evade854;if(s.trip){Sea.tick(s);if(s.over)return}s.teams.forEach(function(u){if(u.evade854<s.t)delete u.evade854;if(u.fall)u.fall--});phase(s);s.fx=s.fx.filter(function(f){return s.t-f[1]<15});
  if(s.trip&&s.trip.k){rendezvous819(s);pulse819(s);cover857(s);harbor859(s);if(s.over)return}
  var h=s.hero,c=s.chief,j=jobs[s.role],a=targets(s),t=nearest(s),i;
  for(i=0;i<4;i++)if(s.cd[i])s.cd[i]--;

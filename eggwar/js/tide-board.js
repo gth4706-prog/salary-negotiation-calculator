@@ -553,6 +553,7 @@ function cue873(b){
   if(b.block881&&b.teams[0].hp&&b.block881[3]>=0&&b.t-b.block881[0]<32)return b.role===1&&!b.cd[1]?'관통 사격으로 돌파':'방패 옆으로 이동';
   if(a&&a.kind===0&&a.due>b.t&&Tide.danger816(a,b.hero)&&!b.cd[0]&&!b.lunge)return '금색에 회피';
   if(b.fleet866&&b.hit866>b.t||m&&m.return826&&m.return826.damage&&b.t-m.return826.t<36){
+   if(b.fleet866)return reward893(b)||'반격 성공';
    if(m&&m.return826&&b.role===3&&!m.return826.heal)return '반격  ·  추가타 준비';
    if(m&&m.return826&&b.role===1&&!m.return826.gain)return '반격  ·  필살기 준비';
    return ['반격  ·  회피 충전','반격  ·  필살기 충전','반격  ·  적 둔화','반격  ·  체력 회복'][b.role]
@@ -1639,6 +1640,24 @@ function tap877(b,p){
  var v=mark877(b);
  return !!(v&&Math.hypot(p.x-v.x,p.y-v.y)<=Math.max(36,v.r+3))
 }
+function reward893(b){
+ var v=b.r893;
+ if(!b.fleet866||!v||!(b.hit866>b.t)||b.t<b.hit866-45)return null;
+ // The skill gauge includes both ordinary hit charge and class bonus.
+ var n=v[1];
+ return ['회피 준비',n?'필살기 +'+n+'%':'필살기 최대',n?'둔화 '+(n/30).toFixed(1)+'초':'격파',n?'체력 +'+n:'체력 최대'][b.role]
+}
+function feedback893(b){
+ var cue=label877(b),reward=reward893(b);
+ if(!reward||cue!==reward){text(cue,346,433,21,gold);return}
+ var x=345,y=434;
+ var tone=['#82e6fb','#ffd66f','#a6c7ff','#81f3bd'][b.role];
+ text('반격  '+b.r893[0],x-17,y,23,'#ffcf62','right');
+ box(x-1,y-11,2,22,'#5b828b');
+ text(reward,x+17,y,21,tone,'left')
+}
+
+
 function label877(b){
  if(screenId==='play'&&!b.over&&!side){
   if(queued887)return '반격 예약';
@@ -1989,7 +2008,7 @@ function board(){
  g.save();if(Math.hypot(h.x*viewScale+viewX-x,h.y*viewScale+viewY-y)<104||b.duel&&Math.hypot(c.x*viewScale+viewX-x,c.y*viewScale+viewY-y)<115)g.globalAlpha=drag?.45:.09;if(!(drill834&&drill834.lesson873))wheel811(x,y);if(!(drill834&&drill834.lesson873))oval(x+(drag?drag.dx:0),y+(drag?drag.dy:0),22,22,brass811,ink);if(!(drill834&&drill834.lesson873))anchor811(x+(drag?drag.dx:0),y+(drag?drag.dy:0),.81,iron811);g.restore();
  if(drill834&&drill834.lesson873){btn(40,408,145,48,'직업 변경',function(){leave873(false)},milk,18)}
  if(b.duel||b.fleet866)show877(b);
- if(b.hunt814)hud814(b);else if(b.fleet866)text(label877(b),346,433,21,gold);else if(!choosing810())growth(b);
+ if(b.hunt814)hud814(b);else if(b.fleet866)feedback893(b);else if(!choosing810())growth(b);
  if(cast&&cast.aimed){tag(737,323,213,34,ink);text(cast.cancel?'놓으면 취소':'버튼으로 돌아오면 취소',843,340,16,cast.cancel?red:milk)}
  helm(b);if(!b.hunt814&&!b.fleet866)tempo(b);trigger88(b);
  }

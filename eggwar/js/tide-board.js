@@ -2190,7 +2190,7 @@ function lift(e){if(end887(e))return;if(opening885&&opening885.pointer===e.point
  if(drag&&drag.id===e.pointerId){var pick=drag.picked837,moved=drag.moved;drag=null;steer(true);if(!moved&&pick!=null&&!s.duel&&!quit&&e.type==='pointerup')order(4,pick,0)}
 }
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=lift;
-window.addEventListener('keydown',function(e){if(choosing810()||screenId!=='play'||side||e.repeat)return;var k=e.key.toLowerCase();if(k==='f'&&s.direct){use(20,0,0);return}keys[k]=1;if(k==='q'&&wait887(ghost||s)){counter887(ghost||s);return}if(k===' '||k==='q'||k==='e')use(k===' '?1:k==='q'?2:3);else steer(true)});
+window.addEventListener('keydown',function(e){if(key891(e))return;if(choosing810()||screenId!=='play'||side||e.repeat)return;var k=e.key.toLowerCase();if(k==='f'&&s.direct){use(20,0,0);return}keys[k]=1;if(k==='q'&&wait887(ghost||s)){counter887(ghost||s);return}if(k===' '||k==='q'||k==='e')use(k===' '?1:k==='q'?2:3);else steer(true)});
 window.addEventListener('keyup',function(e){delete keys[e.key.toLowerCase()];steer(true)});
 var pause829=null,portrait829=window.matchMedia?window.matchMedia('(orientation: portrait)'):null;
 function unavailable829(){return !!(document.hidden||portrait829&&portrait829.matches)}

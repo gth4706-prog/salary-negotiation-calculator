@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8890',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8900',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -1248,11 +1248,92 @@ function mini884(a,cap,x,y,w,h,prev,smoke){
   text(crewName883(i,smoke),cx,cy+22,14,i===4?gold:milk)
  }
 }
+// Coordinates are relative to the moving sailor in simulation units.
+function focus890(h,a){
+ var p=Tide.point884(a[h.i]),near=Infinity,who=-1,spots=[];
+ a.forEach(function(n,i){
+  var u=Tide.point884(n),r=Tide.d(p,u);
+  spots.push({x:152+(u.x-p.x)*2,y:225+(u.y-p.y)*2});
+  if(i!==h.i&&r<near){near=r;who=i}
+ });
+ return {p:p,spots:spots,who:who,gap:Math.max(0,Math.ceil(54-near))}
+}
+// Search outward on integer rings. The nearest valid point cannot be
+// outside the current square once its distance is <= the ring radius.
+function escape890(k,a){
+ var v=a.map(Tide.point884),p=v[k],best=null,score=Infinity;
+ function tryAt(x,y){
+  var d=x*x+y*y;
+  if(d>=score||p.x+x<460||p.x+x>836||p.y+y<124||p.y+y>332)return;
+  for(var i=0;i<5;i++)if(i!==k){
+   var dx=p.x+x-v[i].x,dy=p.y+y-v[i].y;
+   if(dx*dx+dy*dy<2916)return
+  }
+  best={x:x,y:y};score=d
+ }
+ for(var r=1;r<=376&&score>(r-1)*(r-1);r++){
+  for(var i=-r;i<r;i++){tryAt(i,-r);tryAt(r,i);tryAt(-i,r);tryAt(-r,-i)}
+ }
+ return best
+}
+function lens890(h,a,smoke,ok){
+ var k=h.i,f=focus890(h,a),p=f.p,spots=f.spots,green='#69e6ca',warn='#ffa18a',col=h.bad?warn:green;
+ var title=crewName883(k,smoke),caption='놓아서 배치',detail='';
+ if(h.out){caption='놓으면 취소';detail='지도 안으로 돌아오세요'}
+ else if(f.gap){caption=crewName883(f.who,smoke)+'와 겹침';
+  if(!h.route||h.route.key!==a[k])h.route={key:a[k],step:escape890(k,a)};
+  var step=h.route.step;detail='화살표 방향으로 이동'}
+ else if(k===0||k===3){
+  var guard=k===0,r=guard?146:185,span=Tide.d(p,Tide.point884(a[4])),inside=ok[guard?0:1];
+  caption=guard?(inside?'선장 호위 중':'호위 범위 밖'):(inside?'치료 거리 안':'치료 거리 밖');
+  detail=inside?(guard?'선장 피해 −36%':smoke?'약초 연기':'한 명 치료'):((guard?Math.floor(span-r)+1:Math.ceil(span-r))+' 더 가까이');
+  if(!inside)col=warn
+ }else if(k===4){
+  caption=ok[0]?'호위 중':'호위 범위 밖';detail=ok[1]?'치료 거리 안':'치료 거리 밖'
+ }else if(k===2){
+  var q=Tide.pattern867(a);caption='포격 '+((q[0]-1)/30).toFixed(2)+'초 간격';detail='피해 '+q[1]+' → '+q[2]
+ }else detail='적에게 접근하면 돌진';
+ text(title,152,107,22,milk);
+ oval(152,225,101,101,ink,'#c79c65',3);
+ g.save();g.beginPath();g.arc(152,225,96,0,Math.PI*2);g.clip();
+ box(152+(460-p.x)*2,225+(124-p.y)*2,752,416,'#104456','#74a8af',2);
+ if(k===3)box(152+(758-p.x)*2,225+(124-p.y)*2,156,416,'#267564','#8de9d3',2);
+ for(var i=0;i<5;i++){
+  if(i===k)continue;
+  var m=spots[i],clash=Tide.d(m,spots[k])<108;
+  if(k===4&&(i===0||i===3)||i===4&&(k===0||k===3)){
+   var guard=i===0||k===0;
+   g.setLineDash([7,5]);oval(m.x,m.y,guard?292:370,guard?292:370,'#40e8c51a',ok[guard?0:1]?green:warn,3);g.setLineDash([])
+  }
+  oval(m.x,m.y,108,108,clash?'#dc534952':'#e488631f',clash?warn:'#b58274',2);
+  oval(m.x,m.y,12,12,ink,warn,2)
+ }
+ var old=h.base;oval(152+(old.x-p.x)*2,225+(old.y-p.y)*2,6,6,ink,'#ffc76d',2);
+ g.restore();
+ for(var j=0;j<4;j++)at(152,225,1,j*Math.PI/2,function(){poly([-5,-95,0,-84,5,-95],'#f3cd87')});
+ oval(152,225,9,9,ink,col,2);oval(152,225,3,3,col);
+ if(h.bad){poly([140,213,164,237],null,warn,4);poly([164,213,140,237],null,warn,4)}
+ if(step)at(152,225,1,Math.atan2(step.y,step.x),function(){
+  var x=Math.min(77,Math.max(36,2*Math.sqrt(step.x*step.x+step.y*step.y)));
+  poly([17,-4,x-14,-4,x-14,-11,x,0,x-14,11,x-14,4,17,4],'#ffce74',ink,2)
+ });
+ text(caption,152,352,21,k===4&&!ok[0]&&!h.bad?warn:col);
+ text(detail,152,388,18,k===4&&!ok[1]&&!h.bad?warn:milk);
+
+ if(f.gap&&!h.out){
+  var other=chart884(f.who,a);oval(other.x,other.y,35,32,null,warn,3)
+ }
+ var dx=p.x-old.x,dy=p.y-old.y;
+ if(step){dx=step.x;dy=step.y}
+
+ text(h.out?'이동 취소':(step?'빈자리까지   ':'이동   ')+(dx<0?'← ':dx>0?'→ ':'↔ ')+Math.abs(dx)+'      '+(dy<0?'↑ ':dy>0?'↓ ':'↕ ')+Math.abs(dy),606,395,19,h.bad?warn:milk)
+}
+
 function seaChart884(){
  var h=haul884,a=h&&h.preview||plan866,k=sel866,smoke=Tide.col884(a[3])===3;
  var ok=links884(a),c=chart884(4,a),bad=h&&h.bad;
  var tint=bad?'#ff8168':aqua;
- text(online&&meReady?'상대 대기 중':k<0?'전투는 자동 진행':crewName883(k,smoke)+'  ·  '+['선장 호위','근접 돌진','원거리 사격',smoke?'광역 치료':'한 명 치료','함대 지휘'][k],152,401,16,milk);
+ if(!h||!h.moved)text(online&&meReady?'상대 대기 중':k<0?'전투는 자동 진행':crewName883(k,smoke)+'  ·  '+['선장 호위','근접 돌진','원거리 사격',smoke?'광역 치료':'한 명 치료','함대 지휘'][k],152,401,16,milk);
  rim(300,72,612,282,'#0b3041','#497888',3);
  g.save();g.beginPath();g.rect(303,75,606,276);g.clip();
  var end=368+(758-460)*1.25;
@@ -1276,14 +1357,9 @@ function seaChart884(){
   if(painted('mates'))modelPose(x,y+17,.56,true,art,0);else pirate(x,y,.55,true,false,0,0,art);
   tag(x-28,y+11,56,20,ink);text(crewName883(i,smoke),x,y+21,15,i===k||i===4?col:milk)
  }
- if((k===0||k===3)&&!bad){
-  var span=Tide.d(Tide.point884(a[k]),Tide.point884(a[4])),inside=ok[k===0?0:1];
-  var margin=k===0?146-span:185-span;
-  var dist=inside?'범위 안  ·  거리 '+Math.ceil(span):Math.max(1,Math.ceil(-margin+(k===0 ? 0.000001 : 0)))+' 더 가까이';
-  if(h&&h.moved){tag(301,362,330,32,ink);text((k===0?'선장 호위  ·  ':'선장 치료  ·  ')+dist,466,378,17,inside?aqua:'#ffad88')}
- }
- var note=bad?h.out?'놓으면 이동 취소':'다른 선원과 조금 더 떼어 놓으세요':k===3?smoke?'약초 연기  ·  아군 치료 / 적 회복 감소':'오른쪽 예비 구역에서 약제사로 전환':k===2?'뒤로 갈수록 후속 포격이 강해집니다':k===1?'적과 가까워지면 한 번 돌진합니다':k===0?'앞에서 화살과 얼음탄을 막습니다':k===4?'선장이 쓰러지면 패배합니다':'선원을 누른 채 원하는 곳에 놓으세요';
- if(!(h&&h.moved&&!bad&&(k===0||k===3)))text(note,302,380,17,bad?'#ff987a':milk,'left');
+ if(h&&h.moved){lens890(h,a,smoke,ok);return}
+ var note=k===3?smoke?'약초 연기  ·  아군 치료 / 적 회복 감소':'오른쪽 예비 구역에서 약제사로 전환':k===2?'뒤로 갈수록 후속 포격이 강해집니다':k===1?'적과 가까워지면 한 번 돌진합니다':k===0?'앞에서 화살과 얼음탄을 막습니다':k===4?'선장이 쓰러지면 패배합니다':'선원을 누른 채 원하는 곳에 놓으세요';
+ text(note,302,380,17,milk,'left');
  if(k===2){
   var pat=Tide.pattern867(a);
   text('포격 간격 '+((pat[0]-1)/30).toFixed(2)+'초   ·   피해 '+pat[1]+' → '+pat[2],302,411,17,aqua,'left')
@@ -1372,7 +1448,7 @@ function ready866(){
 }
 // Local opening rehearsal. No battle, history, transport or reward state is shared.
 var opening885=null;
-function voyage889(plan,role,cap,map,difficulty){
+function voyage890(plan,role,cap,map,difficulty){
  var b=Tide.make(role,cap,map),track={plan:plan.slice(),b:b,hard:difficulty,frames:[],contact:-1,first:-1,guarded:false};
  b.easy=difficulty?0:2;Tide.deploy866(b,plan);b.wall881=true;Tide.herb882(b);
  b.observe885=function(protectedHit){
@@ -1405,7 +1481,7 @@ function open885(other886,index886){
  var saved886=Tide.valid866(other886),prev=saved886?other886:rival869&&rival869.plan||last884;
  var a=opening885={at:0,running:true,old:false,tracks:[]};
  [plan866,prev].forEach(function(v,i){
-  if(v&&(!i||v.some(function(n,j){return Tide.d(Tide.point884(n),Tide.point884(plan866[j]))>0})))a.tracks.push(voyage889(v,enemy874,kit,terrain,rival869?rival869.hard:hard))
+  if(v&&(!i||v.some(function(n,j){return Tide.d(Tide.point884(n),Tide.point884(plan866[j]))>0})))a.tracks.push(voyage890(v,enemy874,kit,terrain,rival869?rival869.hard:hard))
  });
  a.saved886=saved886;a.ref=saved886?(index886+1)+'번 진형':rival869?'직전 경기':'이전 배치';go('opening885')
 }
@@ -1559,6 +1635,7 @@ function editor866(){
  ocean();if(!online&&enemy874>=0)header874();else titleBar(rival869?'재배치   /   '+Tide.jobs[rival869.role][0]:'함대 배치',function(){if(online&&meReady)leave();else{edit866=false;rival869=null}});
  
  cabin811(35,79,235,348);
+ if(haul884&&haul884.moved){seaChart884();return}
  if(online&&meReady)text('추천 진형',152,111,21,milk);else btn(54,89,197,43,'내 진형  ›',open886,aqua,19);
  ['선장 호위','선제 압박','후방 기습'].forEach(function(n,i){
   btn(54,140+i*65,197,51,n,function(){if(online&&meReady)return;last884=plan866.slice();plan866=presets866[i].slice();sel866=-1},String(plan866)===String(presets866[i])?gold:milk,20)

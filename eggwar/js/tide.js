@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9260',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9270',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -1117,7 +1117,7 @@ function load879(code){
 function launch879(){
  var a=duel879;if(!a||a.round||online||voyage||!a.v)return;
  var v=decode879(a.code);if(!v)return;
- a.tape={data:"",count:0,t:0};a.msg880="";a.round=true;a.record=false;side=0;kit=v.role;hard=true;
+ a.frames927=a.lesson927=null;a.tape={data:"",count:0,t:0};a.msg880="";a.round=true;a.record=false;side=0;kit=v.role;hard=true;
  start(v.role,v.cap,v.map,false,null,v.plan)
 }
 function copy879(){
@@ -1165,8 +1165,33 @@ function fleet879(){
  btn(388,363,190,60,a.manual?'직접 공격  ↻':'자동 공격  ↻',function(){a.manual=!a.manual},milk,18);
  btn(592,363,330,60,'영웅으로 돌파   ›',launch879,'#ffc44f',22)
 }
+// Find a usable danger window in the finished battle. Never change live input or scores.
+function drill927(){
+ if(!duel879||!duel879.four913||online||side||!s.over||!s.chief.hp||!historyFrames.length)return null;
+ var a=duel879;if(a.frames927===historyFrames)return a.lesson927;
+ a.frames927=historyFrames;a.lesson927=null;
+ var c=coach894(s);
+ if(c&&c.tick>=historyFrames[0].t&&c.tick<s.t&&scene897({coach:c}))a.lesson927=c;
+ if(!a.lesson927)for(var i=0;i<historyFrames.length;i++){
+  var b=historyFrames[i];
+  if(!b.fleet866||b.hero.stun||!Tide.gold866(b))continue;
+  var u=b.teams.slice(0,3).concat(b.chief).filter(function(z){
+   return z.hp&&!z.stun&&z.wind>0&&z.wind<=10&&Tide.d(b.hero,{x:z.ax,y:z.ay})<z.rad
+  })[0];
+  if(!u)continue;
+  c={tick:b.t,end:u.wind,head:'금색일 때 회피',tip:'회피에서 반격까지 밀고 놓으세요'};
+  var v=scene897({coach:c});
+  if(v&&!v.fallback){a.lesson927=c;break}
+ }
+ return a.lesson927
+}
+function start927(){
+ var c=drill927();if(!c||screenId!=='result')return;
+ clip894(c);
+ if(screenId==='replay'&&film854&&film854.coach===c){film854.raid927=true;practice897(film854);draw()}
+}
 function end879(){
- var a=duel879,win=s.over===1;
+ var a=duel879,win=s.over===1,lesson=drill927();
  ocean();titleBar(a.four913?'내 함대 돌파  /  '+Tide.jobs[s.role][0]:'진형 돌파    /    '+(a.code.length>8?'자유 배치':a.code),back879);
  cabin811(127,85,706,267,true);
  port811(276,218,94,win);
@@ -1174,8 +1199,12 @@ function end879(){
  var timed=s.chief.hp&&s.hero.hp;
  text(timed?win?'판정 승리':'판정 패배':win?a.record?'최고 기록!':'돌파 성공':'돌파 실패',578,145,37,'#ffd268');
  text(a.four913&&!timed&&win?'선장 격파  ·  남은 체력 '+Math.max(1,Math.floor(s.hero.hp*100/s.hero.max))+'%':timed?'시간 종료   ·   남은 체력 비율 판정':win?'돌파 시간   '+((s.t-90)/30).toFixed(1)+'초':'적 선장 체력   '+Math.max(1,Math.floor(100*s.chief.hp/s.chief.max))+'%',578,203,23,milk);
- text(a.isle926?(win&&!s.chief.hp?(a.first926?'첫 돌파!':'돌파 완료')+'   ·   '+ports925[a.isle926.i][0]+'  '+count926(badges926(a.isle926.i))+'/4':'제한 시간 안에 내 함대의 선장을 쓰러뜨리세요'):a.four913?'내 함대가 버틴 시간  '+(Math.max(0,s.t-90)/30).toFixed(1)+'초   ·   남은 선원 '+s.teams.slice(0,4).filter(function(u){return u.hp}).length+'명':timed?'선장을 격파해야 기록이 남습니다':win?'개인 최고   '+((a.best-90)/30).toFixed(1)+'초':advice869(s),578,264,18,aqua);
- if(a.msg880)text(a.msg880,578,313,17,'#ffdf92');
+ text(lesson?['반격하면 바로 다시 회피할 수 있어요','반격으로 필살기를 충전하세요','반격으로 적의 발을 늦추세요','선원부터 반격해 체력을 채우세요'][s.role]:a.isle926?(win&&!s.chief.hp?(a.first926?'첫 돌파!':'돌파 완료')+'   ·   '+ports925[a.isle926.i][0]+'  '+count926(badges926(a.isle926.i))+'/4':'제한 시간 안에 내 함대의 선장을 쓰러뜨리세요'):a.four913?'내 함대가 버틴 시간  '+(Math.max(0,s.t-90)/30).toFixed(1)+'초   ·   남은 선원 '+s.teams.slice(0,4).filter(function(u){return u.hp}).length+'명':timed?'선장을 격파해야 기록이 남습니다':win?'개인 최고   '+((a.best-90)/30).toFixed(1)+'초':advice869(s),578,264,18,aqua);
+ if(lesson){
+  btn(390,290,183,46,'반격 연습',start927,aqua,18);
+  if(a.msg880)text(a.msg880.indexOf('길어')>=0?'기록이 너무 길어요':a.msg880.indexOf('실패')>=0?'링크 복사 실패':'링크 복사 완료',687,313,15,milk);else btn(586,290,198,46,'다시 보기 링크',copy880,milk,17)
+ }
+ else if(a.msg880)text(a.msg880,578,313,17,'#ffdf92');
  else btn(414,290,328,46,'다시 보기 링크 복사',copy880,milk,18);
  btn(123,379,196,61,'다시 보기',watch,milk,19);
  btn(333,379,230,61,a.isle926?'항로 결과로':a.four913?'4연전으로':'진형 확인',function(){if(a.four913)back879();else load879(a.code)},milk,20);
@@ -1990,7 +2019,11 @@ function panel897(f){
  text((v.fallback?'선장 공격 연습':crewName883(v.actor,false)+' 공격 연습')+'  ·  결과 미반영',224,377,17,aqua);
  var msg=v.done||(v.queue?'반격 예약':can?'가운데 반격을 누르세요':goldNow?'지금 회피에서 반격까지 밀기':v.rolled?'회피 입력':'금색을 기다리세요');
  text(msg,224,420,22,goldNow||v.done&&b.hit866?'#ffce54':milk);
- btn(415,380,141,66,'복습으로',function(){f.practice=null;f.pause=false},milk,17);
+ if(f.raid927){
+  btn(415,380,141,66,v.done&&b.hit866?'다시 출전':'결과로',function(){
+   film854=null;if(v.done&&b.hit866)launch879();else go('result')
+  },v.done&&b.hit866?gold:milk,17)
+ }else btn(415,380,141,66,'복습으로',function(){f.practice=null;f.pause=false},milk,17);
  if(v.done){btn(610,380,242,66,'다시 연습',function(){practice897(f)},'#ffcb58',21);return}
  for(var i=0;i<2;i++){
   var x=684+110*i,on=i?can:goldNow;
@@ -3933,7 +3966,7 @@ function end852(reason){
  var l=log852;if(!l)return;
  var t=performance.now(),visible=visible852();
  if(visible)l.paths[l.path]+=Math.max(0,t-l.at);
- var r={v:1,rev906:906,build907:'9.26.0',count906:l.count906,bad906:l.bad906,long896:l.long896.slice(),mixed895:stats852(l.mixed895),fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
+ var r={v:1,rev906:906,build907:'9.27.0',count906:l.count906,bad906:l.bad906,long896:l.long896.slice(),mixed895:stats852(l.mixed895),fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
   pending:l.guest?orders.length:0,silence:l.guest&&visible?Math.round(t-(l.snap==null?(l.visibleAt||l.start):l.snap)):0};
  ['rtt','frame','gap','move','act'].forEach(function(k){r[k]=stats852(l[k])});
  if(l.guest){r.skip923=l.skip923+l.draw923.length+l.queue.filter(function(w){return w[2]==='act'}).length;r.timing923=l.timing923.map(function(a){return a.map(stats852)})}

@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://saju-trial-log.gth3941.workers.dev https://saju-rank.gth3941.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-o7OlXfJIwD31UPwIXs495MEY+mw0lS+KtOH9TC2HucI='; style-src 'self' 'sha256-qvGHaJpIG8YxcEJ4nxD6OCrnAfQDzK/F1dyQrHy2vVE='; img-src 'self'; font-src 'self'; connect-src 'self' https://saju-trial-log.gth3941.workers.dev https://saju-rank.gth3941.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="saju-fork16" content="1">
 <meta name="saju-rank" content="https://saju-rank.gth3941.workers.dev">
-<meta name="saju-trial-log" content="https://saju-trial-log.gth3941.workers.dev" data-trial="92">
+<meta name="saju-trial-log" content="https://saju-trial-log.gth3941.workers.dev" data-trial="93">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="내 사주에서 태어난 정령과 첫돌부터 아흔까지. 첫돌에 무엇을 쥐여 줄까요?">
@@ -16,28 +16,112 @@
 <meta property="og:description" content="사주대로 키울까, 내 길대로 키울까? 정령과 아흔까지 함께하는 인생 게임">
 <meta property="og:image" content="https://joeltool.com/saju-trial/icon-512.png">
 <meta property="og:url" content="https://joeltool.com/saju-trial/">
+<style>#app:not(:empty)+#wake93{display:none}
+#wake93{position:fixed;inset:0;z-index:8;display:flex;overflow:auto;box-sizing:border-box;
+padding:calc(14px + env(safe-area-inset-top)) 18px calc(14px + env(safe-area-inset-bottom));
+background:#fbefcc;color:#483120;text-align:center;word-break:keep-all;font:500 16px/1.5 system-ui,sans-serif}
+#wake93 .porch93{margin:auto;width:min(100%,360px)}
+#wake93 .seed93{margin:0 auto 10px;width:min(76%,235px,34vh)}
+#wake93 svg{display:block;width:100%;height:auto}
+#wake93 h1{margin:0;color:#425636;font:700 clamp(20px,6.2vw,26px)/1.35 system-ui,sans-serif;letter-spacing:-.05em}
+#wake93 p{margin:9px 0 0;min-height:3em;font:inherit}
+#wake93 .help93{padding-top:10px;visibility:hidden;animation:hint93 0s 7s forwards}
+#wake93[data-help] .help93{visibility:visible;animation:none}
+#wake93 a{display:inline-flex;justify-content:center;align-items:center;box-sizing:border-box;min-height:46px;padding:6px 14px;color:#59422e;text-underline-offset:4px;font:inherit}
+#wake93 #retry93{width:82%;max-width:260px;background:#c5dc88;color:#28351f;border:2px solid #674323;box-shadow:0 3px #a47845;border-radius:5px;font-weight:600;text-decoration:none}
+#wake93 nav{margin-top:13px;font-size:14px}
+#wake93 a:focus-visible{outline:3px solid #346449;outline-offset:3px}
+@keyframes hint93{to{visibility:visible}}
+@media(prefers-reduced-motion:no-preference){
+ #wake93 .eyes93{transform-origin:40px 32px;animation:blink93 3.3s steps(1) infinite}
+ #wake93 .bud93{transform-origin:41px 18px;animation:nod93 1.6s steps(3) infinite alternate}
+}
+@keyframes blink93{94%{transform:scaleY(.24)}98%{transform:none}}
+@keyframes nod93{from{transform:rotate(-6deg)}to{transform:rotate(7deg)}}
+@media(max-height:390px){#wake93 .seed93{width:86px}#wake93 p{min-height:1.55em;margin:4px 0 10px}}</style>
+<script>(()=>{
+ const root=document.documentElement;
+ const retry=new URL(location.href);
+ retry.searchParams.set('retry',retry.searchParams.get('retry')==='1'?'2':'1');
+ let failed=false,slow=false;
+ function explain(){
+  const el=document.getElementById('wake93');
+  if(!el||document.getElementById('app').firstChild)return;
+  document.getElementById('retry93').href=retry.href;
+  failed=failed||root.dataset.failed93==='yes';
+  const offline=navigator.onLine===false;
+  if(offline||failed||slow)el.dataset.help='yes';
+  document.getElementById('status93').textContent=offline?'인터넷 연결을 확인하고 다시 열어 주세요.':
+   failed?'게임을 다 받지 못했어요. 다시 열어 주세요.':
+   slow?'조금 늦어지고 있어요. 기다리거나 다시 열어 주세요.':'정령이 눈을 뜨고 있어요…';
+ }
+ function signal(e){
+  const n=e.target;
+  if(!n.matches?.('link[data-page93],script[type="module"]'))return;
+  if(n.matches('link')){
+   n.dataset.loaded93=e.type;
+   if(e.type==='load')n.media='all';
+   if(n.dataset.page93==='fonts')return;
+  }
+  if(e.type==='error'){failed=true;root.dataset.failed93='yes';explain()}
+ }
+ document.addEventListener('load',signal,true);
+ document.addEventListener('error',signal,true);
+ document.addEventListener('readystatechange',explain);
+ window.addEventListener('offline',explain);
+ window.addEventListener('online',explain);
+ setTimeout(()=>{slow=true;explain()},6500);
+})();</script>
 <title>사주보고 인생키우기</title>
 <link rel="preload" href="fonts/opening91.e16958b1.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="b/ad24730081/game/css/fonts.css">
-<link rel="stylesheet" href="b/ad24730081/game/css/game.css">
-<link rel="stylesheet" href="b/ad24730081/game/css/life.css">
-<link rel="modulepreload" href="b/ad24730081/game/js/part-GIE2FTWB.js">
-<link rel="modulepreload" href="b/ad24730081/game/generated/asset-urls.js">
-<link rel="preload" href="b/ad24730081/game/js/title-line1.avif" as="image" type="image/avif">
-<link rel="preload" href="b/ad24730081/game/js/title-line2.avif" as="image" type="image/avif">
+<link rel="preload" href="b/c8049e70d3/game/css/fonts.css" as="style">
+<link rel="stylesheet" media="print" data-page93="fonts" href="b/c8049e70d3/game/css/fonts.css">
+<link rel="preload" href="b/c8049e70d3/game/css/game.css" as="style">
+<link rel="stylesheet" media="print" data-page93="game" href="b/c8049e70d3/game/css/game.css">
+<link rel="preload" href="b/c8049e70d3/game/css/life.css" as="style">
+<link rel="stylesheet" media="print" data-page93="life" href="b/c8049e70d3/game/css/life.css">
+<link rel="modulepreload" href="b/c8049e70d3/game/js/part-GIE2FTWB.js">
+<link rel="modulepreload" href="b/c8049e70d3/game/generated/asset-urls.js">
+<link rel="preload" href="b/c8049e70d3/game/js/title-line1.avif" as="image" type="image/avif">
+<link rel="preload" href="b/c8049e70d3/game/js/title-line2.avif" as="image" type="image/avif">
 <link rel="preload" href="assets/bg.intro.town.birth.939dc2d2.98944983.webp" as="image" type="image/webp">
 <link rel="preload" href="assets/anim.char.child.look1.evo00.walk.23f1fd9c.e2a4bc41.webp" as="image" type="image/webp">
-<script type="module" src="b/ad24730081/game/js/main.js"></script>
+<script type="module" src="b/c8049e70d3/game/js/main.js"></script>
 <meta name="robots" content="noindex, nofollow">
 </head>
 <body>
 <main id="app" class="app"></main>
-<section class="game-wait" aria-label="게임 불러오기">
-  <img src="icon-192.png" alt="" width="84" height="84">
-  <p role="status">정령을 만나러 가는 중이에요…</p>
-  <div class="wait-help">
-    <p>오래 걸리면 연결을 확인한 뒤 다시 열어 주세요.</p>
-    <a href="game.html">다시 열기</a><a href="privacy.html">이용약관</a><a href="https://joeltool.com/contact.html">문의하기</a>
+<section id="wake93" aria-label="게임 불러오기">
+  <div class="porch93">
+    <div class="seed93" aria-hidden="true">
+      <svg viewBox="0 0 80 55" width="208" height="143" shape-rendering="crispEdges" fill="#62432a">
+        <path fill="#ead6a6" d="M21 48h38v1h5v2h-5v1H21v-1h-5v-2h5z"/>
+        <path fill="#d7b681" d="M27 48h26v2H27z"/>
+        <path fill="#c58d36" d="M13 19h2v3h3v2h-3v3h-2v-3h-3v-2h3zM67 31h1v2h2v1h-2v2h-1v-2h-2v-1h2z"/>
+        <path fill="#739043" d="M61 12h2v2h2v2h-2v2h-2v-2h-2v-2h2zM17 36h2v2h-2z"/>
+        <g class="bud93">
+          <path d="M39 21v-6h-6v-1h-3v-2h-2V7h2V5h6v1h3v2h2V6h2V4h4V3h6v2h2v6h-2v2h-3v2h-7v6z"/>
+          <path fill="#afc951" d="M39 13h-5v-1h-3v-2h-1V7h5v1h3v2h1zM41 17v-7h2V8h2V6h4V5h3v1h1v4h-2v2h-3v1h-6v4z"/>
+          <path fill="#deec86" d="M32 8h3v1h-3zM45 8h2V7h4v1h-3v1h-3z"/>
+        </g>
+        <path d="M35 17h10v1h4v2h3v3h2v4h2v4h2v4h2v6h-2v2h-5v3h-4v3h-8v-2h-3v2h-8v-3h-3v-3h-5v-2h-2v-6h2v-4h2v-4h2v-4h2v-3h3v-2h4z"/>
+        <path fill="#bfd47c" d="M35 19h10v1h4v2h2v3h2v4h1v5h2v4h-2v3h-3v3h-6v1H34v-1h-6v-3h-3v-4h-1v-5h2v-5h2v-4h3v-2h4z"/>
+        <path fill="#e2edab" d="M34 22h3v-1h7v1h4v2h2v4h-2v2H31v-2h-2v-3h2v-2h3z"/>
+        <path fill="#fff3c9" d="M35 34h10v1h3v2h2v5h-2v2h-5v1h-8v-1h-5v-6h2v-2h3z"/>
+        <path fill="#8cad58" d="M25 33h2v6h-2v2h-3v-5h2v-2h1zM53 33h2v2h2v2h1v4h-3v-2h-2z"/>
+        <path fill="#eba74c" d="M32 46h4v1h-4zM43 46h4v1h-4z"/>
+        <path class="eyes93" fill="#412e2b" d="M31 28h3v5h-3zM46 28h3v5h-3z"/>
+        <path fill="#e99577" d="M28 33h5v2h-5zM47 33h5v2h-5z"/>
+        <path d="M37 31h2v1h2v-1h2v2h-1v1h-4v-1h-1z"/>
+      </svg>
+    </div>
+    <h1>사주보고 인생키우기</h1>
+    <p role="status" id="status93">정령이 눈을 뜨고 있어요…</p>
+    <div class="help93">
+      <a id="retry93" href="game.html">다시 열기</a>
+      <nav><a href="privacy.html">이용약관</a><a href="https://joeltool.com/contact.html">문의하기</a></nav>
+    </div>
+    <noscript>자바스크립트를 켜면 게임이 시작돼요.</noscript>
   </div>
 </section>
 <div id="layer"></div>

@@ -2474,10 +2474,18 @@ function label877(b){
  var v=mark877(b);
  if(v&&tap877(b,v))return '금색 표식 또는 반격 버튼';
  var cue=cue873(b),loot=b.duel&&b.duel.loot909;
+ var fork975=b.duel&&b.duel.cross855;
+ if(cue==='선장 격파'&&fork975&&!b.over&&!b.duel.attack&&!b.drill834){
+  if(!fork975.pick&&b.t<=fork975.end)return fork975.carry975?'방패 보존!  강화 장비로 이동':'장비 하나로 이동';
+  if(fork975.pick&&b.t-fork975.at<30){
+   if(fork975.pick===1&&!fork975.hit)return '다음 기본 공격  +'+(fork975.blade975||150);
+   if(fork975.pick===2&&b.ward>0)return '선체 방패  '+b.ward+'  ·  첫 피해 반사'
+  }
+ }
  if(cue==='선장 격파'&&loot&&loot.t&&!b.over){
   if(loot.spent&&b.t-loot.spent<30)return '방패로 피해 '+loot.saved+' 방어';
-  if(!loot.at&&!b.duel.attack)return '방패 줍기  ·  피해 100 방어';
-  if(loot.at&&!loot.spent&&b.t-loot.at<36)return '방패 장착  ·  피해 100 방어'
+  if(!loot.at&&!b.duel.attack)return '방패로 이동  ·  최대 100 방어';
+  if(loot.at&&!loot.spent&&b.t-loot.at<36)return '방패를 지키면 장비 강화'
  }
  var heal959=smoke959(b);
  if(heal959&&cue==='선장 격파'&&!side&&screenId==='play'){
@@ -2626,6 +2634,12 @@ function focusTop870(b,secs){
   var lost=chip916(b,u);
   text(label,x,17,18,color,'left');
   var heal=b.duel&&b.duel.heal909;
+  var guard975=u===b.hero&&!side&&b.duel&&b.duel.cross855;
+  if(guard975&&guard975.pick===2&&b.ward>0&&b.wardEnd>b.t){
+   text('선체 방패 '+b.ward,x+124,17,17,'#90ffec')
+  }else if(guard975&&guard975.pick===1&&!guard975.hit){
+   text('승선검 +'+(guard975.blade975||150),x+124,17,17,'#ffda61')
+  }else
   if(u===b.hero&&b.drain917&&b.t-b.drain917[0]<18)text('+'+b.drain917[1],x+125,17,19,'#79ffb0');
   else if(u===b.hero&&heal&&b.t-heal[0]<42)text('성장  +'+heal[1],x+125,17,18,'#79ffb0');
   text((u.hp?Math.max(1,Math.floor(100*u.hp/u.max)):0)+'%',x+256,17,17,milk,'right');
@@ -3980,7 +3994,12 @@ function cross855(b){
   prize855(x,y-10+(calm?0:2*Math.sin((b.t-z.t)/7)),i+1,.87);
   var ty=y+27;
   if(ty*viewScale+viewY>345)ty=y-45;
-  tag(x-37,ty-10,74,20,ink);text(i?'방어 180':'추가타 150',x,ty,13,col);
+  var plus=z.carry975;
+  if(plus){
+   oval(x,y-10,24,24,null,ink,5);oval(x,y-10,24,24,null,col,2);
+   poly([x-11,y-40,x-6,y-35,x,y-43,x+6,y-35,x+11,y-40,x+8,y-30,x-8,y-30],gold,ink,2)
+  }
+  tag(x-49,ty-13,98,26,ink);text(i?'방어 '+(z.ward975||180):'추가타 '+(z.blade975||150),x,ty,16,col);
   g.restore()
  })
 }
@@ -4123,7 +4142,7 @@ function hud814(b){
    focus=titles839[b.role]+'  ·  '+v839.damage+' 피해';
    tip=[b.cd[0]?'회피 사용 완료':'회피 즉시 충전',v839.bonus?'장거리 강화 적중':'거리를 벌리면 더 강해집니다',age839<18?'빙산 안에 적을 묶어 두세요':v839.echo?'추가 폭발 적중':'추가 폭발 빗나감','보호막 '+(b.shell839||0)][b.role]
   }
-  if(b.role===3&&b.until839>b.t&&b.shell839>0){tag(851,331,101,31,ink);text('방어 '+b.shell839,901,347,16,colors839[3])}
+  if(b.role===3&&b.until839>b.t&&b.shell839>0){tag(851,331,101,31,ink);text('철갑 '+b.shell839,901,347,16,colors839[3])}
   else if(b.power===100&&!b.duel.leap){
    var spec=Tide.fin839(b);
    if(showFin966(b,spec)&&!(beyond967(b)&&hint956(b))){
@@ -4301,7 +4320,7 @@ function advice815(b){if(b.over)return b.over===1?['선장 처치','항로를 �
   return ['정밀 회피',a.due-b.t<=7?'지금 회피!':'금색으로 바뀔 때 회피하세요']
  }
  if(m.plates&&a&&a.kind===Tide.goal850(m)){if(a.kind===0)return ['내려찍기  ·  정밀 회피',Tide.danger816(a,h)?a.due-b.t<=7?'지금 회피!':'발밑이 금색일 때 회피':'다음 내려찍기 때 원 안에서 회피'];if(a.kind===1)return ['돌진  ·  폭약통 차단',m.throwing?'차단 준비 완료':Tide.keg816(b)?'금색 차단 버튼을 누르세요':'옆으로 회피하세요'];if(a.outer)return ['고리  ·  바깥 탈출',Tide.d(c,h)>=200?'여기서 기다리세요':'선장 반대쪽으로 회피하세요'];return ['고리  ·  중심 점령',Tide.d(c,h)<=82?'이 안에서 공격하세요':'선장에게 바짝 붙으세요']}
- var q855=m.cross855;if(q855&&!a&&!b.drill834){if(!q855.pick&&b.t<=q855.end)return ['전리품 하나를 고르세요','이동해서 획득  ·  추가타 또는 반사'];if(q855.pick&&b.t-q855.at<44&&!q855.hit)return q855.pick===1?['승선검 장착','다음 기본 공격에 추가 피해 150']:['선체 방패 장착','첫 방어 시 흡수량의 65% 반사']}
+ var q855=m.cross855;if(q855&&!a&&!b.drill834){if(!q855.pick&&b.t<=q855.end)return ['전리품 하나를 고르세요','이동해서 획득  ·  추가타 또는 반사'];if(q855.pick&&b.t-q855.at<44&&!q855.hit)return q855.pick===1?['승선검 장착','다음 기본 공격에 추가 피해 '+(q855.blade975||150)]:['선체 방패 장착','첫 방어 시 흡수량의 65% 반사']}
  if(m.leap)return ['선장이 이동합니다','착지 지점을 따라가세요'];
  if(a){
   if(a.kind===1)return m.throwing?['폭약통 배치','돌진 경로에서 벗어나세요']:['선장 돌진',Tide.keg816(b)?'옆으로 피하거나 폭약통으로 차단':'화살표를 가로질러 피하세요'];

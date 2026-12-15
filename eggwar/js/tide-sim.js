@@ -808,7 +808,9 @@ function spawn855(s,p){
   var side=i?sign:-sign;
   spots.push({x:bound(h.x+104*dx/l-86*side*dy/l,148,1166),y:bound(h.y+104*dy/l+86*side*dx/l,120,566)})
  }
- m.cross855={t:s.t,end:s.t+112,pick:0,saved:0,spots:spots}
+ var loot=m.loot909,carry=!!(opening909(s)&&loot&&loot.at&&!loot.spent);
+ m.cross855={t:s.t,end:s.t+112,pick:0,saved:0,spots:spots,carry975:carry,saved975:loot&&loot.saved||0,blade975:carry?200:150,ward975:carry?280:180};
+ m.loot909=null
 }
 function claim855(s){
  var m=s.duel,z=m.cross855,h=s.hero;
@@ -820,7 +822,7 @@ function claim855(s){
  if(z.pick||s.t>z.end||m.push842||s.t-z.t<6||!h.roll&&!h.dx&&!h.dy||h.stun||s.lunge)return;
  for(var i=0;i<2;i++)if(d(h,z.spots[i])<=36){
   z.pick=i+1;z.at=s.t;
-  if(i){s.ward=180;s.wardEnd=s.trip.limit}
+  if(i){s.ward=z.ward975||180;s.wardEnd=s.trip.limit}
   else h.atk=0;
   return
  }
@@ -828,7 +830,7 @@ function claim855(s){
 function blade855(s,t){
  var z=s.duel&&s.duel.cross855;
  if(!z||s.drill834||z.pick!==1||z.hit||s.over||t!==s.chief||t.inv)return;
- z.hit=s.t;z.dealt=hurt(s,t,s.hero,150,true,1,true,false,1)
+ z.hit=s.t;z.dealt=hurt(s,t,s.hero,z.blade975||150,true,1,true,false,1)
 }
 
 // One opening throw. Target locks before release. Once airborne the shield is independent.

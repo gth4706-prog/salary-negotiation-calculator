@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9740',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9750',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -3814,6 +3814,12 @@ function pace936(b,guard){
  poly([x-6,45,x,38,x+6,45],'#ffce55',ink,1.5);
  text('최고 '+seconds936(v.old),690,16,16,'#ffce55')
 }
+function loot975(d){
+ var z=d.cross855,l=d.loot909,n=z&&z.saved975||l&&l.saved||0;
+ var first=n?'첫 방어 '+n:z&&z.carry975?'방패 보존':l&&l.at?'방패 장착':'';
+ var second=!z||!z.pick?'':z.pick===1?(z.hit?'승선검 +'+z.dealt:'승선검 미사용'):z.saved?'선체 방패 흡수 '+z.saved:'선체 방패 미사용';
+ return first&&second?first+'  ·  '+second:first||second||'획득 없음'
+}
 function podium936(){if(chart971)return routes971();
  var v=race936,d=s.duel,amber='#ffce55',teal='#69f0ce';
  ocean();cabin811(70,22,820,433);
@@ -3827,7 +3833,7 @@ function podium936(){if(chart971)return routes971();
  var title=v.old?'이전 최고':'구간 시간',cuts=[1000,500,0],names=['방패수 격파','선장 체력 절반','선장 격파'];
  if(log){
   var z=d.cross855;
-  var lines=[['무피해',s.damage[1]?'받은 피해 '+s.damage[1]:'성공'],['폭약 활용',d.blocks||d.bombs?'성공':'미사용'],['반격',(d.returns||0)+'회   ·   '+(d.returnDamage||0)+' 피해'],['전리품',z&&z.pick?(z.pick===1?'승선검  +'+(z.dealt||0):'방패 흡수  '+z.saved):'획득 없음']];
+  var lines=[['무피해',s.damage[1]?'받은 피해 '+s.damage[1]:'성공'],['폭약 활용',d.blocks||d.bombs?'성공':'미사용'],['반격',(d.returns||0)+'회   ·   '+(d.returnDamage||0)+' 피해'],['전리품',loot975(d)]];
   lines.forEach(function(q,j){var y=151+j*34;box(360,y-17,430,1,'#447280');text(q[0],370,y,18,aqua,'left');text(q[1],773,y,19,q[1]==='성공'?teal:milk,'right')})
  }else{
  text(v.old?'이번 기록':'누적 시간',567,145,16,aqua);text(title,718,145,16,aqua);
@@ -4832,7 +4838,7 @@ function end852(reason){
  var l=log852;if(!l)return;
  var t=performance.now(),visible=visible852();
  if(visible)l.paths[l.path]+=Math.max(0,t-l.at);
- var r={v:1,rev906:906,build907:'9.74.0',count906:l.count906,bad906:l.bad906,long896:l.long896.slice(),mixed895:stats852(l.mixed895),fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
+ var r={v:1,rev906:906,build907:'9.75.0',count906:l.count906,bad906:l.bad906,long896:l.long896.slice(),mixed895:stats852(l.mixed895),fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
   pending:l.guest?orders.length:0,silence:l.guest&&visible?Math.round(t-(l.snap==null?(l.visibleAt||l.start):l.snap)):0};
  ['rtt','frame','gap','move','act'].forEach(function(k){r[k]=stats852(l[k])});
  if(l.guest){r.skip923=l.skip923+l.draw923.length+l.queue.filter(function(w){return w[2]==='act'}).length;r.action970=l.action970.map(function(a){return a.map(stats852)});r.timing923=l.timing923.map(function(a){return a.map(stats852)})}

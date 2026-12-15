@@ -757,9 +757,9 @@ function stamp959(b){
  box(x-2,y-8,4,16,tone);box(x-8,y-2,16,4,tone)
 }
 function beyond967(b){
- if(b.power!==100||b.role!==1||!b.duel||!b.direct)return false;
+ if(b.power!==100||!b.duel||!b.direct)return false;
  var spec=Tide.fin839(b);
- return !!(spec.far&&bow967(b))
+ return !!(spec.far&&reach968(b))
 }
 function helm(b){
  var phase955=hint956(b),smoke=smoke959(b);
@@ -2081,11 +2081,14 @@ function crown921(x,y,c){
 }
 // Outside basic range, keep the notice on its own button. A distant
 // captain may still be a valid Hawk Eye target. Never disable input.
-function bow967(b){
- if(!b.direct||b.role!==1||!b.duel||b.over||b.drill834||b.shield814||b.duel.leap||b.run822||b.duel.elite||b.practice910||side)return null;
+function bow967(b){return b.role===1?reach968(b):null}
+function reach968(b){
+ if(!b.direct||b.role<0||b.role>3||!b.duel||b.over||b.drill834||b.duel.leap||b.run822||b.duel.elite||b.practice910||side)return null;
  var u=Tide.nearest(b);
- if(!u||!u.hp||u.inv||u!==b.chief)return null;
- return Tide.bow849(b,u)
+ if(!u||!u.hp||u.inv||u!==(b.shield814?b.teams[0]:b.chief))return null;
+ if(b.role===1)return Tide.bow849(b,u);
+ var d=Tide.d(b.hero,u),r=Tide.jobs[b.role][5];
+ return {distance:d,hi:r,band:d>r?1:-1}
 }
 function arrow967(x,y,far,boost){
  at(x,y,.93,-.74,function(){
@@ -2097,20 +2100,48 @@ function arrow967(x,y,far,boost){
   if(far)poly([29,-10,29,10],null,col,3)
  })
 }
+function frost968(x,y,far){
+ at(x,y,1,0,function(){
+  var edge=far?'#8097af':'#59d0fc',light=far?'#c2d2da':'#eaffff';
+  poly([0,-21,15,-1,0,20,-15,-1],edge,ink,3);
+  poly([0,-19,0,3,-13,-1],light);
+  poly([0,3,13,-1,0,17],far?'#97a9bd':'#2781c8');
+  poly([0,-19,13,-1,0,3],far?'#aebfce':'#8ae9ff');
+  poly([-22,-13,-20,-8,-15,-6,-20,-4,-22,1,-24,-4,-29,-6,-24,-8],light,ink,1.5)
+ })
+}
+function fist968(x,y,far){
+ at(x,y,.91,-.18,function(){
+  var col=far?'#a5b7cb':'#ffce66',light=far?'#c2d2da':'#fff0ba';
+  poly([-16,-6,18,-6,17,8,11,14,11,19,-11,19,-11,14,-17,8],col,ink,3);
+  for(var i=0;i<4;i++){
+   var l=-17+i*9,h=i===1?-19:i===2?-17:-14;
+   box(l,h,9,14,light,ink,2)
+  }
+  poly([-19,7,-20,-4,-14,-8,1,-7,1,0,-9,2,-8,8],col,ink,2.5);
+  box(-12,13,25,7,far?'#8da7b7':'#62e6d1',ink,2)
+ })
+}
 function trigger88(b){
  if(!b.direct||side||b.practice910||drill834&&drill834.lesson873)return;
  var h=b.hero,x=580,y=344,held=fire88&&!fire88.cancel,cancel=fire88&&fire88.cancel;
  var step=h.combo%3,strong=step===2;
- var bow=bow967(b),far=bow&&bow.band>0&&!cancel,boost=bow&&!bow.band&&!cancel;
- var title=cancel?'취소':far?(beyond967(b)?'공격':'사거리 밖'):strong?'강타':'공격';
+ var reach=reach968(b),far=reach&&reach.band>0&&!cancel,boost=b.role===1&&reach&&!reach.band&&!cancel;
+ var title=cancel?'취소':far?(held&&!fire88.aimed&&!online?'접근 시 공격':beyond967(b)?'공격':'사거리 밖'):strong?'강타':'공격';
  if(held)y+=3;
  button921(x,y,50,far?'#617c93':cancel?'#616f80':held?'#a32928':'#ff8256',far?'#294057':cancel?'#273442':held?'#7f2129':'#c52c32',far?'#aecbdb':strong||boost?'#ffce52':'#ffdf95',held);
- if(h.atk)ring(x,y,46,Math.max(0,1-h.atk/Tide.jobs[b.role][7]),'#fff5ca');
+ if(far&&held&&!fire88.aimed&&!online){
+  // Last 150 world units of approach. Same scale across roles.
+  var fill968=Math.max(0,1-(reach.distance-reach.hi)/150);
+  if(fill968>0)ring(x,y,46,fill968,'#82e9e4')
+ }else if(h.atk)ring(x,y,46,Math.max(0,1-h.atk/Tide.jobs[b.role][7]),'#fff5ca');
  else if(drawing964(b)&&fire88.aimed)ring(x,y,46,Math.max(0,(time-fire88.start)/.25),'#ffdc6b');
  if(b.role===1)arrow967(x,y-11,far,boost);
- else blade921(x,y-11,'#fffbe6');
- text(title,x,y+22,19,far?ink:'#551d2b');
- text(title,x,y+20,19,'#fffbe6');
+ else if(b.role===2)frost968(x,y-11,far);
+ else if(b.role===3)fist968(x,y-11,far);
+ else blade921(x,y-11,far?'#c2d2da':'#fffbe6');
+ text(title,x,y+22,title.length>5?15:19,far?ink:'#551d2b');
+ text(title,x,y+20,title.length>5?15:19,'#fffbe6');
  for(var i=-1;i<=1;i++)oval(x+i*15,y-44+Math.abs(i)*3,5,5,i+1<step?'#ffce52':ink,'#fff0ca',1.5)
 }
 
@@ -3125,16 +3156,16 @@ function drawing964(b){
  return !!(f&&!f.used&&!f.cancel&&b&&b.direct&&b.fleet866&&(b.role===1||b.role===2)&&
   (f.aimed||f.drift964)&&time-f.start<.25)
 }
-function waitArrow967(b){
+function waitContact968(b){
  if(!fire88||fire88.aimed||fire88.cancel||online||!b||time-fire88.start<=.075)return false;
- var range=bow967(b);
+ var range=reach968(b);
  return !!(range&&range.band>0)
 }
 function held922(b){
  if(drawing964(b))return false;
  // Holding basic fire while closing the gap must not start a six-tick
- // miss cooldown outside arrow range. Explicit directional shots are unchanged.
- if(waitArrow967(b))return false
+ // miss cooldown outside basic range. Explicit directional shots are unchanged.
+ if(waitContact968(b))return false
  if(!fire88||fire88.cancel||!b||!b.direct||b.over||b.intro866||time-fire88.start<=.075)return false;
  var h=b.hero;
  var lead=online&&!host&&motion824?Math.max(0,Math.min(5,Math.floor(rtt/67))):0;
@@ -3537,7 +3568,7 @@ function unlock918(){
 }
 function lift(e){if(e.type==='pointerup'&&sound&&(!audio||audio.state!=='running'||!bank814))unlock918();if(seek931(e,2)||touch897(e,2))return;if(end887(e))return;if(opening885&&opening885.pointer===e.pointerId){if(e.type==='pointerup')scrub885(e);opening885.pointer=null;return}if(haul884){drop884(e);return}
  if(fire88&&fire88.id===e.pointerId){
-  if(e.type==='pointerup'&&!quit&&!fire88.used){fireMove88(e);if(!fire88.cancel&&!waitArrow967(ghost||s))use(20,fire88.dx,fire88.dy)}
+  if(e.type==='pointerup'&&!quit&&!fire88.used){fireMove88(e);if(!fire88.cancel&&!waitContact968(ghost||s))use(20,fire88.dx,fire88.dy)}
   fire88=null;return
  }if(tap&&tap.id===e.pointerId){commandEnd(e);return}
  if(cast&&cast.id===e.pointerId){

@@ -569,6 +569,37 @@ function prompt866(b){
  if(b.hit866>b.t||b.duel&&b.duel.return826&&b.t-b.duel.return826.t<45)return ['반격  ·  회피 충전','반격  ·  필살기 충전','반격  ·  둔화','반격  ·  체력 회복'][b.role];
  return ''
 }
+// The first captain attack sets the route medal. Keep one cue in the
+// existing footer and defer to the real skill state when a reply opens.
+function opener920(b){
+ var m=b.duel,a=m&&m.attack;
+ if(!m||!a||b.over||b.drill834||b.run822||m.elite||m.attacks||b.shield814||side||!simple870(b)||screenId!=='play')return '';
+ if(queued887||slide887||wait887(b)||a.tap842)return '';
+ if(Tide.link842(b))return '반격 누르기';
+ var left=a.due-b.t,danger=Tide.danger816(a,b.hero);
+ if(a.kind===1){
+  if(m.throwing)return '차단 후 반격';
+  if(Tide.keg816(b))return '돌진 차단 누르기';
+  if(left<=0)return '';
+  return !danger?'안전':cue868(b)?'지금 회피':'옆으로 이동'
+ }
+ if(left<=0)return '';
+ if(a.kind===2){
+  if(Tide.d(b.hero,b.chief)<=82)return a.outside826?'안쪽 유지':'안전';
+  if(left*5.45+82<Tide.d(b.hero,b.chief))return !danger?'안전':cue868(b)?'지금 회피':'고리 밖으로 이동';
+  return '선장에게 붙기'
+ }
+ if(!danger)return '안전';
+ if(b.cd[0]||b.lunge)return '원 밖으로 이동';
+ return cue868(b)?'지금 회피':'금색에 회피 누르기'
+}
+function guide920(b,line){
+ var a=b.duel.attack;
+ if(a.kind===0&&(line==='지금 회피'||line==='금색에 회피 누르기')){
+  meter920(line,a,b.t,7);return
+ }
+ text(line,317,434,22,line==='안전'||line==='안쪽 유지'?aqua:gold)
+}
 function shield919(b){
  var q=b.duel&&b.duel.disc862;
  if(!q||b.over||b.drill834||q.cancel||!simple870(b))return '';
@@ -579,11 +610,15 @@ function shield919(b){
  return catch862(b)?'지금 받아치기':'금색에 회피 누르기'
 }
 function guide919(b,line){
- var q=b.duel.disc862,x=317,hot=catch862(b),safe=line==='안전'||line==='방패 반격';
+ var q=b.duel.disc862,x=317,safe=line==='안전'||line==='방패 반격';
  if(safe||b.cd[0]||b.lunge){
   text(line,x,434,22,safe?aqua:'#ffab90');return
  }
- var l=x-116,y=443,w=232,begin=l+w*(q.span-14)/q.span,pos=l+w*(b.t-q.t)/q.span;
+ meter920(line,q,b.t,14)
+}
+function meter920(line,q,t,windowTicks){
+ var x=317,hot=q.due-t<=windowTicks,span=q.due-q.t;
+ var l=x-116,y=443,w=232,begin=l+w*(span-windowTicks)/span,pos=l+w*(t-q.t)/span;
  text(line,x,418,22,hot?gold:milk);
  rim(l-2,y-2,w+4,16,ink,ink,2);
  box(l,y,w,12,'#466477');box(begin,y,l+w-begin,12,'#ffbf39');
@@ -3141,6 +3176,8 @@ function hud814(b){
   text(drill834.prepare873?'금색 회피에서 반격까지 밀기':label877(b),390,433,22,gold)
  }else if(b.drill834||b.trip.crab||b.deck827||b.duel&&b.duel.elite){
   text(focus,b.duel?317:364,418,b.duel?20:22,milk);text(tip,b.duel?317:364,451,b.duel?16:19,tip.indexOf('위험')===0?'#ff9273':gold)
+ }else if(opener920(b)){
+  guide920(b,opener920(b))
  }else if(shield919(b)){
   guide919(b,shield919(b))
  }else{
@@ -3179,7 +3216,7 @@ function hud814(b){
  });
  var sh=b.shatter817,msg=b.leech817>b.t&&b.heal817?'+'+b.heal817:b.far817>b.t?'원거리 명중':b.parry817>b.t?'회피 충전':sh&&b.t-sh.t<18?'쇄빙':'';
  var bowHUD849=b.role===1&&b.duel&&!b.over&&!b.drill834;
- if(bowHUD849&&!b.shield814)sight849(b,u);
+ if(bowHUD849&&!b.shield814&&!opener920(b)&&!Tide.ready826(b)&&!Tide.link842(b))sight849(b,u);
  else if(msg&&!b.over&&!simple870(b)){tag(20,66,136,34,ink);text(msg,88,83,18,aqua)}
  var kill=recent.find(function(f){return f[10]&&f[8]!==3&&b.t-f[1]<44});
  if(!simple870(b)&&!bowHUD849&&!msg&&kill&&kill[8]!==2){tag(18,68,177,38,ink);text(kill[11]+' 처치  ×'+b.kills,106,87,20,gold)}
@@ -3225,7 +3262,7 @@ function danger815(b){if(b.over)return;
  var p=Math.min(1,(t-a.t)/(a.due-a.t)),col='#a5192b';
  if(a.kind===0){
   warn(a.x,a.y,95,p,false,simple870(b));
-  if(b.duel.flag850&&b.duel.plates&&a.due-t<=7)oval(a.x,a.y,95,95,null,'#ffcd38',4)
+  if((b.duel.flag850&&b.duel.plates&&a.due-t<=7)||opener920(b)==='지금 회피')oval(a.x,a.y,95,95,null,'#ffcd38',4)
  }
  if(a.kind===1){
   mTarget815(b,a);
@@ -3239,7 +3276,7 @@ function danger815(b){if(b.over)return;
  if(a.kind===2){
   g.beginPath();g.arc(a.x,a.y,200,0,Math.PI*2);if(!a.outer)g.arc(a.x,a.y,82,0,Math.PI*2,true);g.fillStyle='#ef2c4354';g.fill('evenodd');
   oval(a.x,a.y,200,200,null,col,3);oval(a.x,a.y,82,82,a.outer?null:'#23cdae33',a.outer?null:'#14786f',4);
-  if(b.duel.flag850&&b.duel.plates&&Tide.d(b.hero,a)>82){
+  if((b.duel.flag850&&b.duel.plates||opener920(b)==='선장에게 붙기')&&Tide.d(b.hero,a)>82){
    at(a.x,a.y,1,Math.atan2(b.hero.y-a.y,b.hero.x-a.x),function(){
     for(var j=0;j<2;j++){
      var k=101+j*21;

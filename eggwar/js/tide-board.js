@@ -1335,7 +1335,7 @@ function crew89(b){
  var men=b.teams.filter(function(u){return u.hp>0});
  men.concat([b.hero,b.chief]).forEach(function(u){
   var big=u===b.hero||u===b.chief||u.kind===4;
-  occupied89.push({x:u.x,y:u.y-(big?17:9),w:big?28:18,h:big?34:23})
+  var place=b.fleet866&&offset870(u,b);occupied89.push({x:u.x+(place?place[0]:0),y:u.y+(place?place[1]:0)-(big?17:9),w:big?28:18,h:big?34:23})
  });
  b.blasts.forEach(function(v){
   occupied89.push({x:v[0],y:v[1],w:13,h:14});
@@ -1348,12 +1348,13 @@ function crew89(b){
   if(!side&&!Tide.target866(b)){
    var enemy870=Tide.target866(b)||Tide.nearest(b);
    if(enemy870!==b.chief&&enemy870.hp&&enemy870.hp<enemy870.max&&Tide.d(h,enemy870)<Tide.jobs[b.role][5]+36){
-    var barY=enemy870.y<126?enemy870.y+31:enemy870.y-45;
-    if(!occupied89.some(function(p){return Math.abs(p.x-enemy870.x)<p.w+17&&Math.abs(p.y-barY)<p.h+4})){
-     occupied89.push({x:enemy870.x,y:barY,w:17,h:4});
-     box(enemy870.x-15,barY,30,4,ink,ink,2);
-     box(enemy870.x-15,barY,30*(enemy870.hp+chip916(b,enemy870))/enemy870.max,4,milk);
-     box(enemy870.x-15,barY,30*enemy870.hp/ enemy870.max,4,'#ff7464')
+    var barOff=offset870(enemy870,b),barX=enemy870.x+(barOff?barOff[0]:0),baseY=enemy870.y+(barOff?barOff[1]:0);
+    var barY=baseY<126?baseY+31:baseY-45;
+    if(!occupied89.some(function(p){return Math.abs(p.x-barX)<p.w+17&&Math.abs(p.y-barY)<p.h+4})){
+     occupied89.push({x:barX,y:barY,w:17,h:4});
+     box(barX-15,barY,30,4,ink,ink,2);
+     box(barX-15,barY,30*(enemy870.hp+chip916(b,enemy870))/enemy870.max,4,milk);
+     box(barX-15,barY,30*enemy870.hp/ enemy870.max,4,'#ff7464')
     }
    }
   }
@@ -1417,7 +1418,7 @@ function damageLabels(b){
  }
  list.sort(function(a,b){return (!!b.f[10]-!!a.f[10])*8+weight(b.f)-weight(a.f)}).slice(0,learning810()?3:6).forEach(function(q){
  var f=q.f,t=q.t,k=weight(f),taken=(f[8]===3)!==!!side;
- var x=f[4]+(taken?-1:1)*59,y=f[5]-43;
+ var shift=b.fleet866&&spread934&&spread934.b===b&&spread934.map[f[8]];var x=f[4]+(shift?shift[0]:0)+(taken?-1:1)*59,y=f[5]+(shift?shift[1]:0)-43;
  if(y<91)y=f[5]+39;
  var seat=seat89(x,y-(k===3?10:0),q.sum>=100?42:31,k===3||!b.trip&&f[10]?26:16,f);if(!seat)return;x=seat.x;y=seat.y+(k===3?10:0)-(calm?0:7*t);
  var n=(k?22+3*k:18)*(1+(calm?.07:.29)*Math.max(0,1-t*5));
@@ -1644,9 +1645,9 @@ function tips901(b,units){
  var p=Tide.aim901(b,cast.dx,cast.dy);
  units.forEach(function(u){
   if(p.ids.indexOf(u.id)<0)return;
-  var y=u.y-7;
+  var off=offset870(u,b),y=u.y-7+(off?off[1]:0);
   for(var k=-1;k<=1;k+=2){
-   var x=u.x+25*k;
+   var x=u.x+25*k+(off?off[0]:0);
    poly([x+8*k,y-8,x,y,x+8*k,y+8],null,ink,7);
    poly([x+8*k,y-8,x,y,x+8*k,y+8],null,'#ffce47',3)
   }
@@ -1966,7 +1967,53 @@ function sample875(){
  a.x+=dx*k;a.y+=dy*k;a.at=now;a.vx=vx;a.vy=vy
 }
 
+// Presentation only. Pin the controller. Ease contact offsets once per tick.
+var spread934=null;
+function space934(b){
+ if(!b.fleet866||b.intro866||b.over||!b.hero.hp||!b.chief.hp){spread934=null;return}
+ var old=spread934,dt=old?b.t-old.t:-1;
+ if(old&&old.b===b&&dt===0&&old.match===match)return;
+ var keep=old&&old.match===match&&old.screen===screenId&&dt>=0&&dt<=4&&(old.b===b||online&&b===ghost);
+ var all=[b.hero,b.chief].concat(b.teams),list=[],map={};
+ for(var i=0;i<all.length;i++){
+  var u=all[i];if(!u.hp)continue;
+  var prior=keep&&old.map[u.id],x=u.x,y=u.y-(i<2?12:6);
+  var dx=prior?prior[0]:0,dy=prior?prior[1]:0;
+  list.push({u:u,x:x,y:y,r:i<2?23:15,cap:i===0?0:26,dx:dx,dy:dy,px:dx,py:dy})
+ }
+ for(var pass=0;pass<4;pass++){
+  for(i=0;i<list.length;i++){
+   var v=list[i];v.dx*=.76;v.dy*=.76
+  }
+  for(i=0;i<list.length;i++)for(var j=i+1;j<list.length;j++){
+   var a=list[i],z=list[j],vx=z.x+z.dx-a.x-a.dx,vy=(z.y+z.dy-a.y-a.dy)*.81,reach=a.r+z.r;
+   if(vx*vx+vy*vy>=reach*reach)continue;
+   if(vx*vx+vy*vy<.01){vx=j%2?1:-1;vy=i%2?.6:-.6}
+   var dist=Math.sqrt(vx*vx+vy*vy),force=(reach-dist)/dist,share=i===0?0:i===1?.22:.5;
+   a.dx-=share*force*vx;a.dy-=share*force*vy;
+   z.dx+=(1-share)*force*vx;z.dy+=(1-share)*force*vy
+  }
+  for(i=1;i<list.length;i++){
+   var q=list[i],len=Math.hypot(q.dx,q.dy);
+   if(len>q.cap){q.dx*=q.cap/len;q.dy*=q.cap/len}
+   q.dy=Math.max(Math.min(0,94-q.u.y),Math.min(Math.max(0,348-q.u.y),q.dy))
+  }
+ }
+ for(i=1;i<list.length;i++){
+  var n=list[i],mx=n.dx-n.px,my=n.dy-n.py,d=Math.hypot(mx,my),max=keep?dt*4:50;
+  if(d>max){n.dx=n.px+mx*max/d;n.dy=n.py+my*max/d}
+  if(n.dx*n.dx+n.dy*n.dy>.04)map[n.u.id]=[n.dx,n.dy]
+ }
+ spread934={b:b,t:b.t,map:map,match:match,screen:screenId}
+}
+function shift934(u,b){
+ return typeof spread934!=='undefined'&&spread934&&spread934.b===b&&spread934.t===b.t&&u.hp&&spread934.map[u.id]
+}
 function offset870(u,b){
+ var p=motion934(u,b),q=shift934(u,b);
+ return q?(p?[q[0]+p[0],q[1]+p[1]]:q):p
+}
+function motion934(u,b){
  if(online&&!host&&b===ghost&&b.fleet866&&u===b.hero){
   if(!trail875||screenId!=='play'||quit||calm||b.over||!u.hp||u.hit||u.roll||u.stun||b.lunge)return null;
   return [trail875.x-u.x,trail875.y-u.y]
@@ -2255,7 +2302,7 @@ function marks914(b,prime){
  if(!prime)return;
  b.teams.concat(b.chief).forEach(function(u){
   if(!u.hp||!u.wind||u.stun||Tide.d(b.hero,{x:u.ax,y:u.ay})>=u.rad)return;
-  var x=u.x,y=u.y+(u===b.chief?32:30),w=u===prime?19:13;
+  var off=offset870(u,b),x=u.x+(off?off[0]:0),y=u.y+(off?off[1]:0)+(u===b.chief?32:30),w=u===prime?19:13;
   box(x-w,y-3,w*2,6,'#631f2b',ink,2);
   box(x-w,y-3,w*2*(1-u.wind/(b.class930&&u.shots930%2===0?15:b.windTicks||10)),6,u===prime?'#ff563f':'#ff9a55');
   if(u===prime)poly([x-7,y+5,x+7,y+5,x,y+12],'#ff493c',ink,2)
@@ -2274,7 +2321,7 @@ function gains933(b,labels){
   var fade=Math.min(1,(21-age)/6);
   if(labels){
    if(a.length>3){
-    var cx=u.x,cy=u.y+27;
+    var off=offset870(u,b),cx=u.x+(off?off[0]:0),cy=u.y+(off?off[1]:0)+27;
     g.save();g.globalAlpha*=fade;
     oval(cx,cy,8,8,'#075747',ink,1);
     poly([cx-5,cy,cx+5,cy],null,'#9effb4',3);
@@ -2287,8 +2334,8 @@ function gains933(b,labels){
    g.save();g.globalAlpha*=fade;
    oval(x,y,r,r*.38,null,'#0c493e',5);oval(x,y,r,r*.38,null,'#66ff9d',3);
    if(!calm&&age<10){
-    var m=b.teams[3],dist=Math.hypot(m.x-x,m.y-y);
-    if(m.hp&&dist>48)at(x,y,1,Math.atan2(m.y+12-y,m.x-x),function(){
+    var m=b.teams[3],md=offset870(m,b),mx=m.x+(md?md[0]:0),my=m.y+(md?md[1]:0),dist=Math.hypot(mx-x,my-y);
+    if(m.hp&&dist>48)at(x,y,1,Math.atan2(my+12-y,mx-x),function(){
      var end=r+(dist-18-r)*(1-age/10);
      poly([r,0,end,0],null,'#14604c99',5);poly([r,0,end,0],null,'#80ffb7',2)
     })
@@ -2297,12 +2344,12 @@ function gains933(b,labels){
   }
  }
  if(!best)return;
- var px=best.x,py=best.y,seat=seat89(px,py-52,24,13,[0,0,0,0,px,py]);
+ var delta=offset870(best,b),px=best.x+(delta?delta[0]:0),py=best.y+(delta?delta[1]:0),seat=seat89(px,py-52,24,13,[0,0,0,0,px,py]);
  if(!seat)return;
  // A heal number between two bodies can look like the wrong sailor gained HP.
  var gap=Math.hypot(seat.x-px,seat.y-py);
  if(gap>78||b.teams.concat(b.hero,b.chief).some(function(v){
-  return v.hp&&v!==best&&Math.hypot(seat.x-v.x,seat.y-v.y)<gap+4
+  var dv=offset870(v,b);return v.hp&&v!==best&&Math.hypot(seat.x-v.x-(dv?dv[0]:0),seat.y-v.y-(dv?dv[1]:0))<gap+4
  }))return;
  g.save();g.globalAlpha*=k;
  at(px,py,1,Math.atan2(seat.y-py,seat.x-px),function(){
@@ -2316,7 +2363,7 @@ function crew932(b,prime){
  if(b.intro866||b.over)return;
  var u=b.teams[1],a=b.teams[2],m=b.teams[3],h=b.hero,tone=side?aqua:'#ff774e';
  if(u&&u.hp&&u.rush&&!u.stun){
-  at(u.x,u.y+9,1,Math.atan2(h.y-u.y,h.x-u.x),function(){
+  var dashOff=shift934(u,b);at(u.x+(dashOff?dashOff[0]:0),u.y+9+(dashOff?dashOff[1]:0),1,Math.atan2(h.y-u.y,h.x-u.x),function(){
    var len=calm?32:36+Math.min(6,22-u.rush)*4;
    for(var i=-1;i<=1;i+=2){
     poly([-len,13*i,-10,6*i,-16,14*i],tone,ink,1.5);
@@ -2325,8 +2372,8 @@ function crew932(b,prime){
   })
  }
  if(a&&a.hp&&a.wind&&!a.stun){
-  var dx=a.ax-a.x,dy=a.ay-a.y,end=Math.hypot(dx,dy)-a.rad-4;
-  if(end>45)at(a.x,a.y,1,Math.atan2(dy,dx),function(){
+  var arrowOff=shift934(a,b),ax=a.x+(arrowOff?arrowOff[0]:0),ay=a.y+(arrowOff?arrowOff[1]:0);var dx=a.ax-ax,dy=a.ay-ay,end=Math.hypot(dx,dy)-a.rad-4;
+  if(end>45)at(ax,ay,1,Math.atan2(dy,dx),function(){
    g.globalAlpha*=a===prime?.95:.58;
    var p=calm?end:32+(end-32)*(1-Math.min(1,a.wind/(b.class930&&a.shots930%2===0?15:b.windTicks||12)));
    for(var j=22;j<end-4;j+=14){
@@ -2337,8 +2384,8 @@ function crew932(b,prime){
   })
  }
  if(m&&m.hp&&m.sw>0&&m.sw<=7&&m.atk>=39){
-  var y=m.y-25-(calm?4:7-m.sw)*1.6;
-  at(m.x+16,y,1,0,function(){
+  var healOff=shift934(m,b),y=m.y+(healOff?healOff[1]:0)-25-(calm?4:7-m.sw)*1.6;
+  at(m.x+16+(healOff?healOff[0]:0),y,1,0,function(){
    if(!calm)oval(0,0,10+(7-m.sw)*.7,10+(7-m.sw)*.7,null,'#0d8558a8',2);
    poly([-3,-8,3,-8,3,-3,8,-3,8,3,3,3,3,8,-3,8,-3,3,-8,3,-8,-3,-3,-3],'#74ffab',ink,2)
   })
@@ -2412,7 +2459,7 @@ function shield881(b){
   var target=b.direct&&fire88?Tide.reticle88(b,Math.round(fire88.dx),Math.round(fire88.dy)).target:Tide.nearest(b);
   if(!brace&&!Tide.intercept881(b,target))return
  }
- var x=impact?v[1]:u.x,y=impact?v[2]:u.y,angle=impact?v[4]:Math.atan2(b.hero.y-y,b.hero.x-x);
+ var sh=offset870(u,b),x=(impact?v[1]:u.x)+(sh?sh[0]:0),y=(impact?v[2]:u.y)+(sh?sh[1]:0),angle=impact?v[4]:Math.atan2(b.hero.y-y,b.hero.x-x);
  g.save();g.translate(x,y-5);g.rotate(angle);g.lineCap='round';
  var r=26+(impact&&!calm?3*(1-age/10):0);
  for(var k=0;k<2;k++){
@@ -2432,7 +2479,8 @@ function shield881(b){
 function contact871(b,f){
  if(!f)return;
  var age=b.t-f[1],taken=(f[8]===3)!==!!side;
- var x=f[4],y=f[5]-6,dx=x-f[2],dy=f[5]-f[3],len=Math.hypot(dx,dy);
+ var receiver=b.fleet866&&b.teams.concat(b.chief).filter(function(u){return u.id===f[8]})[0],off=receiver&&shift934(receiver,b);
+ var x=f[4]+(off?off[0]:0),y=f[5]-6+(off?off[1]:0),dx=x-f[2],dy=f[5]-f[3],len=Math.hypot(dx,dy);
  var kind=f[8]===3?4:b.role,heavy=f[7]||f[10]||f[9]>=6;
  var elapsed=age+(screenId==='play'?Math.max(0,Math.min(1,clock*.03)):0);
  var lock=heavy?1.45:.8;
@@ -2484,7 +2532,7 @@ function contactsArt871(b){
 
 function board(){
  var b=ghost||s,h=b.hero,c=b.chief,job=Tide.jobs[b.role],i;
- g.save();hitCamera();if(b.duel)shore815(b);else harbor88(!!(b.trip&&b.trip.crab),b.map);
+ space934(b);g.save();hitCamera();if(b.duel)shore815(b);else harbor88(!!(b.trip&&b.trip.crab),b.map);
  stage871(b);if(b.duel&&b.duel.loot909&&!b.duel.loot909.at)salvage909(b);
  if(b.herb882&&b.herb882.due&&!b.over){
   var med=b.teams[3],timer=1-(b.herb882.due-b.t)/15;
@@ -2534,7 +2582,7 @@ function board(){
  if(b.riposte>b.t)ring(h.x,h.y,39,(b.riposte-b.t)/54,gold);
  if(b.duel){trail826(b);art839(b)}if(b.deck827){b.blasts.forEach(function(v){if(v[7])incoming827(b,v)});volley827(b)}
  if(b.fleet866){crew932(b,prime870);gains933(b,false)}
- var self=side?c:h;units.concat(h).sort(function(a,b){return a.y-b.y}).forEach(function(u){if(u===self)return;var crowded=u!==h&&u!==c&&(Tide.d(u,h)<38||Tide.d(u,c)<38);if(crowded){g.save();g.globalAlpha=.63}drawActor870(u,b);if(crowded)g.restore()});
+ var self=side?c:h;units.concat(h).sort(function(a,b){return a.y-b.y}).forEach(function(u){if(u===self)return;var crowded=u!==h&&u!==c&&(Tide.d(u,h)<38||Tide.d(u,c)<38)&&!shift934(u,b);if(crowded){g.save();g.globalAlpha=.63}drawActor870(u,b);if(crowded)g.restore()});
  if(trial878&&side&&b.fleet866&&!b.intro866){
   var moved878=b.teams[tests878[trial878.i][2]];
   if(moved878.hp){

@@ -97,7 +97,11 @@ function connect(){
  if(setting||onlyWS||!window.RTCPeerConnection)return;setting=true;
  Promise.race([fetch(base+'/ice',{cache:'no-store',headers:ticket?{Authorization:'Bearer '+ticket}:{}}).then(function(r){return r.json()}).catch(ignore),new Promise(function(done){setTimeout(done,1250)})]).then(function(data){
  if(dead)return;
- pc=new RTCPeerConnection({iceServers:data&&data.iceServers||[],iceTransportPolicy:forceTurn?'relay':'all'});
+ // Use the same public STUN fallback as arena-room when the ticket response
+ // is late. Never invent TURN credentials, retry issuance, or override relay-only.
+ var servers=data&&Array.isArray(data.iceServers)?data.iceServers:[];
+ if(!servers.length&&!forceTurn)servers=[{urls:['stun:stun.cloudflare.com:3478']}];
+ pc=new RTCPeerConnection({iceServers:servers,iceTransportPolicy:forceTurn?'relay':'all'});
  pc.onicecandidate=function(e){if(e.candidate)relay({sig:{c:e.candidate}})};
  pc.ondatachannel=function(e){bind(e.channel)};
  ice=true;queue.forEach(signal);queue=[];

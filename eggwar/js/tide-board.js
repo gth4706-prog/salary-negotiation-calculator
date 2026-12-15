@@ -1801,7 +1801,9 @@ function board(){
  }
  if(!b.over&&netActive836(b))netHud836(b);else if(!b.over&&b.lane846&&!b.offer&&!(b.call>b.t))hint846(b);if(b.trip&&b.trip.crab)crabNote(b);if(side&&b.fleet866){
   rail811(397,83,false);
-  text('자동 전투',112,438,20,gold);
+  var shield874=b.teams[0],active874=shield874.hp&&b.chief.hp&&Tide.d(shield874,b.chief)<146;
+  text(active874?'호위 중':shield874.hp?'호위 거리 밖':'방패 전사',114,427,19,active874?aqua:milk);
+  text(active874?'대장 피해 −36%':'자동 전투',114,454,16,active874?gold:'#afc6ce');
   b.teams.slice(0,4).forEach(function(v,i){
    var x=245+173*i;
    g.save();if(!v.hp)g.globalAlpha=.32;

@@ -2493,6 +2493,32 @@ function pace907(now,ms){
   if(ms<=8){if(++fast907>=8)rest872=0}else fast907=0
  }
 }
+// Only throttle repeat fire. Single taps, aim updates and wire retries remain independent.
+function held922(b){
+ if(!fire88||fire88.cancel||!b||!b.direct||b.over||b.intro866||time-fire88.start<=.075)return false;
+ var h=b.hero;
+ var lead=online&&!host&&motion824?Math.max(0,Math.min(5,Math.floor(rtt/67))):0;
+ if(!h.hp||h.atk||h.roll>lead||h.stun>lead||b.lunge||b.duel&&b.duel.leap)return false;
+ var m=motion824;
+ if(online&&!host&&m){
+  if(m.age>9)return false;
+  if(m.shot922>m.ack&&lag<m.next922)return false
+ }
+ return true
+}
+function repeat922(b){
+ var n=seq;
+ use(20,fire88.dx,fire88.dy);
+ if(!fire88)return;
+ if(online&&!host&&motion824){
+  if(seq===n)return;
+  motion824.shot922=seq;
+  motion824.next922=lag+Math.max(1,b.hero.atk)
+ }
+ fire88.used=true
+}
+
+
 function frame(now){
  time=now/1000;if(screenId==='pick'&&rival869)tick915();if(trial911)tick911(now-stamp);if(screenId==='opening885')tick885(now-stamp);if(screenId==='strike'&&now>=finishAt)result();if(screenId==='replay'&&film854){if(film854.trial899&&film854.pause&&!unavailable829())run899(film854.trial899);if(film854.practice)advance897(film854.practice,now-stamp);else if(!film854.pause)seek854(film854.at+Math.min(200,Math.max(0,now-stamp))*TICKS_PER_SECOND/(film854.coach?2000:1000))}else if(screenId==='replay')replayAt=Math.min(historyFrames.length-1,replayAt+Math.min(200,now-stamp)*TICKS_PER_SECOND/5000);
  if(screenId==='play'&&!online&&!quit&&unavailable829())hold829();
@@ -2502,8 +2528,8 @@ function frame(now){
  var send896=false;
  while(clock+1e-7>=1000/TICKS_PER_SECOND&&screenId==='play'){
  clock=Math.max(0,clock-1000/TICKS_PER_SECOND);save870(ghost||s);flush887(ghost||s);
- if(fire88&&(ghost||s).direct&&!(ghost||s).hero.atk&&!fire88.cancel&&time-fire88.start>.075){
-  use(20,fire88.dx,fire88.dy);fire88.used=true;
+ if(held922(ghost||s)){
+  repeat922(ghost||s);
   if(s.over&&!online){finishBlow();break}
  }
  if(!drill834)broadcast(false);if(!drill834&&(!historyFrames.length||s.t-historyFrames[historyFrames.length-1].t>=5))historyFrames.push(JSON.parse(JSON.stringify(s)));if(!online||host){

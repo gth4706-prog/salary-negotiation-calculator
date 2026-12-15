@@ -1048,6 +1048,10 @@ function hurt(s,u,a,n,heavy,style,relative,net854,fixed855){
  else n*=1+s.trip.b*(s.trip.k?.048:.032)
  }if(s.duel&&u===s.chief&&s.open814>s.t)n*=s.duel.last.perfect?2.5:2;
  if(hero&&s.run822&&a===s.chief)n*=s.run822.leg===3?1.65:1.38;
+ if(!hero&&s.sail929&&s.slip929>s.t&&style!==7&&a===s.hero){
+  s.slip929=0;s.cut929=s.t+21;
+  n+=30;s.cuts929=(s.cuts929||0)+1
+ }
  if(hero){if(s.fleet866)n*=[1.76,1.66,1.78,1.4][s.role]*(s.cap===2?1.21:s.cap===0?.95:s.cap===3?1.19:.93);if(!relative){n*=[1.08,.85,.73,1.2][s.role];
  n*=a===s.chief?1.6:3.5}
  if(a.rank===2)n*=1.5;
@@ -1624,13 +1628,13 @@ function step(s){
  if(u.line846){rush846(s,u,h);return}
  if(u.rush){u.rush--;toward(u,h,9);if(d(u,h)<68){u.rush=0;hurt(s,h,u,16,false)}return}
  if(s.duel&&u===c){captain(s,u);return}
- if(u.wind){if(!--u.wind){u.sw=6;u.atk=m[7];if(!s.trip&&u.evade854===s.t&&h.inv)reward854(s,h,u);if(d(h,{x:u.ax,y:u.ay})<u.rad)hurt(s,h,u,m[6],u.id===2)}return}
+ if(u.wind){if(!--u.wind){u.sw=6;u.atk=m[7];if(!s.trip&&u.evade854===s.t&&h.inv)reward854(s,h,u);if(d(h,{x:u.ax,y:u.ay})<u.rad)hurt(s,h,u,m[6],u.id===2);else if(s.sail929&&h.dx*h.dx+h.dy*h.dy>.25&&!h.inv&&!h.roll&&!s.dodge867&&u.evade854!==s.t&&!(s.slip929>s.t)){s.slip929=s.t+60;s.slips929=(s.slips929||0)+1}}return}
  var dest=u.mark?{x:u.tx,y:u.ty}:h;
  if(s.trip&&s.trip.land>s.t&&!u.mark)return;
  if(u===c&&s.trip&&s.trip.k&&!u.mark&&d(u,h)>m[5]&&s.trip.tower&&s.trip.tower.hp&&d(s.trip.tower,h)>226)dest=s.trip.tower;
  if(u.mark===1&&d(u,dest)>10&&!s.duel&&u.extra825>0){u.extra825--;u.mark=2}
  if(d(u,dest)>(u.mark?2:u.braced?m[5]:m[5]*.68))toward(u,dest,speed825(u,c)*(u.mark?1.5:1));
- if(!(s.trip&&s.trip.crab&&!s.trip.k&&(s.trip.crab.due||s.trip.crab.ready856>s.t||s.trip.crab.shot856||s.trip.crab.next-s.t<17))&&(!s.deck827||!s.deck827.anchor&&!s.blasts.length&&!s.trip.w.length&&(!s.deck827.at||s.t-s.deck827.at>9))&&(!u.mark||d(u,dest)<10)&&!u.atk&&d(h,u)<=m[5]&&!(s.hunt814&&s.trip.f===1&&u===c)){u.ax=h.x;u.ay=h.y;u.wind=s.windTicks||10;u.rad=u.id===2?76:u.kind===4?116:70}
+ if(!(s.trip&&s.trip.crab&&!s.trip.k&&(s.trip.crab.due||s.trip.crab.ready856>s.t||s.trip.crab.shot856||s.trip.crab.next-s.t<17))&&(!s.deck827||!s.deck827.anchor&&!s.blasts.length&&!s.trip.w.length&&(!s.deck827.at||s.t-s.deck827.at>9))&&(!u.mark||d(u,dest)<10)&&!u.atk&&d(h,u)<=m[5]&&!(s.hunt814&&s.trip.f===1&&u===c)){u.ax=h.x;u.ay=h.y;u.wind=s.windTicks||10;u.rad=s.sail929?(u.id===2?72:66):u.id===2?76:u.kind===4?116:70}
  });
  if(wings&&!s.over)for(var idx=2;idx<=3;idx++){
   var wing=s.teams[idx];

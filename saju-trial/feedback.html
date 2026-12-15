@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <link rel="icon" href="icon-192.png"><meta name="referrer" content="no-referrer">
-<title>사주보고 인생키우기 체험판 123</title>
+<title>사주보고 인생키우기 체험판 124</title>
 <style>
 /* 게임의 첫 장: 위는 시작 단추 하나, 아래는 이번 판에서 바뀐 것 · 알아 둘 것 · 의견 칸 — 한 단, 폭 40rem */
 :root {
@@ -51,7 +51,7 @@ textarea { font: inherit; font-size: .95rem; line-height: 1.6; color: var(--ink)
 <body>
 <main class="wrap">
   <header>
-    <h1>사주보고 인생키우기 · 체험판 123</h1>
+    <h1>사주보고 인생키우기 · 체험판 124</h1>
     <p class="lead">링크를 열면 바로 인트로가 시작돼요. 이 안내 · 의견 페이지는 게임 ☰ 메뉴의 「체험판 의견 남기기」로 언제든 올 수 있어요. 서른 이후에는 아흔까지 이어 살 수 있어요. 같은 스무 살에서 다른 직업을 고르거나 앨범 속 선택으로 돌아가 두 삶을 비교해 보세요. 2026-12-16 판.</p>
   </header>
   <div class="start">
@@ -106,7 +106,7 @@ textarea { font: inherit; font-size: .95rem; line-height: 1.6; color: var(--ink)
  }
  ready();
  btn.addEventListener('click',async()=>{
-   const text=['사주보고 인생키우기 체험판 123',...fields.filter(f=>f.value.trim()).map(f=>'['+f.labels[0].textContent+'] '+f.value.trim())].join('\n');
+   const text=['사주보고 인생키우기 체험판 124',...fields.filter(f=>f.value.trim()).map(f=>'['+f.labels[0].textContent+'] '+f.value.trim())].join('\n');
    try{await navigator.clipboard.writeText(text);msg.textContent='복사했어요. 이메일에 붙여 넣어 주세요.'}
    catch{box.value=text;box.hidden=false;box.focus();box.select();msg.textContent='선택한 글을 길게 눌러 복사해 주세요.'}
  });

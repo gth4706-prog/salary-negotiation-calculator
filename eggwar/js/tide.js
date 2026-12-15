@@ -429,8 +429,31 @@ function sample868(){
   if(Tide.dodge854(ghost,u)&&(!m.threat905||ghost.t+u.wind<m.threat905[0]))m.threat905=[ghost.t+u.wind,u.id]
  })
 }
+// Only a host can move a missed ordinary guest skill to the end of the same roll.
+function buffer963(e){
+ if(!past868||!host||!side||e.length!==4||e[1]!==2||!Number.isInteger(e[2])||!Number.isInteger(e[3])||Math.abs(e[2])>100||Math.abs(e[3])>100)return false;
+ var h=s.hero;
+ if(!h.roll||!s.aim901||s.intro866||s.over||h.stun||!h.hp||s.dodge867||Tide.target866(s)||s.lunge||s.role!==0&&s.role!==3||s.cd[1]>h.roll)return false;
+ if(!s.cd[1]&&Tide.aim901(s,e[2],e[3]).ids.length)return false;
+ var view=Object.create(s),copy=view.hero=Object.create(h);
+ for(var i=0;i<h.roll;i++)Tide.project824(copy);
+ var ids=Tide.aim901(view,e[2],e[3]).ids;
+ if(!ids.length)return false;
+ past868.land963={at:s.t+h.roll,x:e[2],y:e[3],ids:ids};
+ return true
+}
+function land963(){
+ var a=past868.land963;if(!a)return;
+ var h=s.hero;
+ if(h.stun||!h.hp||s.dodge867||Tide.target866(s)||s.lunge||s.t+h.roll!==a.at||s.cd[1]>h.roll){delete past868.land963;return}
+ if(h.roll)return;
+ delete past868.land963;
+ if(!Tide.aim901(s,a.x,a.y).ids.some(function(id){return a.ids.indexOf(id)>=0}))return;
+ past868.length=0;Tide.order(s,0,[2,a.x,a.y])
+}
 function remember868(){
  if(!past868||s.over||s.intro866)return;
+ land963();
  var early=past868.early876;
  if(early&&early[1]===2){
   if(s.t>=early[4]){
@@ -505,6 +528,7 @@ function replay876(trial,idx,at){
  return true
 }
 function apply868(e,steer){
+ if(past868&&e[1]!==0)delete past868.land963;
  if(past868&&e[1]!==0&&past868.early876){
   var queued=past868.early876;
   delete past868.early876;
@@ -520,7 +544,7 @@ function apply868(e,steer){
   past868.early876=e.slice();return
  }
  if(past868&&e[1]===2&&e.length>4){reply876(e);return}
- if(defend868(e))return;
+ if(defend868(e)||buffer963(e))return;
  var input=e.slice(1,steer?4:e.length);
  if(past868&&past868.length){
   var moves=past868[past868.length-1].moves;

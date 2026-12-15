@@ -3320,19 +3320,23 @@ function queue962(b,x,y){
  for(var k=0;k<b.hero.roll;k++)Tide.project824(h);
  var ids=Tide.aim901(view,x,y).ids;
  if(!ids.length)return false;
- follow962={session:motion824||b,at:b.t,due:b.t+b.hero.roll,rx:h.rx,ry:h.ry,life:9,x:x,y:y,ids:ids};
+ follow962={dash:motion824&&motion824.dashSeq,session:motion824||b,at:b.t,due:b.t+b.hero.roll,rx:h.rx,ry:h.ry,life:9,x:x,y:y,ids:ids};
  return true
 }
 function held962(b){
  var q=follow962;
- return !!(q&&possible962(b)&&q.session===(motion824||b)&&b.t>=q.at&&b.t<=q.due+1&&b.hero.rx===q.rx&&b.hero.ry===q.ry&&b.cd[1]<=b.hero.roll)
+ return !!(q&&possible962(b)&&q.session===(motion824||b)&&(q.dash?motion824.dashSeq===q.dash&&lag-motion824.dash<=9:b.t>=q.at&&b.t<=q.due+1)&&Math.abs(b.hero.rx-q.rx)<.001&&Math.abs(b.hero.ry-q.ry)<.001&&b.cd[1]<=b.hero.roll)
 }
 function flush962(b){
  var q=follow962;if(!q)return;
  if(!held962(b)||--q.life<0||cast||fire88||unavailable829()){follow962=null;return}
  if(b.hero.roll)return;
+ if(!q.dash&&b.t<q.due){follow962=null;return}
+ if(!Tide.aim901(b,q.x,q.y).ids.some(function(id){return q.ids.indexOf(id)>=0})){
+  if(q.dash&&lag-motion824.dash<8&&Math.hypot(motion824.px,motion824.py)>.01)return;
+  follow962=null;return
+ }
  follow962=null;
- if(b.t<q.due||!Tide.aim901(b,q.x,q.y).ids.some(function(id){return q.ids.indexOf(id)>=0}))return;
  order(2,q.x,q.y)
 }
 function flush887(b){

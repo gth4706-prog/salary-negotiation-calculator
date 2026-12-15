@@ -1638,6 +1638,10 @@ function label877(b){
  var v=mark877(b);
  if(v&&tap877(b,v))return '금색 표식 또는 반격 버튼';
  var cue=cue873(b);
+ if(b.herb882&&cue==='대장 격파'){
+  if(b.herb882.due)return '초록 원 밖으로 회피';
+  if(b.herb882.cut>b.t&&(b.role===3||b.map===2))return '회복 감소  ·  '+Math.ceil((b.herb882.cut-b.t)/30)+'초'
+ }
  if(b.wall881&&cue==='대장 격파'&&(b.role===1||b.role===2)){
   if(b.lock>=0){
    var target=Tide.nearest(b);
@@ -1840,6 +1844,11 @@ function board(){
  var b=ghost||s,h=b.hero,c=b.chief,job=Tide.jobs[b.role],i;
  g.save();hitCamera();if(b.duel)shore815(b);else harbor88(!!(b.trip&&b.trip.crab),b.map);
  stage871(b);
+ if(b.herb882&&b.herb882.due&&!b.over){
+  var med=b.teams[3],timer=1-(b.herb882.due-b.t)/15;
+  g.save();g.setLineDash([10,7]);oval(med.x,med.y,175,175,'#51efb320','#55e0af',3);g.restore();
+  ring(med.x,med.y,175,timer,'#caff9b')
+ }
  if(b.map){oval(480,224,112,112,b.map===1?'#c644302e':'#74cecb88',b.map===1?red:blue,2);text(b.map===1?'화산':'회복',480,320,15,ink)}
  g.save();if(!b.fleet866&&(side||screenId==='replay'&&!b.trip)){g.translate(0,34);g.scale(1,.81)}
  if(side&&tap&&tap.k===23&&tap.pointer835)commandMove(tap.pointer835);
@@ -1893,6 +1902,10 @@ function board(){
  if(b.trip&&b.trip.k)glow819(b);
  if(b.duel)disc862(b);
  if(b.duel||b.fleet866)contactsArt871(b);if(b.wall881)shield881(b);
+ if(b.herb882&&b.herb882.end>b.t)b.herb882.marks.forEach(function(i){
+  var ally=i===4?b.chief:b.teams[i];
+  if(ally.hp)text('+',ally.x+22,ally.y-48+b.herb882.end-b.t,28,'#8affae')
+ });
  if(b.intro866){}else if(!b.hunt814){if(!b.fleet866)localBars(b,h,c);crew89(b);damageLabels(b)}else hits814(b);if(side&&!b.fleet866)commandRoute(b);if(b.cap===2)healMarks838(b);
  if(side&&h.hp&&!b.intro866&&!b.fleet866){
   var ex=h.x,ey=Math.max(45,h.y-62);
@@ -1958,7 +1971,7 @@ function board(){
    g.save();if(!v.hp)g.globalAlpha=.32;
    var art=[5,3,1,6][i];
    if(painted('mates'))modelPose(x+20,460,.54,true,art,0);else pirate(x+20,441,.51,1,false,0,0,art);
-   text(Tide.army[i][0],x+91,426,17,trial878&&tests878[trial878.i][2]===i?'#ffc44f':milk);
+   text(i===3&&b.herb882?'약초꾼':Tide.army[i][0],x+91,426,17,trial878&&tests878[trial878.i][2]===i?'#ffc44f':milk);
    box(x+54,442,74,8,ink);box(x+54,442,74*v.hp/v.max,8,aqua);g.restore()
   })
  }else if(side){commander(b)}else{

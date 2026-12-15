@@ -257,7 +257,14 @@ function phase(s){
 function herb882(s){
  if(s.fleet866&&col884(s.fleet866[3])===3)s.herb882={due:0,next:0,cut:0,end:0,total:0,count:0,marks:[]}
 }
-function recovery882(s,n){return s.herb882&&s.herb882.cut>s.t?Math.round(n*.45):n}
+function recovery882(s,n){
+ var gain=s.herb882&&s.herb882.cut>s.t?Math.round(n*.45):n;
+ if(s.observe902&&gain<n){
+  var room=Math.max(0,s.hero.max-s.hero.hp);
+  s.observe902(Math.min(room,n)-Math.min(room,gain))
+ }
+ return gain
+}
 function bloom882(s){
  var a=s.herb882,u=s.teams[3],h=s.hero;
  if(!a)return;

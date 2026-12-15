@@ -2133,7 +2133,8 @@ function board(){
    g.save();if(!v.hp)g.globalAlpha=.32;
    var art=[5,3,1,6][i];
    if(painted('mates'))modelPose(x+20,460,.54,true,art,0);else pirate(x+20,441,.51,1,false,0,0,art);
-   text(crewName883(i,b.herb882),x+91,426,17,trial878&&tests878[trial878.i][2]===i?'#ffc44f':milk);
+   var cut902=i===3&&b.herb882&&b.herb882.cut>b.t&&(b.role===3||b.map===2);
+   text(cut902?'회복 억제 '+Math.ceil((b.herb882.cut-b.t)/30)+'초':crewName883(i,b.herb882),x+91,426,cut902?15:17,cut902?'#90ffca':trial878&&tests878[trial878.i][2]===i?'#ffc44f':milk);
    box(x+54,442,74,8,ink);box(x+54,442,74*v.hp/v.max,8,aqua);g.restore()
   })
  }else if(side){commander(b)}else{

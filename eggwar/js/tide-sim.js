@@ -272,6 +272,7 @@ function recovery882(s,n){
 function gain933(s,v,n){
  if(!s.fleet866||n<=0)return;
  var a=s.g933||(s.g933=[]),k=v===s.chief?4:v.kind;
+ if(highlights944.has(s))note944(s,3,'heal',n,k);
  for(var i=0;i<a.length;i+=3)if(a[i+1]===k){
   a[i+2]=n+(a[i]===s.t?a[i+2]:0);a[i]=s.t;return
  }
@@ -956,6 +957,22 @@ function grantRiposte(s){
  if(s.role!==0||!soloHero(s)||s.lastRoll===undefined||s.t-s.lastRoll>5||s.lastGrant===s.lastRoll)return;
  s.lastGrant=s.lastRoll;s.riposte=s.t+54;s.cd[1]=0
 }
+// Offline review only. No per-tick history, packet or save-game fields.
+var highlights944=new WeakMap();
+function observe944(b){
+ if(!b.fleet866||b.t||highlights944.has(b))return;
+ highlights944.set(b,[[],[],[],[],[]])
+}
+function note944(b,i,kind,value,target){
+ var book=highlights944.get(b);if(!book||!book[i]||b.t<90)return;
+ var row=book[i],old=row.filter(function(e){return e.kind===kind})[0];
+ if(old&&old.value>=value)return;
+ if(old)row.splice(row.indexOf(old),1);
+ row.push({tick:b.t,kind:kind,value:value,target:target})
+}
+function moments944(b,i){
+ var a=highlights944.get(b);return a&&a[i]?a[i].map(function(e){return Object.assign({},e)}).sort(function(x,y){return x.tick-y.tick}):[]
+}
 var ledger854=new WeakMap(),reviews869=new WeakMap();
 // [guarded captain hits, total captain hits, effective medic heals,
 // landed counters, first shell hits, second shell hits, fleet volleys]
@@ -1119,6 +1136,14 @@ function hurt(s,u,a,n,heavy,style,relative,net854,fixed855){
  if(hero&&n>=u.hp&&s.revive){s.revive=false;u.inv=42;u.hp=Math.round(u.max*.32);return 0}
  if(!hero){s.xp+=n+(u.hp===n&&u!==s.chief?72:0);if(s.path[1]===1)a.hp=Math.min(a.max,a.hp+Math.ceil(n*.065))}
 if(!s.trip){
+  if(highlights944.has(s)){
+   if(hero)note944(s,a===s.chief?4:a.kind,style===5?'shell':'strike',n,-1);
+   else{
+    var id944=u===s.chief?4:u.kind;
+    if(n===u.hp)note944(s,id944,'fall',n,id944);
+    else if(u===s.chief)note944(s,4,'hurt',n,4)
+   }
+  }
   var log854=ledger854.get(s);
   if(!log854){log854=[0,0,0,0,0,0,0];ledger854.set(s,log854)}
   if(hero)log854[a.id===2?5:a.kind]+=n;
@@ -1252,6 +1277,7 @@ function intercept881(s,target){
 }
 function block881(s,u,t){
  if(t)s.blocks881=(s.blocks881||0)+1;
+ if(t&&highlights944.has(s))note944(s,0,'cover',t===s.chief?2:1,t===s.chief?4:t.kind);
  s.block881=[s.t,u.x,u.y,t?t.id:-1,Math.atan2(s.hero.y-u.y,s.hero.x-u.x)]
 }
 function knocks881(s,u,counter){
@@ -1789,7 +1815,7 @@ function copy868(s){
  if(reviews869.has(s))reviews869.set(copy,reviews869.get(s).slice());
  return copy
 }
-return {shot930:shot930,aim901:aim901,wing901:wing901,line900:line900,brace900:brace900,point884:point884,pack884:pack884,col884:col884,herb882:herb882,intercept881:intercept881,copy868:copy868,pattern867:pattern867,gold866:gold866,target866:target866,deploy866:deploy866,valid866:valid866,grip864:grip864,runner859:runner859,post857:post857,holds857:holds857,dodge854:dodge854,challenge850:challenge850,goal850:goal850,bow849:bow849,lane846:lane846,danger846:danger846,storm844:storm844,wind843:wind843,link842:link842,stop840:stop840,exit840:exit840,fin839:fin839,medic838:medic838,pair836:pair836,window863:window863,threat827:threat827,ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
+return {observe944:observe944,moments944:moments944,shot930:shot930,aim901:aim901,wing901:wing901,line900:line900,brace900:brace900,point884:point884,pack884:pack884,col884:col884,herb882:herb882,intercept881:intercept881,copy868:copy868,pattern867:pattern867,gold866:gold866,target866:target866,deploy866:deploy866,valid866:valid866,grip864:grip864,runner859:runner859,post857:post857,holds857:holds857,dodge854:dodge854,challenge850:challenge850,goal850:goal850,bow849:bow849,lane846:lane846,danger846:danger846,storm844:storm844,wind843:wind843,link842:link842,stop840:stop840,exit840:exit840,fin839:fin839,medic838:medic838,pair836:pair836,window863:window863,threat827:threat827,ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
 })();
 
 var Sea=(function(){

@@ -540,7 +540,7 @@ function dodge836(b){
 }
 function prompt866(b){
  if(Tide.target866(b)||Tide.ready826(b)||Tide.link842(b))return '가운데 반격 누르기';
- if(Tide.gold866(b))return '금색 회피 누르기';
+ if(cue868(b))return '금색 회피 누르기';
  if(b.hit866>b.t||b.duel&&b.duel.return826&&b.t-b.duel.return826.t<45)return ['반격  ·  회피 충전','반격  ·  필살기 충전','반격  ·  둔화','반격  ·  체력 회복'][b.role];
  return ''
 }
@@ -572,7 +572,7 @@ function helm(b){
   if(i===0&&ready&&b.lane846&&Tide.danger846(b)&&b.teams[1].line846.live-b.t<=7)tint='#ffb129';
   if(i===0&&ready&&dodge836(b))tint='#ffb129';
   if(i===0&&v&&v[2]<=Tide.window863(b)&&ready){tint='#ffb129';label='받아치기'}
-  var gold866=i===0&&Tide.gold866(b),reply866=i===1&&Tide.target866(b);
+  var gold866=i===0&&cue868(b),reply866=i===1&&Tide.target866(b);
   if(gold866||reply866){ready=true;cd=0;label=i?'반격':'회피';tint='#ffb129'}
   var y=pressed?423:418,fg=ready?'#071f38':'#c7d3de';
   port811(x,y,49,ready);oval(x,y,43,43,wash(x,y-43,94,86,ready?'#f4f2ec':'#274354',ready?tint:'#101723'),iron811,2);
@@ -1590,12 +1590,12 @@ function frame(now){
  if(!drill834)broadcast(false);if(!drill834&&(!historyFrames.length||s.t-historyFrames[historyFrames.length-1].t>=5))historyFrames.push(JSON.parse(JSON.stringify(s)));if(!online||host){
  if(s.over&&!online){finishBlow();break}
    if(!online)Tide.bot(s,1-side,s.trip?s.trip.f>35:hard);
- Tide.step(s);if(drill834){progress834();if(screenId!=='play')break}else if(s.duel)track834(s);if(s.joined&&s.trip&&s.trip.k)logGiant819();
+ if(past868)remember868();Tide.step(s);if(drill834){progress834();if(screenId!=='play')break}else if(s.duel)track834(s);if(s.joined&&s.trip&&s.trip.k)logGiant819();
  if(choosing810()){clock=0;cast=drag=fire88=null;keys={};lastDir="";order(0,0,0);break}
  if(online&&due832())pack();
  if(s.over){if(online)wire.sure({m:match,s:s,a:recv});finishBlow()}
  }else{
- step824();
+ step824();sample868();
  if(++lag%3===0)monitor820(now);bridge853(now);resend833()
  if(now-netAt>12000)leave('판정 신호가 12초간 도착하지 않았습니다')
  }
@@ -1658,7 +1658,7 @@ canvas.onpointerdown=function(e){
  }
  if(p.x>630&&p.y>364&&!cast){
  canvas.setPointerCapture(e.pointerId);
- if(p.x<739&&Tide.gold866(state)){use(1,0,0);return}
+ if(p.x<739&&cue868(state)){use(1,0,0);return}
  if(p.x>=739&&p.x<849&&(Tide.target866(state)||Tide.ready826(state)||Tide.link842(state))){use(2,0,0);return}
  // At the end of the claw tell the tap itself is the dodge. No second cast on release.
  if(p.x<739&&dodge840(state)&&state.run822.shell.due-state.t<=3){use(1,0,0);return}

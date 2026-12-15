@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8670',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8680',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -309,6 +309,63 @@ function batch851(){
  }
  return out
 }
+// Only the remote controller can act in a deployed duel. Keep the host timeline
+// private, with all later movement inputs, and never reopen a finished match.
+var past868=null;
+// Preserve the final two displayed ticks when a snapshot skips the impact.
+// Only the host can validate the indicated past frame.
+function cue868(b){
+ if(Tide.gold866(b))return true;
+ var m=motion824;
+ return !!(online&&!host&&!side&&b===ghost&&m&&m.gold868&&b.fleet866&&!b.over&&
+  !b.cd[0]&&!b.lunge&&lag<=m.until868&&b.t>=m.gold868&&b.t-m.gold868<=5)
+}
+function sample868(){
+ var m=motion824;
+ if(!m||!ghost||!ghost.fleet866||!Tide.gold866(ghost))return;
+ m.gold868=ghost.t;m.until868=lag+2
+}
+function remember868(){
+ if(!past868||s.over||s.intro866)return;
+ var point={t:s.t,before:Tide.gold866(s)?Tide.copy868(s):null,moves:[]};
+ past868.push(point);
+ if(past868.length>12)past868.shift()
+}
+function defend868(e){
+ if(!past868||s.over||s.intro866||s.cd[0]||e.length!==5||e[1]!==1||
+    !Number.isSafeInteger(e[4])||!Number.isFinite(e[2])||!Number.isFinite(e[3])||
+    Math.abs(e[2])>100||Math.abs(e[3])>100)return false;
+ var at=e[4],age=s.t-at,max=rtt>0?Math.min(12,Math.ceil(rtt/52)+3):6;
+ if(age<1||age>max)return false;
+ var idx=past868.length-age,point=past868[idx];
+ if(!point||point.t!==at||!point.before||!Tide.gold866(point.before))return false;
+ var trial=Tide.copy868(point.before);
+ Tide.order(trial,0,e.slice(1,4));
+ if(!trial.dodge867)return false;
+ for(var i=idx;i<past868.length;i++){
+  var frame=past868[i];
+  if(frame.t!==trial.t)return false;
+  Tide.step(trial);
+  if(trial.over)return false;
+  for(var j=0;j<frame.moves.length;j++)Tide.order(trial,0,frame.moves[j])
+ }
+ if(trial.t!==s.t)return false;
+ s=trial;past868.length=0;
+ // Discard obsolete replay frames. The new state is sent by the usual ACK.
+ while(historyFrames.length&&historyFrames[historyFrames.length-1].t>at)historyFrames.pop();
+ return true
+}
+function apply868(e,steer){
+ if(defend868(e))return;
+ var input=e.slice(1,steer?4:e.length);
+ if(past868&&past868.length){
+  var moves=past868[past868.length-1].moves;
+  if(e[1]===0&&moves.length<8)moves.push(input);
+  else past868.length=0
+ }
+ Tide.order(s,1-side,input)
+}
+
 function accept851(e){
  if(!Array.isArray(e))return;
  var n=e[0],steer=e[1]===0&&peer851&&side;
@@ -319,7 +376,7 @@ function accept851(e){
    if(!Number.isSafeInteger(first)||first<1||first>recv+1||first>=n||n-first>=64)return
   }else if(e.length!==4||n!==recv+1)return
  }else if(n!==recv+1)return;
- recv=n;received824=s.t;Tide.order(s,1-side,e.slice(1,steer?4:e.length))
+ recv=n;received824=s.t;apply868(e,steer)
 }
 var flow861=null,ws861=null;
 // Count logical send attempts only. A retry does not prove packet loss.
@@ -443,7 +500,7 @@ function order(k,x,y,token){
   if(k===6){a.push(id847);if(!u847.hp)waiting847=null}
   else{a.push(lane847.id,id847);waiting847={id:id847,state:0,runner:lane847.id,target:Tide.lane846(u847,{x:a[1],y:a[2]})}}
  }
- if(online&&!host){if(orders.length>=(peer851&&!side?64:45)){if(log852)log852.full++;if(side){hint="연결 대기 · 다시 지시";hintEnd=(ghost||s).t+36}if(motion824&&k===0&&!x&&!y)motion824.release=true;return}if(rescue820&&!orders.length)rescue820.pending=performance.now();orders.push([++seq].concat(a));input852(seq,k,!side&&!k&&!a[1]&&!a[2]);if(diag&&meter832)meter832.wait.push([seq,performance.now()]);input824(a);sendOrders()}
+ if(online&&!host){if(orders.length>=(peer851&&!side?64:45)){if(log852)log852.full++;if(side){hint="연결 대기 · 다시 지시";hintEnd=(ghost||s).t+36}if(motion824&&k===0&&!x&&!y)motion824.release=true;return}if(rescue820&&!orders.length)rescue820.pending=performance.now();if(!side&&k===1&&s.fleet866&&cue868(ghost||s)){a.push(Tide.gold866(ghost||s)?(ghost||s).t:motion824.gold868);if(motion824)motion824.gold868=0};orders.push([++seq].concat(a));input852(seq,k,!side&&!k&&!a[1]&&!a[2]);if(diag&&meter832)meter832.wait.push([seq,performance.now()]);input824(a);sendOrders()}
  else{Tide.order(s,side,a);if(k===25)confirm847(s,id847);if(online&&host&&sync832)sync832.local=true}
 }
 function zone(x,y,w,h,fn){buttons.push({x:x,y:y,w:w,h:h,f:fn})}
@@ -1316,6 +1373,7 @@ function end822(win){
 
 var motion824=null,received824=0;
 function begin824(){
+ past868=online&&host&&side&&s.fleet866?[]:null;
  begin852();
  ws861=flow861=null;received824=0;cancel860();meter832=diag&&online&&!host?{recent:[],wait:[],label:'입력 대기'}:null;sync832=online&&host?{tick:0,sent:0,credit:30,ack:0,local:false}:null;
  motion824=online&&!host&&!side?{when:{},ack:0,at:0,px:0,py:0,age:0,offsets:{}}:null;

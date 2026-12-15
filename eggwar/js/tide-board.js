@@ -1811,7 +1811,32 @@ function tips901(b,units){
 }
 
 
+function rollGuide961(b){
+ if(!cast||cast.k!==1||cast.cancel||!b.fleet866||side||quit||screenId!=='play'||swipe928||slide887||queued887||b.practice910||cast.over&&(bridge904(b)||slide940(b)))return null;
+ var axis=!cast.aimed&&Math.hypot(cast.dx,cast.dy)<7?stick942(b):null;
+ return Tide.landing961(b,axis?axis[0]:cast.dx,axis?axis[1]:cast.dy)
+}
+function paintRoll961(b,h,units){
+ var p=rollGuide961(b);if(!p)return;
+ var tint=p.ids.length?'#ffcd50':'#66f4df',d=Tide.d(h,p);
+ if(d<18){oval(h.x,h.y+14,31,13,null,'#ff9076',3);return}
+ var points=[h.x,h.y];
+ p.path.forEach(function(q){points.push(q.x,q.y)});
+ poly(points,null,ink,9);poly(points,null,tint,4);
+ var q=h;
+ for(var i=4;i>=0;i--)if(Tide.d(p.path[i],p)>12){q=p.path[i];break}
+ oval(p.x,p.y,19,19,ink,tint,3);
+ at(p.x,p.y,1,Math.atan2(p.y-q.y,p.x-q.x),function(){
+  poly([-8,-10,10,0,-8,10,-4,0],tint)
+ });
+ if(p.ids.length)units.forEach(function(u){
+  if(p.ids.indexOf(u.id)<0)return;
+  var off=offset870(u,b),x=u.x+(off?off[0]:0),y=u.y+15+(off?off[1]:0);
+  oval(x,y,26,10,null,ink,6);oval(x,y,26,10,null,tint,3)
+ })
+}
 function tactics(b,h,units){
+ if(cast&&cast.k===1)paintRoll961(b,h,units);
  if(b.aim901)show901(b,h,units);
  if(b.frost)frostZone(b.frost,1-(b.t-b.frost.t)/72,false);
  if(b.lunge){
@@ -2394,6 +2419,8 @@ function badges898(b){
   var p=point(u),big=u===b.hero||u===b.chief;
   bodies.push({x:p.x,y:p.y-(big?16:8),w:big?31:21,h:big?36:25})
  });
+ var landing=rollGuide961(b);
+ if(landing)landing.path.forEach(function(p,i){if(i>=1)spots.push({x:p.x,y:p.y,w:i===5?23:7,h:i===5?23:7})});
  if(counter){
   var m=point(counter),r=counter===b.chief?47:31;
   spots.push({x:m.x,y:m.y-(counter===b.chief?19:6),w:r,h:r})
@@ -2448,7 +2475,7 @@ function paint898(b){
   }else{
    var tone=m.kind==='self'?'#47f9d3':m.kind==='foe'?'#ff645b':'#ffbd32';
    var a=Math.atan2(m.p.y-15-y,m.p.x-x),c=Math.cos(a),s=Math.sin(a);
-   if(m.dx||m.dy>0||m.dy<-80){
+   if((m.dx||m.dy>0||m.dy<-80)&&!(m.kind==='self'&&rollGuide961(b))){
     var l=Math.max(14,Math.hypot(m.dx,m.dy+15)-30);
     var line=[x+7*c,y+7*s,x+l*c,y+l*s];
     poly(line,null,ink,5);poly(line,null,tone,2)

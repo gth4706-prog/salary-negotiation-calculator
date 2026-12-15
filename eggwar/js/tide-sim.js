@@ -371,6 +371,16 @@ function aim901(s,x,y){
  return p
 }
 
+// Read-only projection for a fleet roll. Freeze other units at their visible positions.
+function landing961(s,x,y){
+ if(!s.fleet866||s.over||s.intro866||s.cd[0]||s.lunge||!s.hero.hp||s.hero.roll)return null;
+ var h=Object.create(s.hero),v=facing(s,Math.round(x),Math.round(y),1),path=[],ids=[];
+ for(var i=0;i<6;i++){move(h,v.x*22,v.y*22,22);path.push({x:h.x,y:h.y})}
+ if(s.aim901&&(s.role===0||s.role===3)&&s.cd[1]<=6&&!(s.reply866>s.t+6)){
+  var view=Object.create(s);view.hero=h;ids=aim901(view,0,0).ids
+ }
+ return {x:h.x,y:h.y,path:path,ids:ids}
+}
 function deploy866(s,a,allowBrace,modern){
  if(!valid866(a)||s.t||s.fleet866||s.trip)return false;
  if(modern!==false){s.aim901=true;if(wing901(a))s.wing901=true}
@@ -1818,7 +1828,7 @@ function copy868(s){
  if(reviews869.has(s))reviews869.set(copy,reviews869.get(s).slice());
  return copy
 }
-return {observe944:observe944,moments944:moments944,shot930:shot930,aim901:aim901,wing901:wing901,line900:line900,brace900:brace900,point884:point884,pack884:pack884,col884:col884,herb882:herb882,intercept881:intercept881,copy868:copy868,pattern867:pattern867,gold866:gold866,target866:target866,deploy866:deploy866,valid866:valid866,grip864:grip864,runner859:runner859,post857:post857,holds857:holds857,dodge854:dodge854,challenge850:challenge850,goal850:goal850,bow849:bow849,lane846:lane846,danger846:danger846,storm844:storm844,wind843:wind843,link842:link842,stop840:stop840,exit840:exit840,fin839:fin839,medic838:medic838,pair836:pair836,window863:window863,threat827:threat827,ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
+return {observe944:observe944,landing961:landing961,moments944:moments944,shot930:shot930,aim901:aim901,wing901:wing901,line900:line900,brace900:brace900,point884:point884,pack884:pack884,col884:col884,herb882:herb882,intercept881:intercept881,copy868:copy868,pattern867:pattern867,gold866:gold866,target866:target866,deploy866:deploy866,valid866:valid866,grip864:grip864,runner859:runner859,post857:post857,holds857:holds857,dodge854:dodge854,challenge850:challenge850,goal850:goal850,bow849:bow849,lane846:lane846,danger846:danger846,storm844:storm844,wind843:wind843,link842:link842,stop840:stop840,exit840:exit840,fin839:fin839,medic838:medic838,pair836:pair836,window863:window863,threat827:threat827,ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
 })();
 
 var Sea=(function(){

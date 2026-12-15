@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9420',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9430',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -547,9 +547,47 @@ function pace861(batch){
  return 39
 }
 
+// Never discard an unacknowledged order. Suppress redundant submissions to
+// the transport only. The next tick will rebuild the batch from orders.
+function uplink943(batch,last){
+ if(host||side||!online||!s||!s.fleet866||!peer851||!rescue820||!wire||!wire.backlog935)return 0;
+ var q=wire.backlog935(),n=q[1],d=rescue820,t=performance.now();
+ if(!Number.isFinite(n))return 0;
+ if(log852)log852.peak943=Math.max(log852.peak943||0,n);
+ if(n<256){d.busy943=null;return 0}
+ var w=d.busy943;
+ if(!w||w.path!==q[0])w=d.busy943={path:q[0],at:t,last:0,sent:-Infinity};
+ var urgent=batch.some(function(e){return e[0]>w.last&&(e[1]!==0||!e[2]&&!e[3])});
+ var fresh=last>w.last,elapsed=t-w.sent;
+ if(q[0]&&q[2]>=0&&q[2]<1024&&wire.sure){
+  // Allow the first action or release immediately. Limit movement copies.
+  if(fresh&&urgent||t-w.at>=65&&elapsed>=(fresh?85:200)){
+   w.sent=t;w.last=last;return urgent&&n<1200?3:2
+  }
+ }else if(fresh&&urgent||elapsed>=120){
+  w.sent=t;w.last=last;return 0
+ }
+ if(log852)log852.defer943=(log852.defer943||0)+1;
+ return 1
+}
 function sendOrders(){
  if(!orders.length)return;
  var batch=batch851(),last=batch[batch.length-1][0];
+ var flow943=uplink943(batch,last);
+ if(flow943===1)return;
+ if(flow943>=2){
+  var sent943=wire.sure({m:match,o:batch});
+  if(sent943==='WS'){
+   cancel860();rescue820.backup841=performance.now();
+   if(log852)log852.relay943=(log852.relay943||0)+1;
+   sent861(last,true);sent923(batch,sent943);
+   // A short RTC hiccup can clear before the relay arrives. Race one
+   // numbered urgent batch on both paths, never duplicate the simulation.
+   if(flow943===3){sent861(last,false);sent923(batch,wire.send({m:match,o:batch}))}
+   return
+  }
+  rescue820.busy943=null
+ }
  if(route==='RTC'){
   var fresh=!retry833||last>retry833.last;
   if(fresh&&motion824&&batch[batch.length-1][1]!==0)motion824.flow889=null;
@@ -4146,6 +4184,7 @@ function report906(r){
  var rows=['Egg War '+(r.rev906===906?(typeof r.build907==='string'&&/^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$/.test(r.build907)?r.build907:['9','6','0'].join('.')):'이전 기록')+' · '+(r.guest?'참가자':'방장')+' · '+(r.role?'전략가':'영웅'),
   '경로 ms 직결/TURN/미분류/WS '+list(r.paths,4),
   '표본/중앙값/p95/최대 ms'];
+ if(r.guest&&Array.isArray(r.buffer943))rows.push('입력 대기 최대 B/전송 보류/WS 보완 '+list(r.buffer943,3));
  if(!r.guest&&Array.isArray(r.buffer935))rows.push('송신 대기 최대 B/중간 상태 생략/WS 보완 '+list(r.buffer935,3));
  ['frame','rtt','gap','move','act'].forEach(function(key,i){
   var v=r[key];if(!Array.isArray(v)||!n(v[0])||n(v[0])==='-')return;
@@ -4268,10 +4307,11 @@ function end852(reason){
  var l=log852;if(!l)return;
  var t=performance.now(),visible=visible852();
  if(visible)l.paths[l.path]+=Math.max(0,t-l.at);
- var r={v:1,rev906:906,build907:'9.42.0',count906:l.count906,bad906:l.bad906,long896:l.long896.slice(),mixed895:stats852(l.mixed895),fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
+ var r={v:1,rev906:906,build907:'9.43.0',count906:l.count906,bad906:l.bad906,long896:l.long896.slice(),mixed895:stats852(l.mixed895),fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
   pending:l.guest?orders.length:0,silence:l.guest&&visible?Math.round(t-(l.snap==null?(l.visibleAt||l.start):l.snap)):0};
  ['rtt','frame','gap','move','act'].forEach(function(k){r[k]=stats852(l[k])});
  if(l.guest){r.skip923=l.skip923+l.draw923.length+l.queue.filter(function(w){return w[2]==='act'}).length;r.timing923=l.timing923.map(function(a){return a.map(stats852)})}
+ if(l.guest)r.buffer943=[l.peak943||0,l.defer943||0,l.relay943||0];
  if(!l.guest)r.buffer935=[l.peak935||0,l.skip935||0,l.relay935||0];
  if(l.guest)r.flow861=[l.sent861,l.retries861,l.backups861].concat(stats852(l.stops861));
  if(l.walk875)r.walk875=l.walk875.slice();r.byPath=l.byPath.map(stats852);log852=null;last852=r;

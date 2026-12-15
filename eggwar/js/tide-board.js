@@ -2900,7 +2900,7 @@ function frame(now){
   }
   if(send896&&(s.over||clock+1e-7<1000/TICKS_PER_SECOND)){pack(true);send896=false}
  }
- if(s.over){if(online)wire.sure({m:match,s:s,a:recv});finishBlow()}
+ if(s.over){if(online)wire.sure(final945({m:match,s:s,a:recv}));finishBlow()}
  }else{
  step824();sample868();
  if(++lag%3===0)monitor820(now);bridge853(now);resend833()

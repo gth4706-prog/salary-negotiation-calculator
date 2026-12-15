@@ -957,7 +957,7 @@ function grantRiposte(s){
  if(s.role!==0||!soloHero(s)||s.lastRoll===undefined||s.t-s.lastRoll>5||s.lastGrant===s.lastRoll)return;
  s.lastGrant=s.lastRoll;s.riposte=s.t+54;s.cd[1]=0
 }
-// Offline review only. No per-tick history, packet or save-game fields.
+// Local event index. Only a remote strategist receives a compact copy at match end.
 var highlights944=new WeakMap();
 function observe944(b){
  if(!b.fleet866||b.t||highlights944.has(b))return;
@@ -1809,6 +1809,8 @@ function project824(h){
 function copy868(s){
  var copy=JSON.parse(JSON.stringify(s)),log=ledger854.get(s);
  if(log)ledger854.set(copy,log.slice());
+ // Records are immutable once added. A correction branches the five lists.
+ if(highlights944.has(s))highlights944.set(copy,highlights944.get(s).map(function(row){return row.slice()}));
  if(falls899.has(s))falls899.set(copy,falls899.get(s).slice());
  if(guards899.has(s))guards899.set(copy,guards899.get(s).slice());
  if(timings894.has(s))timings894.set(copy,Object.assign({},timings894.get(s)));

@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9440',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9450',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -96,7 +96,19 @@ function unpack912(a){
  return b.hero&&b.chief&&b.teams.every(Boolean)?b:null
 }
 function packUnit912(u){return row912(u,unit912)}
+// Only the final state to a remote strategist needs the event index.
+var book945=null,kinds945=['strike','fall','heal','hurt','shell','cover'];
+function final945(msg){
+ if(!online||!host||side||!s.over||!s.fleet866)return msg;
+ var a=[];
+ for(var i=0;i<5;i++)Tide.moments944(s,i).forEach(function(e){
+  a.push(i,kinds945.indexOf(e.kind),e.tick,e.value,e.target)
+ });
+ if(a.length)msg.events945=a;
+ return msg
+}
 function stateMessage912(msg){
+ if(s.over)final945(msg);
  if(compact912&&compact833&&s.fleet866)msg.z=row912(shape833(s,packUnit912),state912);
  else msg[compact833?'c833':'s']=compact833?shape833(s,unit833):s;
  // Detach before dispatch for transports that buffer references.
@@ -224,7 +236,7 @@ function badge826(x,y,r,lit){
  })
 }
 var route815=0,routeNames815=['닻의 만','폭약 부두','소용돌이'],best815=readPort('ew.island815',{});
-var peer901=false,peer900=false,peer882=false,peer881=false;var terrain=0;function start(p,q,map,direct,run,fleet){waiting847=null;serial847=0;drill834=null;review834=null;aidSound838=-1;kickAt=-10;selected=4;s=Tide.make(p,q,map===undefined?terrain:map);if(!fleet&&!voyage&&(!online||partner817)){s.tactics=true;if(!online||peer846)s.lane846=true;if(s.lane846&&(!online||peer847))s.receipt847=true;if(!online||peer836)s.aim836=true;s.tieCd=0}if(!online&&!side)s.windTicks=16;s.easy=online||hard?0:side+1;if(fleet){Tide.deploy866(s,fleet,!trial878&&(!online||peer900),!trial878&&(!online||peer901));if(!online||peer881)s.wall881=true;if(!trial878&&(!online||peer882))Tide.herb882(s)}historyFrames=[];if(fleet&&side&&!online&&!duel879&&!trial878)Tide.observe944(s);if(voyage&&!online){Sea.setup(s,side,floorNo);if(book865.wear>=0){s.crest865=book865.wear;s.grade865=rank865(book865.wear).rank}if(!side){Tide.hunt814(s,route815);if(marks839(p)===3)s.wake839=true}if(s.duel&&elite818){if(active850())Tide.challenge850(s);else Tide.seal818(s)}else if(run)Tide.pursuit822(s,run);s.easy=0}if(online?direct:!side&&(duel879?duel879.manual:manual88))s.direct=true;ghost=null;lastSnap=lastFX=seq=recv=clock=lag=0;orders=[];begin824();stamp=performance.now();netAt=stamp;if(online){rescue820={round841:0,id841:0,locked:false,ack:0,pending:null,last:stamp-2000,rtc:stamp};if(wire&&wire.path820)wire.path820(false)}again=otherAgain=false;begin936(s);go('play');beep(390,.24,'triangle',780)}
+var peer901=false,peer900=false,peer882=false,peer881=false;var terrain=0;function start(p,q,map,direct,run,fleet){waiting847=null;serial847=0;drill834=null;review834=null;aidSound838=-1;kickAt=-10;selected=4;s=Tide.make(p,q,map===undefined?terrain:map);if(!fleet&&!voyage&&(!online||partner817)){s.tactics=true;if(!online||peer846)s.lane846=true;if(s.lane846&&(!online||peer847))s.receipt847=true;if(!online||peer836)s.aim836=true;s.tieCd=0}if(!online&&!side)s.windTicks=16;s.easy=online||hard?0:side+1;if(fleet){Tide.deploy866(s,fleet,!trial878&&(!online||peer900),!trial878&&(!online||peer901));if(!online||peer881)s.wall881=true;if(!trial878&&(!online||peer882))Tide.herb882(s)}historyFrames=[];book945=null;if(fleet&&(online?host:side)&&!duel879&&!trial878)Tide.observe944(s);if(voyage&&!online){Sea.setup(s,side,floorNo);if(book865.wear>=0){s.crest865=book865.wear;s.grade865=rank865(book865.wear).rank}if(!side){Tide.hunt814(s,route815);if(marks839(p)===3)s.wake839=true}if(s.duel&&elite818){if(active850())Tide.challenge850(s);else Tide.seal818(s)}else if(run)Tide.pursuit822(s,run);s.easy=0}if(online?direct:!side&&(duel879?duel879.manual:manual88))s.direct=true;ghost=null;lastSnap=lastFX=seq=recv=clock=lag=0;orders=[];begin824();stamp=performance.now();netAt=stamp;if(online){rescue820={round841:0,id841:0,locked:false,ack:0,pending:null,last:stamp-2000,rtc:stamp};if(wire&&wire.path820)wire.path820(false)}again=otherAgain=false;begin936(s);go('play');beep(390,.24,'triangle',780)}
 var finishAt=0;function finishBlow(){if(drill834){stop834();return}if(online){result();return}finishAt=performance.now()+230;go('strike')}
 function result(){
  if(drill834){stop834();return}
@@ -664,7 +676,12 @@ function network(k,v,transport906){
  if(rescue820&&v.a>rescue820.ack&&v.a<=seq){rescue820.ack=v.a;rescue820.pending=v.a<seq?performance.now():null}
  var old=ghost;lastSnap=v.s.t;netAt=performance.now();s=v.s;if(side&&s.receipt847)confirm847(s,v.a);orders=orders.filter(function(e){return e[0]>v.a});
  if(retry833&&v.a>=retry833.last)cancel860();
- ghost=JSON.parse(JSON.stringify(s));if(s.over){result();return}orders.forEach(function(a){
+ // Preserve accepted snapshots even when several arrive between draws.
+ if(side&&s.fleet866&&!s.over&&(!historyFrames.length||s.t-historyFrames[historyFrames.length-1].t>=5))historyFrames.push(JSON.parse(JSON.stringify(s)));
+ ghost=JSON.parse(JSON.stringify(s));if(s.over){
+  if(side&&s.fleet866)book945=receive945(s,v.events945);
+  result();return
+ }orders.forEach(function(a){
   if(!side&&a[1]===2&&a.length===6&&(ghost.reply866!==a[5]||!Tide.target866(ghost)))return;
   Tide.order(ghost,side,a.slice(1))
  });
@@ -2208,8 +2225,40 @@ function select924(i){
  if(online||!side||screenId!=='result'||!report869||!s.fleet866||i<0||i>4)return;
  retry869();sel866=i;draw()
 }
+// Skip gaps instead of showing a replay without the action it promises.
+function receive945(b,a){
+ if(!Array.isArray(a)||a.length>60||a.length%5||!ledger924(b))return null;
+ var rows=[[],[],[],[],[]],seen={},frames=historyFrames.concat([b]);
+ for(var j=0;j<a.length;j+=5){
+  var v=a.slice(j,j+5);if(!v.every(Number.isSafeInteger))return null;
+  var i=v[0],k=v[1],t=v[2],n=v[3],target=v[4],key=i+'-'+k;
+  if(i<0||i>4||k<0||k>=kinds945.length||t<90||t>b.t||n<1||n>9999||target< -1||target>4||seen[key])return null;
+  seen[key]=true;
+  if(k===0&&(i===3||target!==-1)||k===1&&target!==i||k===2&&(i!==3||target<0)||k===3&&(i!==4||target!==4)||k===4&&(i!==4||target!==-1)||k===5&&(i!==0||target<1))return null;
+  var u=i===4?b.chief:b.teams[i];
+  if(!u||k===1&&u.hp||k===2&&n>b.review869[2]||k===5&&!b.blocks881)continue;
+  var at=0;
+  for(var r=0;r<frames.length;r++){
+   var x=frames[r];if(x.t<t||x.t===t&&!x.over)continue;
+   if(!r||x.t-t>10||t-frames[r-1].t>10)break;
+   if(k===2){
+    var g=x.g933||[];
+    for(var m=0;m<g.length;m+=3)if(g[m]===t&&g[m+1]===target&&g[m+2]>=n)at=x.t
+   }else if(k===5){
+    var ally=target===4?b.chief:b.teams[target];
+    if(x.block881&&x.block881[0]===t&&ally&&x.block881[3]===ally.id)at=x.t
+   }else if(Array.isArray(x.fx)&&x.fx.some(function(f){
+    return f&&f[1]===t&&f[6]===n&&f[8]===(target<0?3:u.id)&&(k!==1||!!f[10])&&(k!==4||f[9]===5)
+   }))at=x.t;
+   break
+  }
+  if(at)rows[i].push({kind:kinds945[k],tick:t,value:n,target:target})
+ }
+ return {owner:b,rows:rows}
+}
 function moments944(i){
- if(!side||online||again||!s.fleet866||!s.over||!historyFrames.length)return [];
+ if(!side||again||!s.fleet866||!s.over||!historyFrames.length)return [];
+ if(online&&!host)return book945&&book945.owner===s&&book945.rows[i]||[];
  return Tide.moments944(s,i).filter(function(e){return e.tick>=historyFrames[0].t&&e.tick<=historyFrames[historyFrames.length-1].t})
 }
 function open944(i,n){
@@ -2270,7 +2319,8 @@ function panel944(f){
  },milk,17);
  btn(589,416,157,47,a.length>1?'다음 장면  '+(f.index944+1)+'/'+a.length:'처음부터',function(){open944(i,(f.index944+1)%a.length)},aqua,16);
  btn(762,365,164,44,'선원별 기록',function(){film854=null;go('result');report869=2;draw()},milk,17);
- btn(762,416,164,47,'재배치',function(){film854=null;retry869();sel866=i;draw()},gold,18)
+ if(online)btn(762,416,164,47,otherAgain?'재대전 요청 확인':'결과로',function(){film854=null;go('result')},gold,17);
+ else btn(762,416,164,47,'재배치',function(){film854=null;retry869();sel866=i;draw()},gold,18)
 }
 function crew924(data){
  var prev=rival869&&rival869.data924,edit=!online&&side;
@@ -2295,7 +2345,7 @@ function crew924(data){
   var status=u.hp?'체력 '+Math.ceil(100*u.hp/u.max)+'%':'전투 불능';
   if(prev)text(delta?(delta>0?'+':'')+delta:'동일',539,y,19,delta>0?aqua:delta<0?'#ffac91':milk);
   else text(status,539,y,18,u.hp?aqua:'#ffac91');
-  if(edit&&moments944(i).length)btn(624,y-22,99,44,'▶ 장면',function(){open944(i,0)},aqua,16);
+  if(side&&moments944(i).length)btn(624,y-22,99,44,'▶ 장면',function(){open944(i,0)},aqua,16);
   if(edit)btn(728,y-22,166,44,'재배치  ›',function(){select924(i)},milk,17);
   else text(prev?status:['최전방','전방','후방','최후방'][Tide.col884(s.fleet866[i])],813,y,18,prev&&!u.hp?'#ffac91':milk)
  });
@@ -4372,7 +4422,7 @@ function end852(reason){
  var l=log852;if(!l)return;
  var t=performance.now(),visible=visible852();
  if(visible)l.paths[l.path]+=Math.max(0,t-l.at);
- var r={v:1,rev906:906,build907:'9.44.0',count906:l.count906,bad906:l.bad906,long896:l.long896.slice(),mixed895:stats852(l.mixed895),fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
+ var r={v:1,rev906:906,build907:'9.45.0',count906:l.count906,bad906:l.bad906,long896:l.long896.slice(),mixed895:stats852(l.mixed895),fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
   pending:l.guest?orders.length:0,silence:l.guest&&visible?Math.round(t-(l.snap==null?(l.visibleAt||l.start):l.snap)):0};
  ['rtt','frame','gap','move','act'].forEach(function(k){r[k]=stats852(l[k])});
  if(l.guest){r.skip923=l.skip923+l.draw923.length+l.queue.filter(function(w){return w[2]==='act'}).length;r.timing923=l.timing923.map(function(a){return a.map(stats852)})}

@@ -1031,6 +1031,24 @@ function reward854(s,h,source){
  if(h.parried)return;
  h.parried=true;if(s.fleet866){var v894=timing894(s);v894.opened++;delete v894.pending;v894.open=s.t;v894.available=0;s.reply866=s.t+54;s.foe866=source&&source.id;h.counter=0;return}h.counter=55;s.perfect=s.t+27;s.power=Math.min(100,s.power+18)
 }
+// The position at contact decides the bonus. No extra attack input or roll required.
+function talent930(s,u){
+ var h=s.hero,range=d(h,u),r=s.role,extra=0;
+ if(r===0&&u.wind&&range<=155){
+  extra=1;u.wind=0;u.atk=Math.max(u.atk,18)
+ }else if(r===1&&range>=145){
+  extra=1;s.power=Math.min(100,s.power+12)
+ }else if(r===2){
+  targets(s).forEach(function(z){if(z!==u&&!z.inv&&d(u,z)<=128){extra++;z.slow=Math.max(z.slow||0,90)}});
+  if(extra)u.slow=Math.max(u.slow||0,90)
+ }else if(r===3&&range<=85){
+  extra=Math.min(h.max-h.hp,recovery882(s,40));
+  h.hp+=extra
+ }
+ if(extra)s.procs930=(s.procs930||0)+1;
+ s.bonus930=[s.t,extra,h.x,h.y,u.x,u.y];
+ return extra?[53,62,43,34][r]:14
+}
 function hurt(s,u,a,n,heavy,style,relative,net854,fixed855){
  if(s.over||!u.hp||s.shield814&&u===s.chief)return 0;
  if(u===s.hero&&s.trip&&s.trip.land>s.t)return 0;
@@ -1048,9 +1066,9 @@ function hurt(s,u,a,n,heavy,style,relative,net854,fixed855){
  else n*=1+s.trip.b*(s.trip.k?.048:.032)
  }if(s.duel&&u===s.chief&&s.open814>s.t)n*=s.duel.last.perfect?2.5:2;
  if(hero&&s.run822&&a===s.chief)n*=s.run822.leg===3?1.65:1.38;
- if(!hero&&s.sail929&&s.slip929>s.t&&style!==7&&a===s.hero){
+ if(!hero&&s.sail929&&s.slip929>s.t&&style!==7&&a===s.hero&&(!s.class930||s.role!==1||d(a,u)>=145)){
   s.slip929=0;s.cut929=s.t+21;
-  n+=30;s.cuts929=(s.cuts929||0)+1
+  n+=s.class930?talent930(s,u):30;s.cuts929=(s.cuts929||0)+1
  }
  if(hero){if(s.fleet866)n*=[1.76,1.66,1.78,1.4][s.role]*(s.cap===2?1.21:s.cap===0?.95:s.cap===3?1.19:.93);if(!relative){n*=[1.08,.85,.73,1.2][s.role];
  n*=a===s.chief?1.6:3.5}
@@ -1232,9 +1250,19 @@ function knocks881(s,u,counter){
  return !!(s.wall881&&s.fleet866&&u===s.teams[0]&&!counter&&!u.stun&&!u.inv&&(s.role===1||s.role===2))
 }
 
+function shot930(s,base){
+ if(!s.class930||s.role!==1||!(s.slip929>s.t)||s.lock>=0||d(s.hero,base)>=145)return base;
+ var pick=null,best=Infinity;
+ targets(s).forEach(function(u){
+  var range=d(s.hero,u);
+  if(u.inv||range<145||range>jobs[1][5]||range>=best||intercept881(s,u))return;
+  best=range;pick=u
+ });
+ return pick||base
+}
 function reticle88(s,x,y){
  var h=s.hero,j=jobs[s.role],r=j[5],a=targets(s),l=Math.hypot(x,y),best=null,dist=Infinity;
- if(l<7){var near=nearest(s);if(d(near,h)<=r)best=near}
+ if(l<7){var near=shot930(s,nearest(s));if(d(near,h)<=r)best=near}
  else a.forEach(function(u){
   var dx=u.x-h.x,dy=u.y-h.y,z=d(u,h),along=(dx*x+dy*y)/l,off=Math.abs(dx*y-dy*x)/l;
   if(s.shield814&&u===s.chief)return;if(z<=r&&along>=0&&off<=(s.role===0||s.role===3?60:42)&&off+.18*z<dist){dist=off+.18*z;best=u}
@@ -1595,6 +1623,7 @@ function step(s){
  if(s.hunt814)t=nearest(s);
  if(!s.direct&&!(s.run822&&s.run822.dashing843)&&!(s.duel&&s.duel.leap)&&!s.lunge&&!h.stun&&!h.atk&&d(t,h)<=j[5]){
  h.atk=s.path[0]===2?Math.round(j[7]*.8):j[7];h.sw=6;h.combo++;if(s.hunt814){var len=d(h,t)||1;s.stroke={t:s.t,x:(t.x-h.x)/len,y:(t.y-h.y)/len,r:len}}var counter=h.counter,big=counter||h.combo%3===0;h.counter=0;
+ if(!counter)t=shot930(s,t);
  var wall=counter?null:intercept881(s,t);var covered=wall?t:null;if(wall)t=wall;var knock=knocks881(s,t,counter);if(knock)block881(s,t,covered)
  var landed=hurt(s,t,h,normal900(s,t,j[6]*(counter?2.25:big?1.75:1),counter),big,knock?11:counter?7:0);
  if(landed){blade855(s,t);edge817(s,t)}
@@ -1634,7 +1663,14 @@ function step(s){
  if(u===c&&s.trip&&s.trip.k&&!u.mark&&d(u,h)>m[5]&&s.trip.tower&&s.trip.tower.hp&&d(s.trip.tower,h)>226)dest=s.trip.tower;
  if(u.mark===1&&d(u,dest)>10&&!s.duel&&u.extra825>0){u.extra825--;u.mark=2}
  if(d(u,dest)>(u.mark?2:u.braced?m[5]:m[5]*.68))toward(u,dest,speed825(u,c)*(u.mark?1.5:1));
- if(!(s.trip&&s.trip.crab&&!s.trip.k&&(s.trip.crab.due||s.trip.crab.ready856>s.t||s.trip.crab.shot856||s.trip.crab.next-s.t<17))&&(!s.deck827||!s.deck827.anchor&&!s.blasts.length&&!s.trip.w.length&&(!s.deck827.at||s.t-s.deck827.at>9))&&(!u.mark||d(u,dest)<10)&&!u.atk&&d(h,u)<=m[5]&&!(s.hunt814&&s.trip.f===1&&u===c)){u.ax=h.x;u.ay=h.y;u.wind=s.windTicks||10;u.rad=s.sail929?(u.id===2?72:66):u.id===2?76:u.kind===4?116:70}
+ if(!(s.trip&&s.trip.crab&&!s.trip.k&&(s.trip.crab.due||s.trip.crab.ready856>s.t||s.trip.crab.shot856||s.trip.crab.next-s.t<17))&&(!s.deck827||!s.deck827.anchor&&!s.blasts.length&&!s.trip.w.length&&(!s.deck827.at||s.t-s.deck827.at>9))&&(!u.mark||d(u,dest)<10)&&!u.atk&&d(h,u)<=m[5]&&!(s.hunt814&&s.trip.f===1&&u===c)){u.ax=h.x;u.ay=h.y;
+ if(s.class930){
+  u.shots930=(u.shots930||0)+1;
+  if(u.shots930%2===0){
+   u.ax=bound(h.x+48*h.dx,95,865);u.ay=bound(h.y+48*h.dy,100,351)
+  }
+ }
+ u.wind=s.class930&&u.shots930%2===0?15:s.windTicks||10;u.rad=s.sail929?(u.id===2?72:66):u.id===2?76:u.kind===4?116:70}
  });
  if(wings&&!s.over)for(var idx=2;idx<=3;idx++){
   var wing=s.teams[idx];
@@ -1745,7 +1781,7 @@ function copy868(s){
  if(reviews869.has(s))reviews869.set(copy,reviews869.get(s).slice());
  return copy
 }
-return {aim901:aim901,wing901:wing901,line900:line900,brace900:brace900,point884:point884,pack884:pack884,col884:col884,herb882:herb882,intercept881:intercept881,copy868:copy868,pattern867:pattern867,gold866:gold866,target866:target866,deploy866:deploy866,valid866:valid866,grip864:grip864,runner859:runner859,post857:post857,holds857:holds857,dodge854:dodge854,challenge850:challenge850,goal850:goal850,bow849:bow849,lane846:lane846,danger846:danger846,storm844:storm844,wind843:wind843,link842:link842,stop840:stop840,exit840:exit840,fin839:fin839,medic838:medic838,pair836:pair836,window863:window863,threat827:threat827,ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
+return {shot930:shot930,aim901:aim901,wing901:wing901,line900:line900,brace900:brace900,point884:point884,pack884:pack884,col884:col884,herb882:herb882,intercept881:intercept881,copy868:copy868,pattern867:pattern867,gold866:gold866,target866:target866,deploy866:deploy866,valid866:valid866,grip864:grip864,runner859:runner859,post857:post857,holds857:holds857,dodge854:dodge854,challenge850:challenge850,goal850:goal850,bow849:bow849,lane846:lane846,danger846:danger846,storm844:storm844,wind843:wind843,link842:link842,stop840:stop840,exit840:exit840,fin839:fin839,medic838:medic838,pair836:pair836,window863:window863,threat827:threat827,ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
 })();
 
 var Sea=(function(){

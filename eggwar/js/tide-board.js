@@ -682,11 +682,13 @@ function hint956(b){
 }
 function trace955(v,b){
  if(v>=5){
-  var a=b.duel.attack,fill=Math.max(0,Math.min(1,(b.t-a.t)/Math.max(1,a.due-a.t-9))),blue='#88ede2';
+  var a=b.duel.attack,open=teach966(b,cast),until=cast&&Number.isFinite(cast.at966)?Math.min(a.due-9,Math.max(a.due-18,cast.at966+6)):a.due-18;
+  var fill=Math.max(0,Math.min(1,(b.t-a.t)/Math.max(1,until-a.t))),blue=open?'#ffdc68':'#88ede2';
   tag(652,320,174,34,ink,blue);
-  text(v===5?'회피 꾹 누르기':v===6?'금색에 밀기':'그대로 대기',739,336,20,blue);
+  text(v===5?'회피 꾹 누르기':v===6?(open?'밀어서 반격':'금색에 밀기'):open?'손 떼기':'그대로 대기',739,336,20,blue);
+  if(v===6&&open)poly([721,411,737,411,737,400,755,418,737,436,737,425,721,425,728,418],blue,ink,3);
   box(662,350,154,3,'#32555c');box(662,350,154*fill,3,blue);
-  oval(v===7?794:684,418,49,49,null,blue,3);
+  oval(v===5?684:794,418,49,49,null,blue,3);
   return
  }
  var done=v>=3,c=v===3&&b&&b.duel&&!b.duel.attacks?'#ffdc68':done?'#82ffcb':'#ffdc68',x=739,y=337;
@@ -793,6 +795,7 @@ function helm(b){
   var dest955=i===1&&phase955===1&&!ready;
   if(dest955){label='여기까지';tint='#ffbf52'}
   if(i===1&&held962(b)){label='착지 공격';ready=true;cd=0;tint='#79ffcd'}
+  if(i===1&&(phase955===6||phase955===7)){label='반격';ready=true;cd=0;tint=teach966(b,cast)?'#ffca4d':'#88ede2'}
   if(i===1&&phase955===4){label='반격';ready=true;cd=0;tint='#82ffcb'}
   var break959=smoke&&(i===1&&smoke.skill||i===0&&smoke.evade);
   if(break959){if(i===1)label='치료 차단';tint='#ffcc5a'}
@@ -3214,6 +3217,14 @@ function danger956(b){
  var a=b.duel.attack;
  return a&&a.due>b.t&&Tide.danger816(a,b.hero)?a:null
 }
+// Introductory volley only. Hold for six ticks before committing a slide.
+// Keep the original impact tick and discard if the player leaves the danger zone.
+function teach966(b,a){
+ var hit=danger956(b);
+ return !!(hit&&a&&a.k===1&&a.tell937===hit&&a.at966>=hit.t&&b.t-a.at966>=6&&
+  hit.kind===0&&!hit.tap842&&!b.duel.attacks&&!b.practice910&&!drill834&&!b.hero.counter&&
+  hit.due-b.t<=18&&!a.cancel&&(!a.aimed||a.over))
+}
 function threat937(b){
  var a=danger956(b);return a&&a.due-b.t<=9?a:null
 }
@@ -3266,7 +3277,10 @@ function early928(b,a){
 function flush928(b){
  var q=swipe928;if(!q)return;
  if(q.tower937){
-  if(q.battle!==b||b.t<q.at||b.t-q.at>2||threat937(b)!==q.tower937){swipe928=null;return}
+  if(q.battle!==b||b.t<q.at||(q.lesson966?
+    b.t-q.at>11||danger956(b)!==q.tower937||b.duel.attacks||b.practice910||b.hero.counter||
+    q.tower937.due!==q.due||q.tower937.tap842||unavailable829():
+    b.t-q.at>2||threat937(b)!==q.tower937)){swipe928=null;return}
   if(!Tide.gold866(b))return;
   swipe928=null;trigger937(b);return
  }
@@ -3279,6 +3293,10 @@ function flush928(b){
  if(same&&wait887(b)&&b.dodge867&&b.dodge867[0]===q.due&&b.dodge867[1]===q.id)counter887(b)
 }
 function release904(b,a){
+ if(a&&a===cast&&a.over&&a.aimed&&teach966(b,a)&&!threat937(b)){
+  swipe928={battle:b,tower937:a.tell937,at:b.t,lesson966:true,due:a.tell937.due};
+  return true
+ }
  if(a&&a===cast&&a.over&&a.aimed&&link937(b)){
   if(Tide.gold866(b))trigger937(b);
   else swipe928={battle:b,tower937:b.duel.attack,at:b.t};
@@ -3456,7 +3474,7 @@ canvas.onpointerdown=function(e){
   use(1,0,0);return
  }
  cast={id:e.pointerId,k:p.x<739?1:p.x<849?2:3,x:p.x,y:p.y,dx:0,dy:0};
- if(cast.k===1&&state.duel)cast.tell937=state.duel.attack;return
+ if(cast.k===1&&state.duel){cast.tell937=state.duel.attack;cast.at966=state.t}return
  }
  var picked=target837(state,p);
  if(picked&&p.x>335){order(4,picked.id,0);return}
@@ -3975,7 +3993,9 @@ function hud814(b){
   if(b.role===3&&b.until839>b.t&&b.shell839>0){tag(851,331,101,31,ink);text('방어 '+b.shell839,901,347,16,colors839[3])}
   else if(b.power===100&&!b.duel.leap){
    var spec=Tide.fin839(b);
+   if(showFin966(b,spec)){
    tag(850,331,103,31,ink);text(spec.far?'사거리 밖':spec.bonus?'장거리 강화':b.role===3&&b.run822&&b.open814>b.t?'철갑 강화':'발동 가능',901,347,16,spec.far?'#ff9880':colors839[b.role])
+   }
   }
  }
  if(b.duel&&!b.drill834&&b.duel.cross855&&b.duel.cross855.hit&&b.t-b.duel.cross855.hit<21&&!b.duel.attack&&!b.over){focus="승선검 추가타";tip="선장에게 "+b.duel.cross855.dealt+" 피해"}
@@ -4217,6 +4237,11 @@ function mTarget815(b,a){
  })
 }
 
+function showFin966(b,spec){
+ if(!b.trip||b.trip.f!==1||!simple870(b)||spec.far||spec.bonus||b.run822)return true;
+ var r=b.duel&&b.duel.return826;
+ return !(hint956(b)||r&&r.damage&&b.t>=r.t&&b.t-r.t<36)
+}
 function deck816(b){if(b.over)return;
  var m=b.duel,h=b.hero,a=m.attack,v=Tide.keg816(b),n=m.barrels.filter(function(p){return !p.gone&&!p.flight}).length;
  var ready=v&&!m.throwing&&!b.shield814&&(a||b.open814-b.t>=6);

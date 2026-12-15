@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8860',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8870',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -59,7 +59,7 @@ function resend833(){
  if(!retry833||lag>=retry833.next&&performance.now()-retry833.at>=(retry833.pace?retry833.wait||23:23))sendOrders()
 }
 var partner88=false,guestDirect88=false,manual88=readPort('ew.manual88',false);
-function go(k){locker886=null;haul884=null;if(k!=='opening885'&&screenId!=='opening885')last884=null;trail875=null;book874=false;settings870=details870=false;prev870=null;report869=false;if(k!=='play'&&k!=='strike'&&k!=='replay'&&k!=='result'&&k!=='opening885')rival869=null;edit866=false;sel866=-1;panel852=false;pause829=null;fire88=null;screenId=k;hintEnd=0;cast=null;keys={};lastDir='';buttons=[];drag=tap=null;quit=false;aim=-1;selected=4;field.style.display=k==='enter'?'block':'none';if(k==='enter'){field.value='';field.focus()}draw()}
+function go(k){slide887=queued887=null;locker886=null;haul884=null;if(k!=='opening885'&&screenId!=='opening885')last884=null;trail875=null;book874=false;settings870=details870=false;prev870=null;report869=false;if(k!=='play'&&k!=='strike'&&k!=='replay'&&k!=='result'&&k!=='opening885')rival869=null;edit866=false;sel866=-1;panel852=false;pause829=null;fire88=null;screenId=k;hintEnd=0;cast=null;keys={};lastDir='';buttons=[];drag=tap=null;quit=false;aim=-1;selected=4;field.style.display=k==='enter'?'block':'none';if(k==='enter'){field.value='';field.focus()}draw()}
 function leave(msg){stop879();exit878();end852(msg?2:1);drill834=null;review834=null;book819=false;hunt=false;meReady=opReady=false;stopTV();viewing=false;voyage=false;season=[0,0];if(wire)wire.close();wire=null;online=false;ready=false;notice=msg||'';go(msg?'lobby':'home')}
 var TICKS_PER_SECOND=30;
 function learning810(){return !online&&!viewing}
@@ -1353,7 +1353,7 @@ function ready866(){
 }
 // Local opening rehearsal. No battle, history, transport or reward state is shared.
 var opening885=null;
-function voyage886(plan,role,cap,map,difficulty){
+function voyage887(plan,role,cap,map,difficulty){
  var b=Tide.make(role,cap,map),track={plan:plan.slice(),b:b,hard:difficulty,frames:[],contact:-1,first:-1,guarded:false};
  b.easy=difficulty?0:2;Tide.deploy866(b,plan);b.wall881=true;Tide.herb882(b);
  b.observe885=function(protectedHit){
@@ -1386,7 +1386,7 @@ function open885(other886,index886){
  var saved886=Tide.valid866(other886),prev=saved886?other886:rival869&&rival869.plan||last884;
  var a=opening885={at:0,running:true,old:false,tracks:[]};
  [plan866,prev].forEach(function(v,i){
-  if(v&&(!i||v.some(function(n,j){return Tide.d(Tide.point884(n),Tide.point884(plan866[j]))>0})))a.tracks.push(voyage886(v,enemy874,kit,terrain,rival869?rival869.hard:hard))
+  if(v&&(!i||v.some(function(n,j){return Tide.d(Tide.point884(n),Tide.point884(plan866[j]))>0})))a.tracks.push(voyage887(v,enemy874,kit,terrain,rival869?rival869.hard:hard))
  });
  a.saved886=saved886;a.ref=saved886?(index886+1)+'번 진형':rival869?'직전 경기':'이전 배치';go('opening885')
 }
@@ -2393,7 +2393,7 @@ function lessonEnd873(d){
  ocean();cabin811(150,54,660,373);
  banner811(316,77,328,43,Tide.jobs[s.role][0]+'  /  반격 연습');
  text(title,480,168,34,d.counter?aqua:milk);
- text(d.counter?names826[s.role]+'   ·   피해 '+v.damage:'금색 회피   →   가운데 반격',480,216,22,gold);
+ text(d.counter?names826[s.role]+'   ·   피해 '+v.damage:'금색 회피에서 반격까지 밀기',480,216,22,gold);
  text(next,480,258,19,milk);
  btn(194,298,273,59,'다시 연습',reset834,milk);
  btn(490,298,273,59,'1층 출항',function(){leave873(true)},gold);

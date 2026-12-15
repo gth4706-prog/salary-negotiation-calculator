@@ -569,6 +569,27 @@ function prompt866(b){
  if(b.hit866>b.t||b.duel&&b.duel.return826&&b.t-b.duel.return826.t<45)return ['반격  ·  회피 충전','반격  ·  필살기 충전','반격  ·  둔화','반격  ·  체력 회복'][b.role];
  return ''
 }
+function shield919(b){
+ var q=b.duel&&b.duel.disc862;
+ if(!q||b.over||b.drill834||q.cancel||!simple870(b))return '';
+ if(q.back||q.catchAt)return !q.end||b.t-q.end<12?'방패 반격':'';
+ if(q.end||q.due<=b.t)return '';
+ if(Tide.d(q,b.hero)>q.r)return '안전';
+ if(b.cd[0]||b.lunge)return '원 밖으로 이동';
+ return catch862(b)?'지금 받아치기':'금색에 회피 누르기'
+}
+function guide919(b,line){
+ var q=b.duel.disc862,x=317,hot=catch862(b),safe=line==='안전'||line==='방패 반격';
+ if(safe||b.cd[0]||b.lunge){
+  text(line,x,434,22,safe?aqua:'#ffab90');return
+ }
+ var l=x-116,y=443,w=232,begin=l+w*(q.span-14)/q.span,pos=l+w*(b.t-q.t)/q.span;
+ text(line,x,418,22,hot?gold:milk);
+ rim(l-2,y-2,w+4,16,ink,ink,2);
+ box(l,y,w,12,'#466477');box(begin,y,l+w-begin,12,'#ffbf39');
+ box(begin-2,y-3,4,18,ink);
+ box(pos-3,y-4,6,20,milk,ink,1.5)
+}
 function helm(b){
  for(var i=0;i<3;i++){
   if(b.practice910&&i)continue;
@@ -3120,6 +3141,8 @@ function hud814(b){
   text(drill834.prepare873?'금색 회피에서 반격까지 밀기':label877(b),390,433,22,gold)
  }else if(b.drill834||b.trip.crab||b.deck827||b.duel&&b.duel.elite){
   text(focus,b.duel?317:364,418,b.duel?20:22,milk);text(tip,b.duel?317:364,451,b.duel?16:19,tip.indexOf('위험')===0?'#ff9273':gold)
+ }else if(shield919(b)){
+  guide919(b,shield919(b))
  }else{
   text(simple870(b)?label877(b):prompt866(b)||(b.shield814?'방패수 격파':b.run822?'도망치는 선장 추격':'선장 격파'),b.duel?317:364,434,21,gold)
  }

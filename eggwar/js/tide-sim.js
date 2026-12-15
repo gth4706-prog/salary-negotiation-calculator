@@ -259,7 +259,7 @@ function support(s,u){
  var a=targets(s).filter(function(p){return p.hp<p.max&&p!==u}).sort(function(p,q){return p.hp/p.max-q.hp/q.max});
  if(!a.length)return false;
  if(!u.mark&&d(u,a[0])>168)toward(u,a[0],2.8);
- if(!u.atk&&d(u,a[0])<=185){u.atk=45;u.sw=7;a[0].hp=Math.min(a[0].max,a[0].hp+(u.rank===2?34:22))}
+ if(!u.atk&&d(u,a[0])<=185){u.atk=45;u.sw=7;var old869=a[0].hp;a[0].hp=Math.min(a[0].max,a[0].hp+(u.rank===2?34:22));if(s.fleet866)review869(s)[2]+=a[0].hp-old869}
  return true
 }
 
@@ -290,6 +290,7 @@ function fleetTick866(s){
  
  var p=pattern867(s.fleet866),cycle=t%144;
  if(t<144)return;
+ if(!cycle)review869(s)[6]++;
  if(!cycle)s.blasts.push([bound(h.x+h.dx*38,95,865),bound(h.y+h.dy*38,100,351),25,86,p[1],0,0,25,1]);
  if(cycle===p[0])s.blasts.push([h.x,h.y,24,p[3],p[2],0,0,24,2])
 }
@@ -832,7 +833,17 @@ function grantRiposte(s){
  if(s.role!==0||!soloHero(s)||s.lastRoll===undefined||s.t-s.lastRoll>5||s.lastGrant===s.lastRoll)return;
  s.lastGrant=s.lastRoll;s.riposte=s.t+54;s.cd[1]=0
 }
-var ledger854=new WeakMap();
+var ledger854=new WeakMap(),reviews869=new WeakMap();
+// [guarded captain hits, total captain hits, effective medic heals,
+// landed counters, first shell hits, second shell hits, fleet volleys]
+function review869(s){
+ var a=reviews869.get(s);
+ if(!a){a=[0,0,0,0,0,0,0];reviews869.set(s,a)}
+ return a
+}
+function close869(s){
+ if(s.fleet866)s.review869=review869(s).slice()
+}
 function dodge854(s,u){
  return !s.trip&&u.hp&&!u.stun&&u.wind>0&&u.wind<=(s.fleet866?10:6)&&d(s.hero,{x:u.ax,y:u.ay})<u.rad
 }
@@ -888,7 +899,8 @@ function hurt(s,u,a,n,heavy,style,relative,net854,fixed855){
  if(s.path[2]===0&&heavy)n*=1.65;
  
  
- if(u===s.chief&&s.teams[0].hp&&d(u,s.teams[0])<146)n*=.64;
+ if(u===s.chief&&s.fleet866)review869(s)[1]++;
+ if(u===s.chief&&s.teams[0].hp&&d(u,s.teams[0])<146){n*=.64;if(s.fleet866)review869(s)[0]++}
  if(u!==s.chief)n*=.9
  }if(!hero&&s.guard)n*=.5;
  if(hero&&s.trip&&s.trip.k){if(a===s.chief)n*=.54+.1*Math.min(1,s.trip.f/60);n*=1-.46*Math.max(0,1-(s.trip.f-1)/50)}
@@ -917,7 +929,9 @@ if(!s.trip){
   if(!log854){log854=[0,0,0,0,0,0,0];ledger854.set(s,log854)}
   if(hero)log854[a.id===2?5:a.kind]+=n;
   else if(u===s.chief)log854[6]+=n;
+  if(s.fleet866&&!hero&&style===7)review869(s)[3]++;
   if(n===u.hp&&(hero||u===s.chief)){
+   close869(s);
    log854.push(a.id,n,style||0,net854?1:0);
    s.film854=log854
   }
@@ -1407,9 +1421,12 @@ function step(s){
  if(s.tactics){net817(s);if(s.over)return}
  s.blasts=s.blasts.filter(function(b){if(--b[2]>0)return true;
  if(s.deck827&&b[8]&&!s.over){s.deck827.pending863=0;s.deck827.queued=!!s.deck827.tap863;s.deck827.tap863=false;s.deck827.until=s.t+42;s.deck827.caught++;s.deck827.at=s.t;return false}
- if(b[5])targets(s).forEach(function(u){if(d(u,{x:b[0],y:b[1]})<b[3])hurt(s,u,h,38,true)});if(!s.over&&d(h,{x:b[0],y:b[1]})<b[3])hurt(s,h,c,b[4],true,5);return false});
+ if(b[5])targets(s).forEach(function(u){if(d(u,{x:b[0],y:b[1]})<b[3])hurt(s,u,h,38,true)});if(!s.over&&d(h,{x:b[0],y:b[1]})<b[3]){
+  var dealt869=hurt(s,h,c,b[4],true,5);
+  if(s.fleet866&&dealt869&&b[8]){review869(s)[3+b[8]]++;if(s.over)close869(s)}
+ }return false});
  if(!s.over&&s.duel&&s.t>=s.trip.limit){s.over=2;s.reason='시간 초과';return}
- if(!s.over&&s.t>=(s.fleet866?2790:2700)){if(!s.trip)s.film854=ledger854.get(s)||[0,0,0,0,0,0,0];s.over=h.hp/h.max>c.hp/c.max?1:2;s.reason=h.hp/h.max===c.hp/c.max?'동률 · 대장 방어 성공':'남은 체력 비율 판정'}
+ if(!s.over&&s.t>=(s.fleet866?2790:2700)){close869(s);if(!s.trip)s.film854=ledger854.get(s)||[0,0,0,0,0,0,0];s.over=h.hp/h.max>c.hp/c.max?1:2;s.reason=h.hp/h.max===c.hp/c.max?'동률 · 대장 방어 성공':'남은 체력 비율 판정'}
 }
 function sweep836(s,hard){
  var h=s.hero,line=s.snare,u=s.teams[line.i],v=s.teams[line.j];
@@ -1497,6 +1514,7 @@ function project824(h){
 function copy868(s){
  var copy=JSON.parse(JSON.stringify(s)),log=ledger854.get(s);
  if(log)ledger854.set(copy,log.slice());
+ if(reviews869.has(s))reviews869.set(copy,reviews869.get(s).slice());
  return copy
 }
 return {copy868:copy868,pattern867:pattern867,gold866:gold866,target866:target866,deploy866:deploy866,valid866:valid866,grip864:grip864,runner859:runner859,post857:post857,holds857:holds857,dodge854:dodge854,challenge850:challenge850,goal850:goal850,bow849:bow849,lane846:lane846,danger846:danger846,storm844:storm844,wind843:wind843,link842:link842,stop840:stop840,exit840:exit840,fin839:fin839,medic838:medic838,pair836:pair836,window863:window863,threat827:threat827,ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}

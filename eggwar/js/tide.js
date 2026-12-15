@@ -1852,6 +1852,31 @@ function escape890(k,a){
  }
  return best
 }
+// Only suggest a horizontal adjustment when it keeps the front block and the brace.
+// Verify the changed plan with the actual three opening shots. Never move the crew for the player.
+var gapCache965=[null,null,null,null,null];
+function gap965(a,k){
+ if(k!==0&&k!==4||!Tide.line900(a))return null;
+ var v=volley947(a);
+ if(v.role!==2||!v.rays[1].stop||!v.rays[1].hit)return null;
+ if(gapCache965[k]&&gapCache965[k].v===v)return gapCache965[k].tip;
+ var cache=gapCache965[k]={v:v,k:k,tip:null},p=Tide.point884(a[k]),dir=k===0?-1:1;
+ var mate=Tide.point884(a[4-k]),healer=Tide.point884(a[3]),before=Tide.d(p,healer);
+ var next=a.map(function(n){return Tide.pack884(Tide.point884(n))});
+ for(var n=1;n<=42;n++){
+  var q={x:p.x+dir*n,y:p.y};
+  if(q.x<460||q.x>836||Math.abs(q.x-mate.x)>96)break;
+  if(Tide.d(q,mate)<88)continue;
+  next[k]=Tide.pack884(q);
+  if(!Tide.valid866(next)||!Tide.line900(next))continue;
+  var after=Tide.d(q,healer);
+  if(before<=185&&after>185||Tide.col884(a[3])===3&&before<=175&&after>175)continue;
+  var check=volley947(next);cache947=v;
+  if(!check.rays[1].stop||check.rays[1].hit||check.safe<=v.safe)return null;
+  return cache.tip={dx:dir*n,label:(dir<0?'← ':'→ ')+n+'  정면 무피해'}
+ }
+ return null
+}
 function lens890(h,a,smoke,ok){
  var k=h.i,f=focus890(h,a),p=f.p,spots=f.spots,green='#69e6ca',warn='#ffa18a',col=h.bad?warn:green;
  var title=crewName883(k,smoke),caption='놓아서 배치',detail='';
@@ -1878,6 +1903,8 @@ function lens890(h,a,smoke,ok){
    col=area957.hits[4]?green:warn
   }
  }
+ var tip965=!h.bad&&gap965(a,k);
+ if(tip965){caption='선장도 맞아요';detail=tip965.label;col='#ffb472'}
  text(title+(h.lock908?'  ·  정밀':''),152,107,22,h.lock908?gold:milk);
  oval(152,225,101,101,ink,'#c79c65',3);
  g.save();g.beginPath();g.arc(152,225,96,0,Math.PI*2);g.clip();
@@ -1901,6 +1928,14 @@ function lens890(h,a,smoke,ok){
  g.restore();
  for(var j=0;j<4;j++)at(152,225,1,j*Math.PI/2,function(){poly([-5,-95,0,-84,5,-95],'#f3cd87')});
  oval(152,225,9,9,ink,col,2);oval(152,225,3,3,col);
+ if(tip965){
+  var sign965=tip965.dx<0?-1:1;
+  at(152,225,1,sign965<0?Math.PI:0,function(){
+   var end=Math.abs(tip965.dx)*2;
+   oval(end,0,8,8,ink,'#69e6ca',3);
+   if(end>30)poly([10,-3,end-17,-3,end-17,-8,end-9,0,end-17,8,end-17,3,10,3],'#69e6ca',ink,1)
+  })
+ }
  if(h.bad){poly([140,213,164,237],null,warn,4);poly([164,213,140,237],null,warn,4)}
  if(step)at(152,225,1,Math.atan2(step.y,step.x),function(){
   var x=Math.min(77,Math.max(36,2*Math.sqrt(step.x*step.x+step.y*step.y)));
@@ -2075,7 +2110,9 @@ function seaChart884(){
   var pat=Tide.pattern867(a);
   text('포격 '+((pat[0]-1)/30).toFixed(2)+'초  ·  피해 '+pat[1]+' → '+pat[2],302,411,16,aqua,'left')
  }else{
-  text(Tide.line900(a)?'밀착 호위':ok[0]?'호위  −36%':'호위 밖',302,411,17,ok[0]?aqua:'#ffad88','left');
+  var gapTip965=!bad&&!isle925&&allowed884()&&gap965(a,k);
+  var switch965=!gapTip965&&!bad&&!isle925&&allowed884()&&(k===0||k===4)&&gap965(a,4-k);
+  text(gapTip965?gapTip965.label:switch965?(k===0?'선장 이동 →':'← 방패수 이동'):Tide.line900(a)?'밀착 호위':ok[0]?'호위  −36%':'호위 밖',302,411,gapTip965||switch965?15:17,ok[0]?aqua:'#ffad88','left');
   area957=area957||capt957;
   text(area957?area957.label:ok[1]?'치료 거리 안':'치료 거리 밖',435,411,area957?15:17,(area957?area957.hits[4]:ok[1])?aqua:'#ffad88','left')
  }

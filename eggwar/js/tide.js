@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9720',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9730',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -2651,6 +2651,61 @@ function scan892(a){
  a.scan=300;a.running=false;a.pointer=null
 }
 function frame892(t,n){return t.frames[Math.min(n,t.frames.length-1)]}
+function compare973(a){
+ var k=a.focus972,ts=a.tracks;
+ if(!(k>=0)||ts.length!==2)return null;
+ var first=null,block=null,loss=null,peak=null;
+ for(var n=1;n<Math.min(ts[0].frames.length,ts[1].frames.length);n++){
+  var f=ts[0].frames[n],g=ts[1].frames[n],x=f.crew[k].hp,y=g.crew[k].hp;
+  if(!block&&(f.coverTick972===n)!==(g.coverTick972===n))block={t:n,k:k,what:'표적 차단 시점',focus973:true};
+  if(x!==y){
+   if(!first)first={t:n,k:k,what:'첫 표적 체력 차이',focus973:true};
+   if(!loss&&(!x||!y))loss={t:n,k:k,what:'표적 생존 차이',focus973:true};
+   if(!peak||peak.gap<Math.abs(x-y))peak={t:n,k:k,what:'최대 표적 체력 차이',gap:Math.abs(x-y),focus973:true}
+  }
+ }
+ return [first,block,loss,peak].filter(Boolean)
+}
+function dual973(a,frames,n){
+ var k=a.focus972,lo=960,hi=0;
+ frames.forEach(function(f){
+  [0,k,5].forEach(function(i){var u=f.crew[i];lo=Math.min(lo,u.x);hi=Math.max(hi,u.x)})
+ });
+ var scale=Math.min(.64,382/Math.max(1,hi-lo)),cx=Math.max(224/scale,Math.min(960-224/scale,(hi+lo)/2));
+ function drawSide(i,x){
+  var f=frames[i],track=a.tracks[i],b=track.b,t=f.crew[k],h=f.crew[5],w=f.crew[0],tone=i?milk:aqua;
+  var tick=Math.min(n,track.frames.length-1),then=frame892(track,Math.max(0,tick-14)),diff=t.hp-then.crew[k].hp;
+  var blocked=f.coverTick972!=null&&tick-f.coverTick972<14;
+  var label=n>tick||b.over&&tick===track.frames.length-1?'종료':!t.hp?'전투 불능':blocked?'방패 차단':diff<0?'체력 감소':'';
+  rim(x,66,450,288,ink,i?'#627d88':'#56d8c4',3);
+  text(i?'이전 배치':'현재 배치',x+16,88,19,tone,'left');
+  text(label,x+218,88,17,blocked?aqua:diff<0?'#ff9583':milk);
+  text('표적 HP  '+t.hp,x+432,88,18,milk,'right');
+  box(x+4,105,442,5,'#425061');box(x+4,105,442*t.hp/t.max,5,tone);
+  g.save();g.beginPath();g.rect(x+3,112,444,238);g.clip();
+  g.translate(x+225,231);g.scale(scale,scale);g.translate(-cx,-223);
+  box(-80,-160,1120,790,'#155569');
+  g.save();g.translate(-74,-25);g.scale(1.16,1.09);harbor88(false,b.map);g.restore();
+  if(b.map)oval(480,224,112,112,b.map===1?'#c644302e':'#74cecb88',b.map===1?red:blue,2);
+  f.blasts.forEach(function(p){oval(p[0],p[1],p[3],p[3],'#f2784333','#c44c36',3)});
+  if(t.hp&&h.hp){
+   g.setLineDash([9,6]);poly([h.x,h.y,t.x,t.y],null,ink,5);poly([h.x,h.y,t.x,t.y],null,'#ffe07b',2);g.setLineDash([]);
+   if(blocked)oval(w.x,w.y,34,36,'#54ffe53d','#158879',5)
+  }
+  [1,2,3,4,5,0,k].forEach(function(j,id){
+   var u=f.crew[j];if(!u.hp||j===k&&id!==6)return;
+   var size=j>=4?.73:j===k||!j?.65:.51,art=j===5?b.role:j===4?b.cap+4:[5,3,1,6][j];
+   g.save();if(j!==0&&j!==5&&j!==k)g.globalAlpha=.59;
+   oval(u.x,u.y+19,size*51,size*18,'#18333e55',j===k?'#ffcf43':j===5?red:ink,4);
+   if(painted('mates'))modelPose(u.x,u.y+20,size,u.left,art,u.pose);else pirate(u.x,u.y,size,false,u.left,u.phase*6,u.pose===12,art);
+   if(j===k)poly([u.x-12,u.y-59,u.x+12,u.y-59,u.x,u.y-42],'#ffdd54',ink,3);
+   g.restore()
+  });
+  if(!t.hp)poly([t.x-12,t.y-12,t.x+12,t.y+12,t.x,t.y,t.x+12,t.y-12,t.x-12,t.y+12],null,ink,5);
+  g.restore()
+ }
+ drawSide(1,23);drawSide(0,487)
+}
 function marks892(a){
  var ts=a.tracks,end=Math.max(ts[0].frames.length,ts[1].frames.length)-1;
  var first=null,best=null,loss=null,block=null,cut=null,bloom958=null;
@@ -2668,7 +2723,7 @@ function marks892(a){
   }
  }
  a.limit=end;a.scan=0;a.marks=[];
- [a.rematch915&&split915(ts),bloom958,cut,first,loss,block,best,{t:end,k:-1,what:'최종 결과'}].filter(Boolean).sort(function(x,y){return x.t-y.t}).forEach(function(e){
+ (compare973(a)||[a.rematch915&&split915(ts),bloom958,cut,first,loss,block,best]).concat([{t:end,k:-1,what:'최종 결과'}]).filter(Boolean).sort(function(x,y){return x.t-y.t}).forEach(function(e){
   if(e.k<0||e.t!==end&&!a.marks.some(function(v){return v.t===e.t}))a.marks.push(e)
  });
  a.at=a.example902!=null||a.rematch915?end:a.marks[0].t
@@ -2681,11 +2736,22 @@ function pump892(a){
   if(a.scan>=2700||a.tracks.every(function(t){return t.b.over})){marks892(a);return}
  }while(a.scan<to&&performance.now()-start<5)
 }
+function rewind973(a){
+ var end=Math.floor(a.at);
+ if(end<1||!a.dual973||a.pointer!=null)return;
+ a.stop973=end;a.at=Math.max(0,end-60);a.running=true
+}
 function jump892(a){
+ a.stop973=null;
  var v=a.marks.filter(function(e){return e.t>Math.floor(a.at)})[0]||a.marks[0];
  a.running=false;a.at=v.t
 }
 function label892(a,v){
+ if(v.focus973){
+  var now=frame892(a.tracks[0],v.t),old=frame892(a.tracks[1],v.t);
+  if(v.what==='표적 차단 시점')return (now.coverTick972===v.t?'현재':'이전')+' 배치에서만 이 순간 차단';
+  return v.what+'    이전 '+old.crew[v.k].hp+'   /   현재 '+now.crew[v.k].hp
+ }
  if(v.lead915)return v.lead915>0?'체력 비율 우세    직전은 적  /  지금은 선장':'체력 비율 우세    직전은 선장  /  지금은 적';
  if(v.k===-1&&a.rematch915)return '직전  '+life915(a.tracks[1].b)+'      /      예상  '+life915(a.tracks[0].b);
  if(v.k===-1&&a.example902!=null)return a.tracks.map(function(t,i){
@@ -2693,6 +2759,7 @@ function label892(a,v){
   return (i?'예시':'내 배치')+'  '+(t.b.over===2?'승  ·  선장 ':'패  ·  영웅 ')+Math.ceil(100*u.hp/u.max)+'%'
  }).join('     /     ');
  if(v.what==='회복 차단')return '약초 연기로 막은 회복량    내 배치 '+frame892(a.tracks[0],v.t).denied+'    /    예시 '+frame892(a.tracks[1],v.t).denied;
+ if(v.k===-1&&a.focus972>=0)return [1,0].map(function(i){var t=a.tracks[i];return (i?'이전':'현재')+' '+(t.b.over===2?'승':'패')+'  '+((t.frames.length-1)/30).toFixed(1)+'초'}).join('     /     ');
  if(v.k===-1)return a.tracks.map(function(t,i){return (i?a.ref:'현재')+' '+(t.b.over===2?'승':'패')+'  '+((t.frames.length-1)/30).toFixed(1)+'초'}).join('     /     ');
  var k=v.k,f=frame892(a.tracks[0],v.t),g=frame892(a.tracks[1],v.t);
  var name=k===5?'적 영웅':k===3&&!!a.tracks[0].b.herb882!==!!a.tracks[1].b.herb882?'치료역':crewName883(k,a.tracks[0].b.herb882);
@@ -2719,7 +2786,7 @@ function focus972(){
  }
  add(plan866);
  if(Tide.valid866(last884)&&!same886(last884,plan866))add(last884);
- opening885=a;go('opening885')
+ a.dual973=a.tracks.length===2;opening885=a;go('opening885')
 }
 function showTarget972(a,f){
  var u=f.crew[a.focus972],h=f.crew[5];
@@ -2742,23 +2809,25 @@ function close885(){
 function tick885(ms){
  var a=opening885;if(a&&a.scan){pump892(a);return}if(!a||!a.running||a.pointer!=null)return;
  a.at=Math.min(a.limit||300,a.at+Math.max(0,Math.min(ms,100))*.03);
+ if(a.stop973!=null&&a.at>=a.stop973){a.at=a.stop973;a.running=false;a.stop973=null}
  if(a.at>=(a.limit||300))a.running=false
 }
 function scrub885(e){
  var a=opening885;if(!a||a.pointer!==e.pointerId)return;
- a.running=false;a.at=Math.round(Math.max(0,Math.min(1,(loc(e).x-62)/836))*(a.limit||300))
+ a.stop973=null;a.running=false;a.at=Math.round(Math.max(0,Math.min(1,(loc(e).x-62)/836))*(a.limit||300))
 }
 function header903(a,b){
  rail811(0,58,true);
  btn(19,6,104,43,'‹  돌아가기',close885,milk,16);
  if(!(a.follow>=0)){
-  text(a.focus972>=0?(a.role972===2?'가상 마법사':'가상 궁수')+'  →  '+crewName883(a.focus972,b.herb882)+' 집중 사격':a.rematch915?'같은 상대  ·  모의전':a.limit?'전투 비교':'첫 10초  ·  모의전',436,26,23);
+  if(a.focus972>=0&&a.tracks.length===2)btn(135,5,142,45,a.dual973?'한 화면씩':'나란히 보기',function(){a.dual973=!a.dual973;a.old=false},milk,17);
+  text(a.focus972>=0?(a.role972===2?'가상 마법사':'가상 궁수')+'  →  '+crewName883(a.focus972,b.herb882)+' 집중 사격':a.rematch915?'같은 상대  ·  모의전':a.limit?'전투 비교':'첫 10초  ·  모의전',a.focus972>=0?500:436,26,23);
   btn(724,5,201,45,'선원 동선 보기',function(){
    var k=0;
    if(a.tracks.length>1)for(var j=0;j<5;j++){
     if(Tide.d(Tide.point884(a.tracks[0].plan[j]),Tide.point884(a.tracks[1].plan[j]))){k=j;break}
    }
-   a.follow=k;a.running=false
+   a.stop973=null;a.follow=k;a.running=false
   },'#ffc44f',18);return
  }
  for(var i=0;i<5;i++)(function(k){
@@ -2810,6 +2879,7 @@ function show885(){
  if(!a.limit&&!a.scan&&a.tracks.every(function(t){return t.b.over&&t.frames.length<=at+1})){a.at=300;a.running=false}
  ocean();if(a.scan)titleBar('전투 비교',close885);else header903(a,b);
  if(a.scan){text('두 배치로 전투 중',480,198,24,milk);box(280,244,400,9,ink);box(280,244,400*a.scan/2700,9,aqua);return}
+ if(a.dual973&&!(a.follow>=0))dual973(a,frames,at);else {
  rim(36,69,666,286,'#0b3041','#537a85',3);cabin811(714,69,210,286);
  g.save();g.beginPath();g.rect(40,73,658,278);g.clip();
  g.translate(40,65);g.scale(.6875,.65);
@@ -2857,6 +2927,7 @@ function show885(){
  });
  if(a.tracks.length===2)btn(730,284,178,50,a.old?'현재 배치 보기':a.ref+' 보기',function(){a.old=!a.old;a.running=false},milk,17);
  else text('배치를 바꿔 비교하세요',819,311,16,aqua);
+ }
  var event972='';
  if(a.focus972>=0){
   var target972=f.crew[a.focus972],last972=frame892(track,Math.max(0,at-14));
@@ -2864,12 +2935,12 @@ function show885(){
  }
  var first=track.first,sec=function(t){return (t/30).toFixed(1)+'초'};
  text(sec(at)+' / '+(a.limit?sec(limit):'10초'),56,370,18,milk,'left');
- text(a.follow>=0?caption903(a,at,idx):mark&&!a.running?label892(a,mark):event972&&!a.limit?event972:a.limit?(a.running?'전투 재생 중':'다음 장면으로 차이 확인'):first>=0&&first<=at?'선장 첫 피격  '+sec(first)+'   ·   '+(track.guarded?'호위 성공':'호위 없음'):track.contact>=0&&track.contact<=at?'첫 교전  '+sec(track.contact):'전투 시작',480,370,17,gold);
+ text(a.follow>=0?caption903(a,at,idx):mark&&!a.running?label892(a,mark):a.dual973?'노란 표식  ·  '+crewName883(a.focus972,a.tracks[0].b.herb882)+' 집중 사격':event972&&!a.limit?event972:a.limit?(a.running?'전투 재생 중':'다음 장면으로 차이 확인'):first>=0&&first<=at?'선장 첫 피격  '+sec(first)+'   ·   '+(track.guarded?'호위 성공':'호위 없음'):track.contact>=0&&track.contact<=at?'첫 교전  '+sec(track.contact):'전투 시작',480,370,17,gold);
  text('끌어서 탐색',903,370,16,milk,'right');
  box(62,388,836,7,'#365769');box(62,388,836*at/limit,7,aqua);
  if(a.marks)a.marks.forEach(function(e){oval(62+836*e.t/limit,391,7,7,"#ffc947",ink,2)});else if(first>=0)oval(62+836*first/300,391,6,6,gold,ink,2);
  oval(62+836*at/limit,391,10,10,milk,ink,3);
- btn(44,411,163,52,a.running?'일시 정지':at>=limit?'다시 재생':'재생',function(){if(at>=limit)a.at=0;a.running=!a.running},milk,19);
+ btn(44,411,163,52,a.running?'일시 정지':at>=limit?'다시 재생':'재생',function(){a.stop973=null;if(at>=limit)a.at=0;a.running=!a.running},milk,19);
  if(a.limit&&a.marks.length>1)btn(221,411,160,52,at>=limit?'첫 차이 보기':'다음 장면',function(){jump892(a)},'#ffc44f',18);
  else if(!a.limit&&a.tracks.length===2)btn(221,411,160,52,'끝까지 비교',function(){scan892(a)},'#ffc44f',18);
  else btn(221,411,160,52,'처음부터',function(){a.at=0;a.running=true},milk,18);
@@ -2877,6 +2948,10 @@ function show885(){
  if(example){
   btn(631,411,283,52,'예시 가져와 편집',function(){var candidate=a.tracks[1].plan;close885();apply886(candidate);draw()},gold,19);
   return
+ }
+ if(a.dual973&&a.limit&&!(a.follow>=0)){
+  btn(631,411,136,52,'직전 재생',function(){rewind973(a)},milk,18);
+  btn(777,411,137,52,'일반 모의전',function(){close885();cover972=-1;open885()},gold,17);return
  }
  if(a.focus972>=0){btn(631,411,283,52,'일반 모의전',function(){close885();cover972=-1;open885()},gold,20);return}
  btn(631,411,283,52,a.old?a.saved886?'이 진형 불러오기':'현재 배치로 돌아가기':'이대로 출전',function(){if(a.old&&a.saved886){var chosen=a.tracks[1].plan;close885();apply886(chosen);return}if(a.old){a.old=false;a.running=false;return}opening885=null;ready866()},gold,20)
@@ -4757,7 +4832,7 @@ function end852(reason){
  var l=log852;if(!l)return;
  var t=performance.now(),visible=visible852();
  if(visible)l.paths[l.path]+=Math.max(0,t-l.at);
- var r={v:1,rev906:906,build907:'9.72.0',count906:l.count906,bad906:l.bad906,long896:l.long896.slice(),mixed895:stats852(l.mixed895),fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
+ var r={v:1,rev906:906,build907:'9.73.0',count906:l.count906,bad906:l.bad906,long896:l.long896.slice(),mixed895:stats852(l.mixed895),fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
   pending:l.guest?orders.length:0,silence:l.guest&&visible?Math.round(t-(l.snap==null?(l.visibleAt||l.start):l.snap)):0};
  ['rtt','frame','gap','move','act'].forEach(function(k){r[k]=stats852(l[k])});
  if(l.guest){r.skip923=l.skip923+l.draw923.length+l.queue.filter(function(w){return w[2]==='act'}).length;r.action970=l.action970.map(function(a){return a.map(stats852)});r.timing923=l.timing923.map(function(a){return a.map(stats852)})}

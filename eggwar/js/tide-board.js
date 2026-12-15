@@ -1186,12 +1186,13 @@ function crew89(b){
  var h=b.hero;
  occupied89.push({x:h.x,y:side?Math.max(45,h.y-62):h.y<120?h.y+37:h.y-60,w:27,h:13});
  if(b.fleet866){
-  focusBars870(b,h,b.chief);
-  if(!side){
+  occupied89.pop();focusBars870(b,h,b.chief);
+  if(!side&&!Tide.target866(b)){
    var enemy870=Tide.target866(b)||Tide.nearest(b);
    if(enemy870!==b.chief&&enemy870.hp&&enemy870.hp<enemy870.max&&Tide.d(h,enemy870)<Tide.jobs[b.role][5]+36){
     var barY=enemy870.y<126?enemy870.y+31:enemy870.y-45;
-    if(Math.abs(h.x-enemy870.x)>30||Math.abs(h.y-barY)>48){
+    if(!occupied89.some(function(p){return Math.abs(p.x-enemy870.x)<p.w+17&&Math.abs(p.y-barY)<p.h+4})){
+     occupied89.push({x:enemy870.x,y:barY,w:17,h:4});
      box(enemy870.x-15,barY,30,4,ink,ink,2);
      box(enemy870.x-15,barY,30*enemy870.hp/ enemy870.max,4,'#ff7464')
     }
@@ -1700,9 +1701,91 @@ function priority877(b,f){
  return b.fleet866&&f[8]!==3&&f[9]===7&&b.t-f[1]<11&&b.t>=f[1]
 }
 
+// Keep actor positions, target hitboxes and combat calculations independent of badges.
+var trace898=null;
+function badges898(b){
+ var keep=trace898&&trace898.side===side&&trace898.match===match&&trace898.screen===screenId&&b.t>=trace898.t&&b.t-trace898.t<6?trace898.marks:null;
+ var marks=[],bodies=[],spots=[],used=[],alert=!side&&group870(b),counter=!side&&Tide.target866(b);
+ function point(u){
+  var d=offset870(u,b);return {x:u.x+(d?d[0]:0),y:u.y+(d?d[1]:0)}
+ }
+ b.teams.concat(b.hero,b.chief).forEach(function(u){
+  if(!u.hp)return;
+  var p=point(u),big=u===b.hero||u===b.chief;
+  bodies.push({x:p.x,y:p.y-(big?16:8),w:big?31:21,h:big?36:25})
+ });
+ if(counter){
+  var m=point(counter),r=counter===b.chief?47:31;
+  spots.push({x:m.x,y:m.y-(counter===b.chief?19:6),w:r,h:r})
+ }
+ b.blasts.forEach(function(v){
+  if(v[8])spots.push({x:shotX867(v),y:v[1],w:18,h:18})
+ });
+ function cost(x,y,w,h){
+  var penalty=0;
+  if(y<78||y>370||x<27||x>933)return 1e6;
+  function overlaps(p){return Math.abs(x-p.x)<w+p.w+3&&Math.abs(y-p.y)<h+p.h+3}
+  if(used.some(overlaps))return 1e5;
+  if(bodies.some(overlaps))penalty+=2000;
+  if(spots.some(overlaps))penalty+=500;
+  return penalty
+ }
+ function badge(u,kind){
+  var p=point(u),best=Infinity,chosen,other=u===b.hero?b.chief:b.hero;
+  var dir=p.x<other.x||p.x===other.x&&u===b.hero?-1:1;
+  var offsets=[[0,-70],[26,-68],[46,-65],[0,-96],[60,-85],[58,-36],[80,-48],[57,-10],[92,0],[0,44],[34,42],[68,27],[95,44],[108,-35],[116,35],[0,85]];
+  var last=keep&&keep[marks.length];
+  for(var k=0;k<offsets.length;k++)for(var a=0;a<2;a++){
+   var dx=offsets[k][0]*(a?-dir:dir),dy=offsets[k][1];
+   if(!dx&&a||best<k*3-(last?22:0))continue;
+   var x=p.x+dx,y=p.y+dy,score=cost(x,y,17,15)+k*3+a;
+   if(last&&last.dx===dx&&last.dy===dy)score-=dy===-70?0:22;
+   if(last&&last.dx===dx&&last.dy===dy&&k>0&&cost(p.x,p.y-70,20,23)===0)score+=24;
+   if(score<best){chosen={x:x,y:y,w:17,h:15,kind:kind,p:p,dx:dx,dy:dy};best=score}
+  }
+  used.push(chosen);marks.push(chosen)
+ }
+ badge(b.hero,side?'foe':'self');badge(b.chief,side?'self':'captain');
+ if(alert){
+  var best=Infinity,chosen;
+  for(var i=0;i<16;i++){
+   var angle=-Math.PI/2+Math.ceil(i/2)*(i%2?1:-1)*Math.PI/8;
+   var x=alert.ax+alert.rad*Math.cos(angle),y=alert.ay+alert.rad*Math.sin(angle);
+   var score=cost(x,y,15,15)+i;
+   if(score<best){chosen={x:x,y:y,w:15,h:15,kind:'danger'};best=score}
+  }
+  if(best>=2000){for(var j=0;j<16;j++){var a2=j*Math.PI/8,rr=alert.rad+24,xx=alert.ax+rr*Math.cos(a2),yy=alert.ay+rr*Math.sin(a2),s2=cost(xx,yy,15,15)+j+100;if(s2<best){best=s2;chosen={x:xx,y:yy,w:15,h:15,kind:"danger"}}}}
+  if(best<2000)marks.push(chosen)
+ }
+ trace898={marks:marks,t:b.t,match:match,side:side,screen:screenId};return marks
+}
+function paint898(b){
+ badges898(b).forEach(function(m){
+  var x=m.x,y=m.y;
+  if(m.kind==='danger'){
+   poly([x,y-14,x+14,y+11,x-14,y+11],'#8d1230','#fff9e1',2);
+   text('!',x,y+2,19,milk)
+  }else{
+   var tone=m.kind==='self'?'#47f9d3':m.kind==='foe'?'#ff645b':'#ffbd32';
+   var a=Math.atan2(m.p.y-15-y,m.p.x-x),c=Math.cos(a),s=Math.sin(a);
+   if(m.dx||m.dy>0||m.dy<-80){
+    var l=Math.max(14,Math.hypot(m.dx,m.dy+15)-30);
+    var line=[x+7*c,y+7*s,x+l*c,y+l*s];
+    poly(line,null,ink,5);poly(line,null,tone,2)
+   }
+   if(m.kind==='captain')crown870(x,y);
+   else at(x,y,1,a-Math.PI/2,function(){poly([-11,-8,11,-8,0,6],tone,ink,3)})
+  }
+  occupied89.push(m)
+ })
+}
+
+
+
 function focusBars870(b,h,c){
  var u=side?c:h,v=side?h:c;
  if(!u.hp||!v.hp)return;
+ if(b.fleet866){var off=offset870(v,b),xx=v.x+(off?off[0]:0),yy=v.y+17+(off?off[1]:0);if(Tide.d(u,v)>66){oval(xx,yy,31,10,null,ink,4);oval(xx,yy,31,10,null,'#ff625a',2)}paint898(b);return}
  var a=offset870(u,b),d=offset870(v,b);
  var px=u.x+(a?a[0]:0),uy=u.y+(a?a[1]:0),py=uy<141?uy+40:uy-64;
  var qx=v.x+(d?d[0]:0),vy=v.y+(d?d[1]:0),qy=vy<141?vy+40:vy-64;
@@ -1893,7 +1976,7 @@ function board(){
  if(side&&selected>=11&&b.teams[selected-11].hp){var sel=b.teams[selected-11];oval(sel.x,sel.y+15,28,11,null,blue)}
  
  if(b.trip){hazards(b);landing(b);if(showPort859(b))portArt859(b)}if(b.trip&&b.trip.k)Formation.draw(b);var units=b.teams.concat(c),prime870=b.fleet866&&group870(b);
- units.forEach(function(u){if(!u.hp)return;if(u.mark&&!(b.trip&&b.trip.port859&&!b.trip.port859.end&&b.trip.port859.runner===u.kind)&&Tide.d(u,{x:u.tx,y:u.ty})>9){g.setLineDash([5,6]);poly([u.x,u.y,u.tx,u.ty],null,ink,2);g.setLineDash([]);oval(u.tx,u.ty,9,7,side?gold:red,ink,2);if(side)poly([u.tx,u.ty,u.tx,u.ty-23,u.tx+14,u.ty-18,u.tx,u.ty-13],gold,ink,2)}if(u.wind&&!(b.duel&&u===c)){if(b.fleet866&&u!==prime870){oval(u.ax,u.ay,u.rad,u.rad,null,side?"#067c9766":"#b8313880",2);return}warn(u.ax,u.ay,u.rad,1-u.wind/(b.hunt814&&b.trip.f===1&&u===c?28:b.windTicks||10),side)}});
+ units.forEach(function(u){if(!u.hp)return;if(u.mark&&!(b.trip&&b.trip.port859&&!b.trip.port859.end&&b.trip.port859.runner===u.kind)&&Tide.d(u,{x:u.tx,y:u.ty})>9){g.setLineDash([5,6]);poly([u.x,u.y,u.tx,u.ty],null,ink,2);g.setLineDash([]);oval(u.tx,u.ty,9,7,side?gold:red,ink,2);if(side)poly([u.tx,u.ty,u.tx,u.ty-23,u.tx+14,u.ty-18,u.tx,u.ty-13],gold,ink,2)}if(u.wind&&!(b.duel&&u===c)){if(b.fleet866&&u!==prime870){oval(u.ax,u.ay,u.rad,u.rad,null,side?"#067c9766":"#b8313880",2);return}warn(u.ax,u.ay,u.rad,1-u.wind/(b.hunt814&&b.trip.f===1&&u===c?28:b.windTicks||10),side,b.fleet866?'badge':false)}});
  b.blasts.forEach(function(v){if(b.deck827&&v[7])return;var pair=b.fleet866&&v[8];
  warn(v[0],v[1],v[3],1-v[2]/(pair?v[7]:36),side&&!v[5],pair);
  if(pair){

@@ -2262,6 +2262,38 @@ function marks914(b,prime){
  })
 }
 
+function crew932(b,prime){
+ if(b.intro866||b.over)return;
+ var u=b.teams[1],a=b.teams[2],m=b.teams[3],h=b.hero,tone=side?aqua:'#ff774e';
+ if(u&&u.hp&&u.rush&&!u.stun){
+  at(u.x,u.y+9,1,Math.atan2(h.y-u.y,h.x-u.x),function(){
+   var len=calm?32:36+Math.min(6,22-u.rush)*4;
+   for(var i=-1;i<=1;i+=2){
+    poly([-len,13*i,-10,6*i,-16,14*i],tone,ink,1.5);
+    if(!calm)poly([-len+8,14*i,-18,11*i],null,milk,2)
+   }
+  })
+ }
+ if(a&&a.hp&&a.wind&&!a.stun){
+  var dx=a.ax-a.x,dy=a.ay-a.y,end=Math.hypot(dx,dy)-a.rad-4;
+  if(end>45)at(a.x,a.y,1,Math.atan2(dy,dx),function(){
+   g.globalAlpha*=a===prime?.95:.58;
+   var p=calm?end:32+(end-32)*(1-Math.min(1,a.wind/(b.class930&&a.shots930%2===0?15:b.windTicks||12)));
+   for(var j=22;j<end-4;j+=14){
+    var dash=[j,0,Math.min(end,j+8),0];
+    poly(dash,null,ink,4);poly(dash,null,tone,2)
+   }
+   poly([p-8,-6,p+3,0,p-8,6,p-5,0],tone,ink,2)
+  })
+ }
+ if(m&&m.hp&&m.sw>0&&m.sw<=7&&m.atk>=39){
+  var y=m.y-25-(calm?4:7-m.sw)*1.6;
+  at(m.x+16,y,1,0,function(){
+   if(!calm)oval(0,0,10+(7-m.sw)*.7,10+(7-m.sw)*.7,null,'#0d8558a8',2);
+   poly([-3,-8,3,-8,3,-3,8,-3,8,3,3,3,3,8,-3,8,-3,3,-8,3,-8,-3,-3,-3],'#74ffab',ink,2)
+  })
+ }
+}
 function group870(b){
  var pick=null;
  b.teams.concat(b.chief).forEach(function(u){
@@ -2367,7 +2399,12 @@ function contact871(b,f){
    // Stop the trail at the near edge of the target, away from its face.
    if(len>edge+29&&len<480&&f[9]!==5&&f[14]!==62&&(kind===4||!move917(b))){
     var back=len-20-(len-edge-27)*travel,w=heavy?7:4;
-    if(kind===0&&len<143){
+    if(b.fleet866&&f[9]===7&&f[8]!==3){
+     for(var i=-1;i<=1;i+=2){
+      g.beginPath();g.moveTo(-back,0);g.quadraticCurveTo(-(back+edge)/2,i*18,-edge,0);
+      g.strokeStyle=color;g.lineWidth=5;g.stroke();g.strokeStyle='#fff6c2';g.lineWidth=2;g.stroke()
+     }
+    }else if(kind===0&&len<143){
      var sign=dx<0?-1:1;
      g.beginPath();g.moveTo(-back,sign*10);g.quadraticCurveTo(-edge-4,sign*24,-edge,0);
      g.strokeStyle=color;g.lineWidth=w;g.stroke();g.strokeStyle='#fff6cb';g.lineWidth=2;g.stroke()
@@ -2446,6 +2483,7 @@ function board(){
  }
  if(b.riposte>b.t)ring(h.x,h.y,39,(b.riposte-b.t)/54,gold);
  if(b.duel){trail826(b);art839(b)}if(b.deck827){b.blasts.forEach(function(v){if(v[7])incoming827(b,v)});volley827(b)}
+ if(b.fleet866)crew932(b,prime870);
  var self=side?c:h;units.concat(h).sort(function(a,b){return a.y-b.y}).forEach(function(u){if(u===self)return;var crowded=u!==h&&u!==c&&(Tide.d(u,h)<38||Tide.d(u,c)<38);if(crowded){g.save();g.globalAlpha=.63}drawActor870(u,b);if(crowded)g.restore()});
  if(trial878&&side&&b.fleet866&&!b.intro866){
   var moved878=b.teams[tests878[trial878.i][2]];
@@ -2947,6 +2985,10 @@ function twin849(b,f){
 // hit and a shield catch even on mono speakers. Cache once per context.
 function cue918(f){
  if(f[9]===11)return 5;
+ if(s.fleet866&&!side&&!f[10]){
+  if(f[8]!==3&&f[9]===7)return 8;
+  if(f[8]===3&&!f[9]&&!f[7]&&Math.hypot(f[4]-f[2],f[5]-f[3])>=145)return 9
+ }
  if((f[8]===3)!==!!side)return 4;
  if(side)return 6;
  return s.role
@@ -2957,7 +2999,7 @@ function warm918(ctx){
  function next(){
   if(ctx!==audio||ctx.state==='closed')return;
   if(sound)layer918(i,0,1,0,false);
-  if(++i<8)window.requestIdleCallback(next)
+  if(++i<10)window.requestIdleCallback(next)
  }
  window.requestIdleCallback(next)
 }
@@ -2967,7 +3009,7 @@ function layer918(kind,x,rate,level,strong){
  if(layer918.ctx!==audio){layer918.ctx=audio;layer918.clips=[]}
  var buf=layer918.clips[kind];
  if(!buf){
-  var dur=[.225,.255,.32,.178,.243,.34,.21,.28][kind],n=Math.ceil(hz*dur);
+  var dur=[.225,.255,.32,.178,.243,.34,.21,.28,.31,.19][kind],n=Math.ceil(hz*dur);
   buf=audio.createBuffer(1,n,hz);
   var data=buf.getChannelData(0),seed=173+kind*137,slow=0,fast=0,tau=2*Math.PI,peak=.001;
   for(var j=0;j<n;j++){
@@ -2999,6 +3041,12 @@ function layer918(kind,x,rate,level,strong){
     y+=hiss*1.6*Math.exp(-t*65)
    }else if(kind===5){
     y=body*.9*Math.exp(-t*49)+(.46*Math.sin(tau*684*t)+.33*Math.sin(tau*1127*t)+.21*Math.sin(tau*2471*t))*Math.exp(-t*13)
+   }else if(kind===8){
+    var reply=t-.048;
+    y=(body+.48*Math.sin(tau*910*t)+.29*Math.sin(tau*2131*t))*Math.exp(-t*39);
+    if(reply>0)y+=Math.min(1,reply*460)*Math.exp(-reply*19)*(.8*Math.sin(tau*(253*reply-360*reply*reply))+.36*Math.sin(tau*1365*reply)+body*.65)
+   }else if(kind===9){
+    y=(hiss*1.6+.45*Math.sin(tau*(1410*t-3700*t*t)))*Math.exp(-t*56)+(low*.55+body*.8)*Math.exp(-t*24)
    }else if(kind===7){
     var lag=t-.067;
     y=.56*body*Math.exp(-t*47)+.42*Math.sin(tau*542*t)*Math.exp(-t*36);
@@ -3012,7 +3060,7 @@ function layer918(kind,x,rate,level,strong){
  if(!level)return;
  var src=audio.createBufferSource(),g=audio.createGain();
  src.buffer=buf;src.playbackRate.value=rate*(strong?.88:1);
- g.gain.value=level*[.24,.19,.19,.29,.17,.21,.17,.12][kind]*(strong?1.13:1);
+ g.gain.value=level*[.24,.19,.19,.29,.17,.21,.17,.12,.225,.16][kind]*(strong?1.13:1);
  src.connect(g);stereo817(g,audio.destination,x*.6);src.start(audio.currentTime)
 }
 // A short aftersound identifies the ability even when a light hit just played.

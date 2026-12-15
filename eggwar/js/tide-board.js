@@ -1544,7 +1544,63 @@ function walk872(u,b,p){
  var dx=p.mx*5.45,dy=p.my*5.45,ratio=Math.min(1,(u.slow?3.1:5.45)/(Math.hypot(dx,dy)||1));
  return Math.abs(u.x-p.x[u.id]-dx*ratio)<.001&&Math.abs(u.y-p.y[u.id]-dy*ratio)<.001
 }
+// Guest display clock. A replacement snapshot can repeat or rewind a predicted
+// combat tick. Keep visual movement independent of the predicted tick number.
+var trail875=null;
+function sample875(){
+ var b=ghost;
+ if(!online||host||!b||!b.fleet866||screenId!=='play'||calm||quit||b.intro866||b.over){
+  trail875=null;return
+ }
+ var u=b.hero,p=prev870,now=stamp,a=trail875;
+ if(!u.hp||u.hit||u.roll||u.stun||u.rush||b.lunge||u.special817!=null&&b.t-u.special817<10||
+    !p||p.match!==match||p.roll[u.id]||!Number.isFinite(u.x+u.y)){
+  trail875=null;return
+ }
+ var dt=a?now-a.at:0;
+ if(!a||a.match!==match||a.side!==side||dt<0||dt>85){
+  trail875={x:u.x,y:u.y,at:now,match:match,side:side};return
+ }
+ if(!dt)return;
+ var dx=u.x-a.x,dy=u.y-a.y,dist=Math.hypot(dx,dy);
+ if(dist>(side?70:42)){trail875=null;return}
+ var vx=u.dx||0,vy=u.dy||0,speed=u.slow?3.1:5.45;
+ var rate=Math.min(1,speed/(5.45*Math.hypot(vx,vy)||1))*5.45;
+ var moving=vx||vy,step=dt*.03,stale=side?age825:motion824&&motion824.age;
+ // The observer tapers the last part of a missing update. The controller
+ // follows its own ghost without borrowing future movement from the peer.
+ var tx=u.x,ty=u.y;
+ if(side&&moving&&s.hero.hp&&!s.hero.hit&&!s.hero.roll&&!s.hero.stun&&s.hero.dx*vx+s.hero.dy*vy>0){
+  var age=Math.max(0,now-netAt)*.03;
+  var extra=Math.min(age,2)+Math.min(2,Math.max(0,age-2))*.5;
+  var x=s.hero.x+extra*vx*rate,y=s.hero.y+extra*vy*rate;
+  if(Math.hypot(x-u.x,y-u.y)<39){
+   tx=Math.max(95,Math.min(865,x));ty=Math.max(100,Math.min(351,y))
+  }
+ }
+ dx=tx-a.x;dy=ty-a.y;dist=Math.hypot(dx,dy);
+ var max=(moving?speed:7)*step;
+ if(dist>8)max+=Math.min(5,(dist-8)*.21)*step;
+ if(moving&&dx*vx+dy*vy<0&&dist<11&&stale<=8){
+  var dot=(dx*vx+dy*vy)/(vx*vx+vy*vy);
+  dx-=dot*vx;dy-=dot*vy
+ }
+ var k=Math.min(1,max/(Math.hypot(dx,dy)||1));
+ if(log852&&moving&&visible852()&&a.vx*vx+a.vy*vy>.16&&
+    Math.abs(a.vx*vy-a.vy*vx)<.06&&a.x>96&&a.x<864&&a.y>101&&a.y<350){
+  var stats=log852.walk875||(log852.walk875=[0,0,0]);
+  stats[0]++;
+  if(Math.hypot(dx,dy)*k<.1)stats[1]++;
+  if((dx*vx+dy*vy)*k<-.1)stats[2]++
+ }
+ a.x+=dx*k;a.y+=dy*k;a.at=now;a.vx=vx;a.vy=vy
+}
+
 function offset870(u,b){
+ if(online&&!host&&b===ghost&&b.fleet866&&u===b.hero){
+  if(!trail875||screenId!=='play'||quit||calm||b.over||!u.hp||u.hit||u.roll||u.stun||b.lunge)return null;
+  return [trail875.x-u.x,trail875.y-u.y]
+ }
  var p=prev870;
  if(!p||screenId!=='play'||p.t!==b.t-1||p.match!==match||calm||quit||b.over||!u.hp||p.roll[u.id]||u.roll||u.rush||u.hit||u.stun||u.wind||u.sw&&!walk872(u,b,p)||b.lunge||pause829||choosing810())return null;
  var dx=p.x[u.id]-u.x,dy=p.y[u.id]-u.y,d=dx*dx+dy*dy;
@@ -1856,7 +1912,7 @@ function frame(now){
  }
  }
  }
- stamp=now;tune817();if(!unavailable829()&&now-lastDraw>=(calm&&screenId!=='play'?32:screenId==='play'&&!calm&&!quit&&now>=rest872?10:14)){lastDraw=now;var began872=performance.now();draw();if(performance.now()-began872>10)rest872=now+2000}requestAnimationFrame(frame)
+ stamp=now;tune817();if(!unavailable829()&&now-lastDraw>=(calm&&screenId!=='play'?32:screenId==='play'&&!calm&&!quit&&now>=rest872?10:14)){lastDraw=now;sample875();var began872=performance.now();draw();if(performance.now()-began872>10)rest872=now+2000}requestAnimationFrame(frame)
 }
 function loc(e){var r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*960/r.width,y:(e.clientY-r.top)*480/r.height}}
 var cast=null,keys={},lastDir='',lastMove=0;

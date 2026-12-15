@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9340',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9350',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -268,7 +268,22 @@ function due832(){
  d.credit-=30;
  return true
 }
+// Each scheduled snapshot is self-contained. Keep controls and recovery independent.
+function congested935(){
+ var q=wire.backlog935(),d=sync832,t=performance.now(),n=q[1];
+ if(log852&&Number.isFinite(n))log852.peak935=Math.max(log852.peak935||0,n);
+ if(n<600||!Number.isFinite(n)){d.wait935=null;return 0}
+ if(d.wait935==null||q[0]!==d.path935){d.wait935=t;d.path935=q[0]}
+ // A wedged RTC channel must not starve the guest. One fresh relay state per 250 ms.
+ if(q[0]&&t-d.wait935>=250&&q[2]>=0&&q[2]<1200){
+  d.wait935=t;if(log852)log852.relay935=(log852.relay935||0)+1;return 2
+ }
+ if(log852)log852.skip935=(log852.skip935||0)+1;
+ return 1
+}
 function pack(scheduled896){
+ var flow935=scheduled896&&host&&online&&sync832&&compact912&&s.fleet866&&!s.over&&wire&&wire.backlog935?congested935():0;
+ if(flow935===1)return;
  if(sync832&&!scheduled896){sync832.ack=recv;sync832.local=false;sync832.sent=s.t}
  var msg={m:match,a:recv,tick824:received824};
  if(sync832&&compact833){
@@ -279,7 +294,7 @@ function pack(scheduled896){
   sync832.time896=now896
  }
  stateMessage912(msg);
- wire.send(msg)}
+ if(flow935===2){msg.bridge935=1;wire.sure(msg)}else wire.send(msg)}
 var rescue820=null,ice820='RTC';
 function lock820(){
  if(!rescue820||rescue820.locked)return;
@@ -601,8 +616,9 @@ function network(k,v,transport906){
  if(!host&&compact833&&v.c833&&!v.s)v.s=shape833(v.c833,expand833);
  if(!host&&v.s&&Array.isArray(v.s.teams)&&v.s.teams.length===5&&Array.isArray(v.s.path)&&v.s.chief&&Array.isArray(v.s.blasts)&&Array.isArray(v.s.fx)&&Array.isArray(v.s.cd)&&v.s.hero&&(v.s.t>lastSnap||v.s.over&&v.s.t===lastSnap)&&v.s.t<=(s.fleet866?2790:2700)){
  if(rescue820){
-  if(v.fill853!==undefined){
-   rescue820.used853=v.fill853;rescue820.before853=netAt;
+  if(v.bridge935===1&&route==="RTC"){if(rescue820.before853==null)rescue820.before853=netAt}
+  else if(v.fill853!==undefined){
+   rescue820.used853=v.fill853;if(rescue820.before853==null)rescue820.before853=netAt;
    if(log852)log852.fill853=(log852.fill853||0)+1
   }else rescue820.before853=null
  }
@@ -3964,6 +3980,7 @@ function report906(r){
  var rows=['Egg War '+(r.rev906===906?(typeof r.build907==='string'&&/^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$/.test(r.build907)?r.build907:['9','6','0'].join('.')):'이전 기록')+' · '+(r.guest?'참가자':'방장')+' · '+(r.role?'전략가':'영웅'),
   '경로 ms 직결/TURN/미분류/WS '+list(r.paths,4),
   '표본/중앙값/p95/최대 ms'];
+ if(!r.guest&&Array.isArray(r.buffer935))rows.push('송신 대기 최대 B/중간 상태 생략/WS 보완 '+list(r.buffer935,3));
  ['frame','rtt','gap','move','act'].forEach(function(key,i){
   var v=r[key];if(!Array.isArray(v)||!n(v[0])||n(v[0])==='-')return;
   rows.push(['화면','왕복','수신','이동 확인','기술 확인'][i]+' '+[n(v[0]),n(v[1]),v[0]>=20?n(v[2]):'-',n(v[3])].join('/'))
@@ -4085,10 +4102,11 @@ function end852(reason){
  var l=log852;if(!l)return;
  var t=performance.now(),visible=visible852();
  if(visible)l.paths[l.path]+=Math.max(0,t-l.at);
- var r={v:1,rev906:906,build907:'9.34.0',count906:l.count906,bad906:l.bad906,long896:l.long896.slice(),mixed895:stats852(l.mixed895),fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
+ var r={v:1,rev906:906,build907:'9.35.0',count906:l.count906,bad906:l.bad906,long896:l.long896.slice(),mixed895:stats852(l.mixed895),fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
   pending:l.guest?orders.length:0,silence:l.guest&&visible?Math.round(t-(l.snap==null?(l.visibleAt||l.start):l.snap)):0};
  ['rtt','frame','gap','move','act'].forEach(function(k){r[k]=stats852(l[k])});
  if(l.guest){r.skip923=l.skip923+l.draw923.length+l.queue.filter(function(w){return w[2]==='act'}).length;r.timing923=l.timing923.map(function(a){return a.map(stats852)})}
+ if(!l.guest)r.buffer935=[l.peak935||0,l.skip935||0,l.relay935||0];
  if(l.guest)r.flow861=[l.sent861,l.retries861,l.backups861].concat(stats852(l.stops861));
  if(l.walk875)r.walk875=l.walk875.slice();r.byPath=l.byPath.map(stats852);log852=null;last852=r;
  try{localStorage.setItem('ew.last852',JSON.stringify(r))}catch(e){}

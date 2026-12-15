@@ -73,6 +73,11 @@ function inspect820(){
  try{pc.getStats().then(function(stats){if(epoch===epoch895&&!dead&&!bypass820&&dc.readyState==='open')emit('ice820',classify820(stats))}).catch(ignore).then(function(){reading820=false})}catch(e){reading820=false}
 }
 function path820(force){bypass820=force;emit('path',!force&&dc&&dc.readyState==='open'?'RTC':'WS');if(!force)inspect820()}
+// Only the host's replaceable scheduled state samples this queue.
+function backlog935(){
+ var rtc=!bypass820&&dc&&dc.readyState==='open';
+ return [rtc?1:0,rtc?dc.bufferedAmount:ws&&ws.readyState===1?ws.bufferedAmount:0,ws&&ws.readyState===1?ws.bufferedAmount:-1]
+}
 function send(a){if(!bypass820&&dc&&dc.readyState==='open'&&dc.bufferedAmount<24000){try{dc.send(JSON.stringify(a));return 'RTC'}catch(e){}}return relay(a)}
 function receive(m,path){if(!m||dead)return;if(m.sig){signal(m.sig);return}
  if(m.ping){send({pong:m.ping});return}
@@ -152,5 +157,5 @@ function open(mode,c){
 }
 
 var pulse=setInterval(function(){if(dead)return;if(started&&!tv){if(Date.now()-lastStats820>=6000)inspect820();probe895();}post({t:'ping',n:++last})},2000);
-return {direct841:direct841,path820:path820,open:open,send:send,sure:relay,close:function(){dead=true;reset895();if(active895)document.removeEventListener('visibilitychange',visible895);clearInterval(pulse);post({t:'bye'});if(ws)ws.close();if(pc)pc.close()}}
+return {backlog935:backlog935,direct841:direct841,path820:path820,open:open,send:send,sure:relay,close:function(){dead=true;reset895();if(active895)document.removeEventListener('visibilitychange',visible895);clearInterval(pulse);post({t:'bye'});if(ws)ws.close();if(pc)pc.close()}}
 }

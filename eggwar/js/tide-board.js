@@ -1181,7 +1181,7 @@ function crew89(b){
  if(b.fleet866){
   focusBars870(b,h,b.chief);
   if(!side){
-   var enemy870=Tide.nearest(b);
+   var enemy870=Tide.target866(b)||Tide.nearest(b);
    if(enemy870!==b.chief&&enemy870.hp&&enemy870.hp<enemy870.max&&Tide.d(h,enemy870)<Tide.jobs[b.role][5]+36){
     var barY=enemy870.y<126?enemy870.y+31:enemy870.y-45;
     if(Math.abs(h.x-enemy870.x)>30||Math.abs(h.y-barY)>48){
@@ -1235,7 +1235,7 @@ function damageLabels(b){
  var t=(b.t-f[1])/15;
  if(t<0||t>=1)return;
  if(!b.fleet866&&(!learning810()||weight(f)>=2))sparks(f,t,f[4],f[5]);
- var row=list.filter(function(q){return (b.trip||!q.f[10]&&!f[10])&&q.id===f[8]&&Math.abs(q.tick-f[1])<=(b.trip?3:6)})[0];
+ var row=list.filter(function(q){return (b.trip||!q.f[10]&&!f[10])&&q.id===f[8]&&(!b.fleet866||priority877(b,q.f)===priority877(b,f))&&Math.abs(q.tick-f[1])<=(b.trip?3:6)})[0];
  if(row){row.sum+=f[6];if(!row.f[10]&&weight(f)>weight(row.f))row.f=f}
  else list.push({id:f[8],tick:f[1],f:f,sum:f[6],t:t})
  });
@@ -1243,6 +1243,7 @@ function damageLabels(b){
   var sides870=[null,null];
   list.forEach(function(q){
    var i=q.id===3?0:1,old=sides870[i];
+   if(old&&!q.f[10]&&!old.f[10]&&priority877(b,old.f)!==priority877(b,q.f)){if(priority877(b,q.f))sides870[i]=q;return}
    if(!old||q.f[10]&&!old.f[10]||!old.f[10]&&q.tick===old.tick&&q.sum>old.sum)sides870[i]=q
   });
   list=sides870.filter(Boolean)
@@ -1617,6 +1618,44 @@ function crown870(x,y){
  poly([x-15,y-9,x-7,y-3,x,y-13,x+7,y-3,x+15,y-9,x+11,y+5,x-11,y+5],'#ffbd32',ink,3);
  box(x-10,y+1,20,3,'#ffe99a');oval(x,y-4,2.5,2.5,'#a64226')
 }
+// The same target predicate drives the reticle, hit area and one-tap action.
+function mark877(b){
+ if(side||!b||b.over||b.intro866||screenId!=='play'||quit||drill834&&drill834.prepare873)return null;
+ var u=Tide.target866(b);
+ if(!u&&b.duel&&!(b.duel.attack&&b.duel.attack.tap842)&&(Tide.link842(b)||Tide.ready826(b)))u=b.chief;
+ if(!u||!u.hp)return null;
+ var d=offset870(u,b),x=(u.x+(d?d[0]:0))*viewScale+viewX,y=(u.y+(d?d[1]:0))*viewScale+viewY;
+ var boss=u===b.chief,r=Math.min(49,(boss?45:28)*viewScale);
+ return {x:x,y:y-(boss?19:6)*viewScale,r:r,id:u.id}
+}
+function tap877(b,p){
+ if(p.y<64||p.y>363||p.x<202||cast||fire88||b.direct&&Math.hypot(p.x-587,p.y-356)<46)return false;
+ var v=mark877(b);
+ return !!(v&&Math.hypot(p.x-v.x,p.y-v.y)<=Math.max(36,v.r+3))
+}
+function label877(b){
+ var v=mark877(b);
+ if(v&&tap877(b,v))return '금색 표식 또는 반격 버튼';
+ return cue873(b)
+}
+function show877(b){
+ var v=mark877(b);
+ if(!v||v.x<0||v.x>960||v.y<58||v.y>392)return;
+ var r=v.r;
+ g.save();g.translate(v.x,v.y);
+ g.lineCap='round';
+ for(var i=0;i<4;i++){
+  var a=i*Math.PI/2;
+  for(var k=0;k<2;k++){
+   g.beginPath();g.arc(0,0,r,a-.39,a+.39);g.strokeStyle=k?'#ffcb37':ink;g.lineWidth=k?4:8;g.stroke()
+  }
+ }
+ g.restore()
+}
+function priority877(b,f){
+ return b.fleet866&&f[8]!==3&&f[9]===7&&b.t-f[1]<11&&b.t>=f[1]
+}
+
 function focusBars870(b,h,c){
  var u=side?c:h,v=side?h:c;
  if(!u.hp||!v.hp)return;
@@ -1670,6 +1709,7 @@ function contacts871(b){
  for(var i=b.fx.length-1;i>=0;i--){
   var f=b.fx[i],age=b.t-f[1],slot=f[8]===3?1:0,old=pair[slot];
   if(age<0||age>=8||!(f[6]>0))continue;
+  if(old&&priority877(b,old)!==priority877(b,f)){if(priority877(b,f))pair[slot]=f;continue}
   if(!old||f[1]>old[1]||f[1]===old[1]&&((!!f[10]-!!old[10])||f[6]-old[6])>0)pair[slot]=f
  }
  return pair
@@ -1872,7 +1912,8 @@ function board(){
  var x=drag?drag.x:117,y=drag?drag.y:387;
  g.save();if(Math.hypot(h.x*viewScale+viewX-x,h.y*viewScale+viewY-y)<104||b.duel&&Math.hypot(c.x*viewScale+viewX-x,c.y*viewScale+viewY-y)<115)g.globalAlpha=drag?.45:.09;if(!(drill834&&drill834.lesson873))wheel811(x,y);if(!(drill834&&drill834.lesson873))oval(x+(drag?drag.dx:0),y+(drag?drag.dy:0),22,22,brass811,ink);if(!(drill834&&drill834.lesson873))anchor811(x+(drag?drag.dx:0),y+(drag?drag.dy:0),.81,iron811);g.restore();
  if(drill834&&drill834.lesson873){btn(40,408,145,48,'직업 변경',function(){leave873(false)},milk,18)}
- if(b.hunt814)hud814(b);else if(b.fleet866)text(cue873(b),346,433,21,gold);else if(!choosing810())growth(b);
+ if(b.duel||b.fleet866)show877(b);
+ if(b.hunt814)hud814(b);else if(b.fleet866)text(label877(b),346,433,21,gold);else if(!choosing810())growth(b);
  if(cast&&cast.aimed){tag(737,323,213,34,ink);text(cast.cancel?'놓으면 취소':'버튼으로 돌아오면 취소',843,340,16,cast.cancel?red:milk)}
  helm(b);if(!b.hunt814&&!b.fleet866)tempo(b);trigger88(b);
  }
@@ -1964,6 +2005,7 @@ canvas.onpointerdown=function(e){
  }
  order(aim<0?selected:aim,p.x,p.y);aim=-1;return
  }
+ if(tap877(state,p)){use(2,0,0);return}
  if(drill834&&drill834.lesson873){
   if(drill834.prepare873)return;
   if(p.y>364&&p.x>630&&p.x<739){use(1,0,0);return}
@@ -2379,11 +2421,11 @@ function hud814(b){
   }
  }
  if(b.drill834&&drill834&&drill834.lesson873){
-  text(drill834.prepare873?'금색에 회피 → 반격':cue873(b),390,433,22,gold)
+  text(drill834.prepare873?'금색에 회피 → 반격':label877(b),390,433,22,gold)
  }else if(b.drill834||b.trip.crab||b.deck827||b.duel&&b.duel.elite){
   text(focus,b.duel?317:364,418,b.duel?20:22,milk);text(tip,b.duel?317:364,451,b.duel?16:19,tip.indexOf('위험')===0?'#ff9273':gold)
  }else{
-  text(simple870(b)?cue873(b):prompt866(b)||(b.shield814?'방패병 격파':b.run822?'도망치는 대장 추격':'대장 격파'),b.duel?317:364,434,21,gold)
+  text(simple870(b)?label877(b):prompt866(b)||(b.shield814?'방패병 격파':b.run822?'도망치는 대장 추격':'대장 격파'),b.duel?317:364,434,21,gold)
  }
  var tx=u.x*viewScale+viewX,ty=u.y*viewScale+viewY;
  if(!b.over&&(tx<46||tx>914||ty<72||ty>373)){

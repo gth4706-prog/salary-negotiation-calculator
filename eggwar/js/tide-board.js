@@ -550,6 +550,7 @@ function cue873(b){
   if(Tide.target866(b)||Tide.ready826(b)||Tide.link842(b))return a&&a.tap842?'반격 예약':b.drill834?'금색 반격 누르기':'가운데 반격 누르기';
   if(b.drill834&&m.last&&m.last.hit)return '피격';
   if(cue868(b))return '지금 회피 누르기';
+  if((spill948(b)||close948(b))&&!warning928(b)&&!(b.hit866>b.t))return '선장도 범위 안';
   if(b.braced900&&Tide.brace900(b)&&!(b.hit866>b.t))return '방패 옆으로 이동';
   if(b.block881&&b.teams[0].hp&&b.block881[3]>=0&&b.t-b.block881[0]<32&&(!b.direct||fire88)&&Tide.intercept881(b,intended939(b)))return b.role===1&&!b.cd[1]?'관통 사격으로 돌파':'방패 옆으로 이동';
   if(a&&a.kind===0&&a.due>b.t&&Tide.danger816(a,b.hero)&&!b.cd[0]&&!b.lunge)return '금색에 회피';
@@ -1423,17 +1424,21 @@ function damageLabels(b){
  else list.push({id:f[8],tick:f[1],f:f,sum:f[6],t:t})
  });
  if(b.fleet866){
-  var sides870=[null,null];
+  var sides870=[null,null],spill=spill948(b);
   list.forEach(function(q){
    var i=q.id===3?0:1,old=sides870[i];
    if(old&&!q.f[10]&&!old.f[10]&&priority877(b,old.f)!==priority877(b,q.f)){if(priority877(b,q.f))sides870[i]=q;return}
+   if(old&&spill&&q.tick===old.tick&&!q.f[10]&&!old.f[10]){
+    if(old.id===spill[8]&&old.tick===spill[1])return;
+    if(q.id===spill[8]&&q.tick===spill[1]){sides870[i]=q;return}
+   }
    if(!old||q.f[10]&&!old.f[10]||!old.f[10]&&q.tick===old.tick&&q.sum>old.sum)sides870[i]=q
   });
   list=sides870.filter(Boolean)
  }
  list.sort(function(a,b){return (!!b.f[10]-!!a.f[10])*8+weight(b.f)-weight(a.f)}).slice(0,learning810()?3:6).forEach(function(q){
  var f=q.f,t=q.t,k=weight(f),taken=(f[8]===3)!==!!side;
- var shift=b.fleet866&&spread934&&spread934.b===b&&spread934.map[f[8]];var x=f[4]+(shift?shift[0]:0)+(taken?-1:1)*59,y=f[5]+(shift?shift[1]:0)-43;
+ var shift=b.fleet866&&spread934&&spread934.b===b&&spread934.map[f[8]];var x=f[4]+(shift?shift[0]:0)+(spill&&q.id===spill[8]&&q.tick===spill[1]?0:(taken?-1:1)*59),y=f[5]+(shift?shift[1]:0)-43;
  if(y<91)y=f[5]+39;
  var seat=seat89(x,y-(k===3?10:0),q.sum>=100?42:31,k===3||!b.trip&&f[10]?26:16,f);if(!seat)return;x=seat.x;y=seat.y+(k===3?10:0)-(calm?0:7*t);
  var n=(k?22+3*k:18)*(1+(calm?.07:.29)*Math.max(0,1-t*5));
@@ -2561,7 +2566,7 @@ function flank939(b,t){
 function lane939(b,prime){
  if(b.over||b.intro866||!b.hero.hp||b.role!==1&&b.role!==2||cast||Tide.target866(b)||b.direct&&!fire88||!side&&b.lock<0&&!b.direct)return;
  var t=intended939(b),wall=Tide.intercept881(b,t);
- if(!wall)return;
+ if(!wall||spill948(b)||close948(b))return;
  var off=offset870(t,b),w=offset870(wall,b),h=b.hero;
  var x=wall.x+(w?w[0]:0),y=wall.y+(w?w[1]:0)+12;
  g.save();g.lineCap='round';g.setLineDash([6,7]);
@@ -2578,19 +2583,60 @@ function lane939(b,prime){
  }
  g.restore()
 }
+// A catch and a secondary hit must share the attack tick and origin.
+function close948(b){
+ if(!b.fleet866||b.role!==2||!b.wall881||b.over||b.intro866||b.direct&&!fire88||!b.chief.hp||b.chief.inv||Tide.d(b.chief,b.teams[0])>=88)return false;
+ var t=intended939(b);
+ return t===b.teams[0]?t.hp>0&&Tide.d(t,b.hero)<=Tide.jobs[2][5]:t===b.chief&&!!Tide.intercept881(b,t)
+}
+function spill948(b){
+ var v=b.block881;
+ if(!v||!b.fleet866||b.role!==2||!b.wall881||b.t<v[0]||b.t-v[0]>=15)return null;
+ var wall=null,hit=null;
+ for(var i=0;i<b.fx.length;i++){
+  var f=b.fx[i];
+  if(f[1]!==v[0]||!(f[6]>0))continue;
+  if(f[8]===b.teams[0].id&&f[9]===11)wall=f;
+  if(f[8]===b.chief.id&&f[9]===0)hit=f
+ }
+ return wall&&hit&&wall[0]<hit[0]&&wall[2]===hit[2]&&wall[3]===hit[3]?hit:null
+}
+function frost948(b,f){
+ var v=b.block881,w=shift934(b.teams[0],b),c=shift934(b.chief,b);
+ var x=v[1]+(w?w[0]:0),y=v[2]+(w?w[1]:0)+8;
+ var dx=f[4]+(c?c[0]:0)-x,dy=f[5]+(c?c[1]:0)+8-y,d=Math.hypot(dx,dy);
+ if(d<34)return;
+ var age=b.t-v[0],p=calm?1:Math.min(1,(age+1)/5),r=calm?21:15+9*p;
+ g.save();g.translate(x,y);g.rotate(Math.atan2(dy,dx));
+ g.globalAlpha=Math.min(1,(15-age)/6);
+ var end=17+(d-35)*p;
+ if(end>20){
+  poly([17,0,end,0],null,ink,6);poly([17,0,end,0],null,'#ffba50',3);
+  if(!calm)poly([end-9,-5,end+2,0,end-9,5,end-6,0],'#fff3c5',ink,1)
+ }
+ g.translate(d,0);
+ for(var i=0;i<3;i++){
+  g.rotate(Math.PI*2/3);
+  for(var j=0;j<2;j++){
+   g.beginPath();g.arc(0,0,r,.21,1.55);g.strokeStyle=j?'#ffb643':ink;g.lineWidth=j?3:6;g.stroke()
+  }
+ }
+ g.restore()
+}
 function shield881(b){
  if(!b.wall881||b.intro866||b.over)return;
  if(!side&&b.lock>=0&&!fire88&&(b.role===1||b.role===2)&&!Tide.target866(b)){
   var locked=Tide.nearest(b),p=offset870(locked,b);
   var lx=locked.x+(p?p[0]:0),ly=locked.y+(p?p[1]:0)+17;
-  var color=Tide.intercept881(b,locked)?'#88deff':'#ff8065';
+  var color=(spill948(b)||close948(b))&&locked===b.chief?'#ffba50':Tide.intercept881(b,locked)?'#63ffe0':'#ff8065';
   for(var dir=-1;dir<=1;dir+=2){
    var x1=lx+dir*35;
    poly([x1,ly,x1+dir*11,ly-7,x1+dir*11,ly+7],color,ink,2)
   }
  }
  var v=b.block881,age=v?b.t-v[0]:99,u=b.teams[0];
- var impact=age>=0&&age<10,brace=Tide.brace900(b);
+ var impact=age>=0&&age<10,brace=Tide.brace900(b),spill=spill948(b);
+ if(spill)frost948(b,spill);
  if(!impact){
   var target=intended939(b);
   if(!brace&&!Tide.intercept881(b,target))return
@@ -2600,7 +2646,7 @@ function shield881(b){
  var r=26+(impact&&!calm?3*(1-age/10):0);
  for(var k=0;k<2;k++){
   g.beginPath();g.arc(0,0,r,-.96,.96);g.lineWidth=k?5:9;
-  g.strokeStyle=k?(impact?'#fff3be':brace?'#ffc85c':'#85e6ff'):ink;g.stroke()
+  g.strokeStyle=k?(impact?(spill?'#ffb643':v[3]>=0?'#63ffe0':'#fff3be'):brace?'#ffc85c':'#85e6ff'):ink;g.stroke()
  }
  if(impact&&!calm){
   g.globalAlpha=1-age/10;
@@ -2804,7 +2850,8 @@ function board(){
  if(!b.over&&netActive836(b))netHud836(b);else if(!b.over&&b.lane846&&!b.offer&&!(b.call>b.t))hint846(b);if(b.trip&&b.trip.crab)crabNote(b);if(side&&b.fleet866){
   rail811(397,83,false);
   var shield874=b.teams[0],active874=shield874.hp&&b.chief.hp&&Tide.d(shield874,b.chief)<146;
-  text(b.brace900&&shield874.hp&&(b.braced900||0)<5&&active874?'정면 방어  '+(5-(b.braced900||0))+'회 남음':b.block881&&b.teams[0].hp&&b.block881[3]>=0&&b.t-b.block881[0]<32?'투사체 차단  '+b.blocks881+'회':active874?'호위 중':shield874.hp?'호위 거리 밖':'방패수 전사',114,427,19,active874?aqua:milk);
+  var ice948=spill948(b);
+  text(ice948?'선장 범위 피격':b.brace900&&shield874.hp&&(b.braced900||0)<5&&active874?'정면 방어  '+(5-(b.braced900||0))+'회 남음':b.block881&&b.teams[0].hp&&b.block881[3]>=0&&b.t-b.block881[0]<32?'투사체 차단  '+b.blocks881+'회':active874?'호위 중':shield874.hp?'호위 거리 밖':'방패수 전사',114,427,19,ice948?'#ffbc64':active874?aqua:milk);
   text(active874?'선장 피해 −36%':'자동 전투',114,454,16,active874?gold:'#afc6ce');
   b.teams.slice(0,4).forEach(function(v,i){
    var x=245+173*i;

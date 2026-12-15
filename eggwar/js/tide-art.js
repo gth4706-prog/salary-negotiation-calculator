@@ -129,13 +129,13 @@ function splash(){
  docks88();
  var shade=g.createLinearGradient(0,0,510,0);shade.addColorStop(0,'#020e22ac');shade.addColorStop(.65,'#08132775');shade.addColorStop(1,'#09182500');box(0,0,510,480,shade);
  g.save();g.shadowColor='#120a14a0';g.shadowBlur=15;g.shadowOffsetY=9;
- pirate(752,237,2.61,1,true,0,0,4);
+ pirate(848,237,1.55,1,true,0,0,6);pirate(733,229,2.37,1,true,0,0,4);pirate(824,293,1.53,1,true,0,0,5);
  pirate(521,264,2.39,0,false,0,0,0);
  g.restore();
  text('계 란 들 의  전 쟁',196,44,19,'#fde6af');
  poly([50,44,109,44],null,'#c39252',2);poly([283,44,341,44],null,'#c39252',2);
  g.save();g.translate(40,125);g.rotate(-.055);g.font='62px Logo,serif';g.translate(Math.max(0,(294-g.measureText('EGG WAR').width)/2),0);g.textBaseline='middle';g.textAlign='left';g.strokeStyle='#24172b';g.lineWidth=9;g.strokeText('EGG WAR',0,2,294);g.fillStyle='#a35c29';g.fillText('EGG WAR',0,5,294);g.fillStyle=wash(0,-36,280,70,'#f4f2ec','#bde5e8');g.fillText('EGG WAR',0,0,294);g.restore();
- banner811(70,163,246,44,'II    두 탑의 항해');anchor811(93,185,.63,milk);anchor811(293,185,.63,milk)
+ banner811(70,163,246,44,'영웅   VS   전략가');anchor811(93,185,.63,milk);anchor811(293,185,.63,milk)
 }
 
 function pirate(x,y,s,cap,flip,walk,action,variant){

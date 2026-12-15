@@ -282,8 +282,21 @@ function deploy866(s,a){
 }
 function fleetTick866(s){
  var h=s.hero,c=s.chief,t=s.t-90;
+ if(s.dodge867&&s.dodge867[0]<=s.t){
+  reward854(s,h,{id:s.dodge867[1]});
+  delete s.dodge867
+ }
  if(t>50&&!s.cd[3]&&(d(h,c)<296||t>130||s.cap===2))order(s,1,[3,0,0],fleetTick866);
- if(t>=144&&t%144===0)order(s,1,[2,h.x+h.dx*38,h.y+h.dy*38],fleetTick866)
+ 
+ var p=pattern867(s.fleet866),cycle=t%144;
+ if(t<144)return;
+ if(!cycle)s.blasts.push([bound(h.x+h.dx*38,95,865),bound(h.y+h.dy*38,100,351),25,86,p[1],0,0,25,1]);
+ if(cycle===p[0])s.blasts.push([h.x,h.y,24,p[3],p[2],0,0,24,2])
+}
+function pattern867(a){
+ var col=a[2]%4;
+ return col===0?[18,26,20,72]:col===1?[21,22,24,80]:col===2?[24,16,32,86]:[29,14,36,91]
+
 }
 function make(p,q,map){
  var h=unit(3,260,228,jobs[p][4]);h.roll=0;h.inv=0;h.combo=0;
@@ -866,7 +879,7 @@ function hurt(s,u,a,n,heavy,style,relative,net854,fixed855){
  else n*=1+s.trip.b*(s.trip.k?.048:.032)
  }if(s.duel&&u===s.chief&&s.open814>s.t)n*=s.duel.last.perfect?2.5:2;
  if(hero&&s.run822&&a===s.chief)n*=s.run822.leg===3?1.65:1.38;
- if(hero){if(s.fleet866)n*=[1.76,1.81,1.89,1.39][s.role]*(s.cap===2?1.21:s.cap===0?.95:s.cap===3?1.09:1);if(!relative){n*=[1.08,.85,.73,1.2][s.role];
+ if(hero){if(s.fleet866)n*=[1.76,1.66,1.78,1.4][s.role]*(s.cap===2?1.21:s.cap===0?.95:s.cap===3?1.19:.93);if(!relative){n*=[1.08,.85,.73,1.2][s.role];
  n*=a===s.chief?1.6:3.5}
  if(a.rank===2)n*=1.5;
  if(s.path[0]===1)n*=.78;
@@ -1229,7 +1242,10 @@ function order(s,side,a,auto866){
    disc862.catchAt=s.t
   }
   if(s.duel)s.duel.rolled=s.duel.attack&&s.duel.attack.due>s.t&&danger816(s.duel.attack,h)?s.t:null;if(soloHero(s)&&r===0)s.lastRoll=s.t;if(!s.trip)s.teams.concat(s.chief).forEach(function(enemy){
-  if(dodge854(s,enemy))enemy.evade854=s.t+enemy.wind
+  if(dodge854(s,enemy)){
+   enemy.evade854=s.t+enemy.wind;
+   if(s.fleet866&&(!s.dodge867||s.dodge867[0]>enemy.evade854))s.dodge867=[enemy.evade854,enemy.id]
+  }
  });
  h.parried=false;h.roll=6;h.rx=v.x;h.ry=v.y;h.inv=12;h.stun=0;s.cd[0]=s.path[1]===2?38:64;return}
  var ult=k===3,sweep=k===2&&r===0&&soloHero(s)&&s.riposte>s.t;
@@ -1478,7 +1494,7 @@ function project824(h){
  if(h.stun)h.stun--;if(h.slow)h.slow--;
  if(h.roll){h.roll--;move(h,h.rx*22,h.ry*22,22)}else if(!h.stun)move(h,h.dx*5.45,h.dy*5.45,h.slow?3.1:5.45)
 }
-return {gold866:gold866,target866:target866,deploy866:deploy866,valid866:valid866,grip864:grip864,runner859:runner859,post857:post857,holds857:holds857,dodge854:dodge854,challenge850:challenge850,goal850:goal850,bow849:bow849,lane846:lane846,danger846:danger846,storm844:storm844,wind843:wind843,link842:link842,stop840:stop840,exit840:exit840,fin839:fin839,medic838:medic838,pair836:pair836,window863:window863,threat827:threat827,ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
+return {pattern867:pattern867,gold866:gold866,target866:target866,deploy866:deploy866,valid866:valid866,grip864:grip864,runner859:runner859,post857:post857,holds857:holds857,dodge854:dodge854,challenge850:challenge850,goal850:goal850,bow849:bow849,lane846:lane846,danger846:danger846,storm844:storm844,wind843:wind843,link842:link842,stop840:stop840,exit840:exit840,fin839:fin839,medic838:medic838,pair836:pair836,window863:window863,threat827:threat827,ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
 })();
 
 var Sea=(function(){

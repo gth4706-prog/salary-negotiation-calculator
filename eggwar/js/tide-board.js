@@ -2000,13 +2000,23 @@ function fireGuide88(b){
  var h=b.hero;
  if(fire88&&b.direct&&!fire88.cancel){
   var a=Tide.reticle88(b,Math.round(fire88.dx),Math.round(fire88.dy)),c=a.target?gold:milk;
-  if(fire88.aimed)at(h.x,h.y,1,Math.atan2(a.y,a.x),function(){
+  if(fire88.aimed&&b.fleet866&&(b.role===1||b.role===2)){
+   var t=a.target,off=t&&offset870(t,b),x=t?t.x+(off?off[0]:0):h.x+a.r*a.x,y=t?t.y+(off?off[1]:0):h.y+a.r*a.y;
+   c=a.covered?'#ff9062':t?'#ffcf54':'#c5dce6';
+   at(h.x,h.y,1,Math.atan2(y-h.y,x-h.x),function(){
+    var end=Math.max(0,Math.hypot(x-h.x,y-h.y)-(t?24:0));
+    if(end<=26)return;
+    g.save();if(!t)g.setLineDash([8,7]);
+    poly([20,0,end,0],null,ink,6);poly([20,0,end,0],null,c,3);g.restore();
+    poly([end,0,end-11,-6,end-11,6],c,ink,1)
+   })
+  }else if(fire88.aimed)at(h.x,h.y,1,Math.atan2(a.y,a.x),function(){
    poly([0,0,a.r,0],null,ink,6);poly([0,0,a.r,0],null,c,2);
    poly([a.r,0,a.r-14,-8,a.r-14,8],c,ink,2)
   });
   if(a.target){
    var u=a.target;
-   if(fire88.aimed)oval(u.x,u.y,32,32,null,c,3);
+   if(fire88.aimed&&!(b.fleet866&&(b.role===1||b.role===2)))oval(u.x,u.y,32,32,null,c,3);
    else if(!b.fleet866){
     oval(u.x,u.y+17,26,9,null,ink,5);oval(u.x,u.y+17,26,9,null,c,2.5)
    }
@@ -2066,6 +2076,7 @@ function trigger88(b){
  if(held)y+=3;
  button921(x,y,50,cancel?'#616f80':held?'#a32928':'#ff8256',cancel?'#273442':held?'#7f2129':'#c52c32',strong?'#ffce52':'#ffdf95',held);
  if(h.atk)ring(x,y,46,Math.max(0,1-h.atk/Tide.jobs[b.role][7]),'#fff5ca');
+ else if(drawing964(b)&&fire88.aimed)ring(x,y,46,Math.max(0,(time-fire88.start)/.25),'#ffdc6b');
  blade921(x,y-11,'#fffbe6');
  text(cancel?'취소':strong?'강타':'공격',x,y+22,19,'#551d2b');
  text(cancel?'취소':strong?'강타':'공격',x,y+20,19,'#fffbe6');
@@ -2074,6 +2085,7 @@ function trigger88(b){
 
 function fireMove88(e){
  var f=fire88,p=loc(e),x=p.x-f.x,y=p.y-f.y;
+ f.drift964=Math.hypot(x,y)>=7;
  aimFire921(f,x,y)
 }
 
@@ -2539,7 +2551,7 @@ function focusTop870(b,secs){
 }
 function simple870(b){return !!(b.fleet866||b.hunt814&&(!b.drill834||b.practice910||drill834&&drill834.lesson873)&&!b.run822&&b.duel&&!b.duel.elite)}
 function target914(b){
- if(side||!b.fleet866||b.over||b.intro866||!b.hero.hp||Tide.target866(b)||b.direct&&!fire88)return null;
+ if(side||!b.fleet866||b.over||b.intro866||!b.hero.hp||Tide.target866(b)||b.direct&&(!fire88||fire88.cancel))return null;
  var u=b.direct?Tide.reticle88(b,Math.round(fire88.dx),Math.round(fire88.dy)).target:Tide.shot930(b,Tide.nearest(b));
  if(!u||!u.hp||Tide.d(b.hero,u)>Tide.jobs[b.role][5])return null;
  return Tide.intercept881(b,u)||u
@@ -2736,7 +2748,7 @@ function flank939(b,t){
  return best
 }
 function lane939(b,prime){
- if(b.over||b.intro866||!b.hero.hp||b.role!==1&&b.role!==2||cast||Tide.target866(b)||b.direct&&!fire88||!side&&b.lock<0&&!b.direct)return;
+ if(b.over||b.intro866||!b.hero.hp||b.role!==1&&b.role!==2||cast||Tide.target866(b)||b.direct&&(!fire88||fire88.cancel)||!side&&b.lock<0&&!b.direct)return;
  var t=intended939(b),wall=Tide.intercept881(b,t);
  if(!wall||spill948(b)||close948(b))return;
  var off=offset870(t,b),w=offset870(wall,b),h=b.hero;
@@ -3075,7 +3087,15 @@ function pace907(now,ms){
  }
 }
 // Only throttle repeat fire. Single taps, aim updates and wire retries remain independent.
+// Let a deliberate drag acquire its first target before held fire takes over.
+// The release path still fires immediately. No change to stationary repeat.
+function drawing964(b){
+ var f=fire88;
+ return !!(f&&!f.used&&!f.cancel&&b&&b.direct&&b.fleet866&&(b.role===1||b.role===2)&&
+  (f.aimed||f.drift964)&&time-f.start<.25)
+}
 function held922(b){
+ if(drawing964(b))return false;
  if(!fire88||fire88.cancel||!b||!b.direct||b.over||b.intro866||time-fire88.start<=.075)return false;
  var h=b.hero;
  var lead=online&&!host&&motion824?Math.max(0,Math.min(5,Math.floor(rtt/67))):0;

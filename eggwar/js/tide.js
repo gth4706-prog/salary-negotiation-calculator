@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8940',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8950',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -496,7 +496,9 @@ function network(k,v){
  if(k==='host')host=v;
  if(k==='ice820'&&route==='RTC')ice820=v;
  if(k==='path'){if(route!==v){ws861=flow861=null;cancel860();ice820='RTC';rtt=0}route=v;if(v==='RTC'&&rescue820)rescue820.rtc=performance.now()}
+ if(k==='reset895')rtt=0;
  if(k==='rtt'){rtt=v;if(log852&&visible852()&&Number.isFinite(v)&&v>=0){log852.rtt.push(v);log852.byPath[log852.path].push(v)}}
+ if(k==='mixed895'&&log852&&visible852())log852.mixed895.push(v);
  if(k==='ice820'||k==='path')path852();
  if(k==='fail'){if(screenId==='result'||screenId==='replay'){stopTV();wire.close();wire=null;otherAgain=false;return}leave(v);return}
  if(k==='paired')phase='상대 발견 · 출항 준비 중';
@@ -2756,7 +2758,7 @@ function begin852(){
  log852=null;
  if(!online||viewing)return;
  var now=performance.now();
- log852={sent861:0,retries861:0,backups861:0,last861:0,stops861:[],start:now,at:now,path:pathId852(),paths:[0,0,0,0],changes:0,hidden:false,interrupt:0,rtt:[],byPath:[[],[],[],[]],frame:[],gap:[],move:[],act:[],queue:[],peak:0,full:0,held:0,guest:!host,role:side};
+ log852={mixed895:[],sent861:0,retries861:0,backups861:0,last861:0,stops861:[],start:now,at:now,path:pathId852(),paths:[0,0,0,0],changes:0,hidden:false,interrupt:0,rtt:[],byPath:[[],[],[],[]],frame:[],gap:[],move:[],act:[],queue:[],peak:0,full:0,held:0,guest:!host,role:side};
  visible852()
 }
 function visible852(){
@@ -2810,7 +2812,7 @@ function end852(reason){
  var l=log852;if(!l)return;
  var t=performance.now(),visible=visible852();
  if(visible)l.paths[l.path]+=Math.max(0,t-l.at);
- var r={v:1,fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
+ var r={v:1,mixed895:stats852(l.mixed895),fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
   pending:l.guest?orders.length:0,silence:l.guest&&visible?Math.round(t-(l.snap==null?(l.visibleAt||l.start):l.snap)):0};
  ['rtt','frame','gap','move','act'].forEach(function(k){r[k]=stats852(l[k])});
  if(l.guest)r.flow861=[l.sent861,l.retries861,l.backups861].concat(stats852(l.stops861));
@@ -2824,6 +2826,7 @@ function insight852(r){
  if(r.guest&&r.silence>1000)return '마지막 상태 수신이 끊겼습니다. 상대 기기의 화면 갱신 간격도 확인하세요.';
  if(r.frame[3]>=150)return '화면 갱신이 0.15초 이상 멈춘 구간이 있습니다. 통신 수치에도 영향을 줄 수 있습니다.';
  if(r.guest&&r.gap[3]>=250)return '상태 수신이 0.25초 이상 비었습니다. 방장 화면과 통신 경로를 함께 확인하세요.';
+ if(r.mixed895&&r.mixed895[0]>0)return '경로가 달라 제외한 왕복 '+r.mixed895[0]+'회   ·   최대 '+r.mixed895[3]+'ms';
  if(r.guest&&r.peak>=14)return '확인을 기다린 입력이 14건 이상 쌓였습니다.';
  return r.guest?'확인은 입력부터 방장 응답까지입니다. 연속 이동은 묶어서 보냅니다.':'상태 수신과 입력 확인 시간은 참가자 기기에서 측정합니다.'
 }
@@ -2867,5 +2870,5 @@ function view852(){
  text(insight852(r),480,407,16,'#a2d5dc');
  if(r.guest&&Array.isArray(r.walk875)&&r.walk875.length===3&&r.walk875.every(function(n){return Number.isSafeInteger(n)&&n>=0&&n<100000})){
   text('직진 표본 '+r.walk875[0]+'프레임    ·    제자리 '+r.walk875[1]+'    ·    역방향 '+r.walk875[2]+'    /    최근 한 판만 기기에 저장',480,440,16,aqua)
- }else text('이 기기에 최근 한 판만 기록   ·   왕복은 응답 시점 경로   ·   20개 미만은 상위 5% 생략',480,440,16,'#a2d5dc')
+ }else text('이 기기에 최근 한 판만 기록   ·   왕복은 같은 경로의 응답만   ·   20개 미만은 상위 5% 생략',480,440,16,'#a2d5dc')
 }

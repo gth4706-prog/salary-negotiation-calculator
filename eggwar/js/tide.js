@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9020',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9030',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -1911,12 +1911,67 @@ function scrub885(e){
  var a=opening885;if(!a||a.pointer!==e.pointerId)return;
  a.running=false;a.at=Math.round(Math.max(0,Math.min(1,(loc(e).x-62)/836))*(a.limit||300))
 }
+function header903(a,b){
+ rail811(0,58,true);
+ btn(19,6,104,43,'‹  돌아가기',close885,milk,16);
+ if(!(a.follow>=0)){
+  text(a.limit?'전투 비교':'첫 10초  ·  모의전',436,26,23);
+  btn(724,5,201,45,'선원 동선 보기',function(){
+   var k=0;
+   if(a.tracks.length>1)for(var j=0;j<5;j++){
+    if(Tide.d(Tide.point884(a.tracks[0].plan[j]),Tide.point884(a.tracks[1].plan[j]))){k=j;break}
+   }
+   a.follow=k;a.running=false
+  },'#ffc44f',18);return
+ }
+ for(var i=0;i<5;i++)(function(k){
+  btn(137+129*k,5,122,45,crewName883(k,b.herb882),function(){a.follow=k;a.running=false},k===a.follow?'#ffc44f':milk,17);if(k===a.follow)poly([193+129*k,47,203+129*k,47,198+129*k,54],ink)
+ })(i);
+ btn(787,5,144,45,'동선 끄기',function(){a.follow=-1},aqua,17)
+}
+// The pause point is inclusive. Never reveal future samples while scrubbing.
+function path903(track,k,at){
+ var end=Math.min(track.frames.length-1,Math.floor(at)),points=[],start=-1,dead=-1;
+ if(track.route903&&track.route903.k===k&&track.route903.end===end)return track.route903;
+ for(var j=0;j<=end;j++){
+  var u=track.frames[j].crew[k];
+  if(start<0&&j&&Tide.d(points[0],u)>=1)start=j;
+  if(!j||j===end||j%3===0&&Tide.d(points[points.length-1],u)>=1||!u.hp)points.push(u);
+  if(!u.hp){dead=j;break}
+ }
+ return track.route903={k:k,end:end,points:points,start:start,dead:dead}
+}
+function trace903(a,at,idx){
+ function line(track,main){
+  var points=path903(track,a.follow,at).points,p=points[0],q=points[points.length-1],col=main?'#ffd15d':'#80f8fa';
+  g.save();g.lineJoin='round';g.lineCap='round';
+  if(!main)g.setLineDash([10,11]);
+  g.beginPath();g.moveTo(p.x,p.y+16);
+  for(var i=1;i<points.length;i++)g.lineTo(points[i].x,points[i].y+16);
+  g.strokeStyle=ink;g.lineWidth=main?10:8;g.stroke();g.strokeStyle=col;g.lineWidth=main?5:4;g.stroke();g.setLineDash([]);
+  oval(p.x,p.y+16,11,11,col,ink,4);
+  if(!main){oval(q.x,q.y+16,27,18,null,ink,7);oval(q.x,q.y+16,27,18,null,col,4)}
+  g.restore()
+ }
+ if(a.tracks.length===2)line(a.tracks[1-idx],false);
+ line(a.tracks[idx],true)
+}
+function caption903(a,at,idx){
+ function timing(i){
+  var v=path903(a.tracks[i],a.follow,at);
+  return v.dead>=0?(v.dead/30).toFixed(1)+'초 전사':v.start<0?'제자리':(v.start/30).toFixed(1)+'초 첫 이동'
+ }
+ var names=['현재',a.ref];
+ return names[idx]+'  '+timing(idx)+(a.tracks.length===2?'     /     점선  '+names[1-idx]+'  '+timing(1-idx):'')
+}
+
+
 function show885(){
  var a=opening885,at=Math.floor(a.at),idx=+a.old,track=a.tracks[idx],b=track.b;
  var frames=a.tracks.map(function(t){return advance885(t,at)}),f=frames[idx];
  var limit=a.limit||300,mark=a.marks&&a.marks.filter(function(e){return e.t===at})[0];
  if(!a.limit&&!a.scan&&a.tracks.every(function(t){return t.b.over&&t.frames.length<=at+1})){a.at=300;a.running=false}
- ocean();titleBar(a.limit?'전투 비교':'첫 10초  ·  모의전',close885);
+ ocean();if(a.scan)titleBar('전투 비교',close885);else header903(a,b);
  if(a.scan){text('두 배치로 전투 중',480,198,24,milk);box(280,244,400,9,ink);box(280,244,400*a.scan/2700,9,aqua);return}
  rim(36,69,666,286,'#0b3041','#537a85',3);cabin811(714,69,210,286);
  g.save();g.beginPath();g.rect(40,73,658,278);g.clip();
@@ -1931,9 +1986,10 @@ function show885(){
  if(sh.hp&&c.hp){
   g.setLineDash([9,7]);g.strokeStyle=f.guard?'#096b6b':'#b74128';g.lineWidth=4;g.beginPath();g.moveTo(sh.x,sh.y);g.lineTo(c.x,c.y);g.stroke();g.setLineDash([])
  }
+ if(a.follow>=0)trace903(a,at,idx);
  f.crew.map(function(u,i){return i}).sort(function(i,j){return f.crew[i].y-f.crew[j].y}).forEach(function(i){
   var u=f.crew[i];
-  if(mark&&mark.k===i&&!a.running){
+  if(a.follow===i||!(a.follow>=0)&&mark&&mark.k===i&&!a.running){
    oval(u.x,u.y+15,39,19,'#f8bc3c44',ink,7);oval(u.x,u.y+15,39,19,null,'#ffc947',4);
    if(!u.hp){poly([u.x-9,u.y+6,u.x+9,u.y+24],null,ink,5);poly([u.x+9,u.y+6,u.x-9,u.y+24],null,ink,5)}
   }
@@ -1963,7 +2019,7 @@ function show885(){
  else text('배치를 바꿔 비교하세요',819,311,16,aqua);
  var first=track.first,sec=function(t){return (t/30).toFixed(1)+'초'};
  text(sec(at)+' / '+(a.limit?sec(limit):'10초'),56,370,18,milk,'left');
- text(mark&&!a.running?label892(a,mark):a.limit?(a.running?'전투 재생 중':'다음 장면으로 차이 확인'):first>=0&&first<=at?'선장 첫 피격  '+sec(first)+'   ·   '+(track.guarded?'호위 성공':'호위 없음'):track.contact>=0&&track.contact<=at?'첫 교전  '+sec(track.contact):'전투 시작',480,370,17,gold);
+ text(a.follow>=0?caption903(a,at,idx):mark&&!a.running?label892(a,mark):a.limit?(a.running?'전투 재생 중':'다음 장면으로 차이 확인'):first>=0&&first<=at?'선장 첫 피격  '+sec(first)+'   ·   '+(track.guarded?'호위 성공':'호위 없음'):track.contact>=0&&track.contact<=at?'첫 교전  '+sec(track.contact):'전투 시작',480,370,17,gold);
  text('끌어서 탐색',903,370,16,milk,'right');
  box(62,388,836,7,'#365769');box(62,388,836*at/limit,7,aqua);
  if(a.marks)a.marks.forEach(function(e){oval(62+836*e.t/limit,391,7,7,"#ffc947",ink,2)});else if(first>=0)oval(62+836*first/300,391,6,6,gold,ink,2);
@@ -1972,7 +2028,7 @@ function show885(){
  if(a.limit&&a.marks.length>1)btn(221,411,160,52,at>=limit?'첫 차이 보기':'다음 장면',function(){jump892(a)},'#ffc44f',18);
  else if(!a.limit&&a.tracks.length===2)btn(221,411,160,52,'끝까지 비교',function(){scan892(a)},'#ffc44f',18);
  else btn(221,411,160,52,'처음부터',function(){a.at=0;a.running=true},milk,18);
- btn(397,411,218,52,example?'내 배치 유지':'배치 수정',close885,aqua,20);
+ btn(397,411,218,52,a.follow>=0?crewName883(a.follow,a.tracks[0].b.herb882)+' 재배치':example?'내 배치 유지':'배치 수정',function(){var k=a.follow;close885();if(k>=0){sel866=k;draw()}},aqua,20);
  if(example){
   btn(631,411,283,52,'예시 가져와 편집',function(){var candidate=a.tracks[1].plan;close885();apply886(candidate);draw()},gold,19);
   return

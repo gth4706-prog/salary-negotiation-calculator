@@ -13,9 +13,9 @@ function channel(event,tv){
 var base=/^(127\.0\.0\.1|localhost)$/.test(location.hostname)?location.origin:'https://arena-room.gth3941.workers.dev';
 var id='섬'+Math.random().toString(36).slice(2,9),ws,pc,dc,host,code,dead=false,peers=0,ticket,offer=false,queue=[],buffer=[],remote=false,last=0,started=false,setting=false,ice,seen=0;
 var onlyWS=tv||/rtpath=ws/.test(location.search),forceTurn=/rtpath=turn/.test(location.search);
-function emit(a,b){
+function emit(a,b,transport){
  if(dead)return;
- event(a,b);
+ if(transport)event(a,b,transport);else event(a,b);
  if(a==='path')route895(b==='RTC'&&mode895!=='WS'?mode895:b);
  if(a==='ice820'&&mode895!=='WS'&&b!=='RTC'){
   var initial=mode895==='RTC';
@@ -77,7 +77,7 @@ function send(a){if(!bypass820&&dc&&dc.readyState==='open'&&dc.bufferedAmount<24
 function receive(m,path){if(!m||dead)return;if(m.sig){signal(m.sig);return}
  if(m.ping){send({pong:m.ping});return}
  if(m.pong){echo895(m.pong,path);return}
- emit('data',m)
+ emit('data',m,path)
 }
 function signal(a){
  if(onlyWS)return;

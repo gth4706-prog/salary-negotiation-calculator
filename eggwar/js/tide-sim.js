@@ -103,7 +103,11 @@ function choose(s,i,level){
  if(level===2&&i===1)s.revive=true;
  if(level===2&&i===2)s.power=100;
  if(level===1&&i===2)s.cd[0]=0;
- if(!s.run822)s.hero.hp=Math.min(s.hero.max,s.hero.hp+Math.floor(s.hero.max*.1))
+ if(!s.run822){
+  var old=s.hero.hp;
+  s.hero.hp=Math.min(s.hero.max,old+Math.floor(s.hero.max*.1));
+  if(opening909(s)&&s.hero.hp>old)s.duel.heal909=[s.t,s.hero.hp-old]
+ }
 }
 function speed825(u,c){return (u.field866?.86:.92)*(u.slow?1.45:u===c?2.35:u.kind===1?4.6:u.fused&2?5.6:3.25)}
 function slots825(a,x,y){
@@ -809,6 +813,19 @@ function blade855(s,t){
 }
 
 // One opening throw. Target locks before release. Once airborne the shield is independent.
+function opening909(s){
+ return s.duel&&!s.duel.elite&&!s.run822&&!s.drill834&&soloHero(s)&&s.trip.f===1
+}
+function salvage909(s){
+ var b=s.duel,z=b.loot909,q=b.disc862;
+ if(z.spent)return;
+ if(b.cross855||q&&(q.catchAt||q.back)){b.loot909=null;return}
+ if(q&&!q.end)return;
+ if(!z.t)z.t=s.t;
+ if(z.at)return;
+ if(s.t-z.t>=150){b.loot909=null;return}
+ if(d(z,s.hero)<=54)z.at=s.t
+}
 function guard862(s){
  var b=s.duel,h=s.hero,u=s.teams[0],q=b.disc862,t=s.t;
  if(b.elite||s.run822||s.drill834||!soloHero(s)||s.trip.f!==1)return;
@@ -1049,7 +1066,13 @@ function hurt(s,u,a,n,heavy,style,relative,net854,fixed855){
  if(u.fused&1)n*=.62;
  if(hero&&s.easy===1)n*=.55;
  if(!hero&&s.easy===2)n*=.94;}
- n=Math.min(u.hp,Math.max(1,Math.round(n*(relative?1:s.t>2250?2:s.t>1950?1.28:1))));
+ n=Math.max(1,Math.round(n*(relative?1:s.t>2250?2:s.t>1950?1.28:1)));
+ var loot=hero&&s.duel&&s.duel.loot909;
+ if(loot&&loot.at&&!loot.spent&&a===s.chief&&!fixed855&&!s.duel.cross855){
+  loot.spent=s.t;loot.saved=Math.min(n,100);n-=loot.saved;
+  s.savedHp=(s.savedHp||0)+loot.saved;s.absorb831=[s.t,loot.saved];if(!n)return 0
+ }
+ n=Math.min(u.hp,n);
  if(s.drill834&&u===s.chief&&s.duel.attack){n=Math.min(n,u.hp-1);if(!n)return 0}
  if(u===s.chief&&s.duel&&s.duel.plates){var floorHp=Math.ceil(u.max*floor850(s.duel));n=Math.min(n,u.hp-floorHp);if(n<=0){s.duel.blocked=s.t;return 0}}
  if(hero&&s.shell839>0&&s.until839>s.t){
@@ -1084,7 +1107,7 @@ if(!s.trip){
  s.damage[hero?1:0]+=n;u.hp-=n;u.hit=heavy?7:4;
  if(heavy&&!(s.duel&&u===s.chief&&(s.duel.attack||s.open814>s.t))){u.stun=hero&&s.trip&&s.trip.k&&s.trip.blocked?Math.max(u.stun,3):3;u.wind=0;move(u,(u.x-a.x)*30,(u.y-a.y)*30,19)}
  if(!hero)s.power=Math.min(100,s.power+Math.ceil(n*(s.path[2]===2?.42:.21)));
- if(s.hunt814){if(u===s.chief){s.bossDamage+=n;if(s.duel&&s.open814>s.t)s.duel.counterDamage=(s.duel.counterDamage||0)+n}if(!hero&&!u.hp&&u!==s.chief){s.kills++;if(s.shield814){s.shield814=false;s.breach=s.t}}if(!hero&&!style)style=1+s.role}
+ if(s.hunt814){if(u===s.chief){s.bossDamage+=n;if(s.duel&&s.open814>s.t)s.duel.counterDamage=(s.duel.counterDamage||0)+n}if(!hero&&!u.hp&&u!==s.chief){s.kills++;if(s.shield814){s.shield814=false;s.breach=s.t;if(u===s.teams[0]&&fixed855!==62&&opening909(s))s.duel.loot909={x:u.x,y:u.y}}}if(!hero&&!style)style=1+s.role}
  if(!u.hp&&s.link819&&(s.teams[s.link819.i]===u||s.teams[s.link819.j]===u))cancel819(s);
  if(!u.hp)u.fall=17;if(!u.hp&&s.lock===u.id)s.lock=-1;
  if(!hero){s.chain=s.chainEnd>s.t?s.chain+1:1;s.chainEnd=s.t+45;s.chainDmg=s.chain===1?n:s.chainDmg+n;s.best=Math.max(s.best||0,s.chain)}
@@ -1554,6 +1577,7 @@ function step(s){
  if(s.run822&&s.run822.dashing843)glide843(s);else if(s.lunge)uppercut(s);else if(h.roll){h.roll--;move(h,h.rx*22,h.ry*22,22)}
  else if(!h.stun)move(h,h.dx*5.45,h.dy*5.45,h.slow?3.1:5.45);
  if(s.over)return;
+ if(s.duel&&s.duel.loot909)salvage909(s);
  if(s.duel&&s.duel.cross855){claim855(s);if(s.over)return}
  if(s.supply830&&!s.supply830.pick&&s.t<=180){
  var box=s.supply830;

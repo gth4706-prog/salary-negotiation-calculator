@@ -550,6 +550,7 @@ function cue873(b){
   if(Tide.target866(b)||Tide.ready826(b)||Tide.link842(b))return a&&a.tap842?'반격 예약':b.drill834?'금색 반격 누르기':'가운데 반격 누르기';
   if(b.drill834&&m.last&&m.last.hit)return '피격';
   if(cue868(b))return '지금 회피 누르기';
+  if(b.braced900&&Tide.brace900(b)&&!(b.hit866>b.t))return '방패 옆으로 이동';
   if(b.block881&&b.teams[0].hp&&b.block881[3]>=0&&b.t-b.block881[0]<32)return b.role===1&&!b.cd[1]?'관통 사격으로 돌파':'방패 옆으로 이동';
   if(a&&a.kind===0&&a.due>b.t&&Tide.danger816(a,b.hero)&&!b.cd[0]&&!b.lunge)return '금색에 회피';
   if(b.fleet866&&b.hit866>b.t||m&&m.return826&&m.return826.damage&&b.t-m.return826.t<36){
@@ -1885,17 +1886,17 @@ function shield881(b){
   }
  }
  var v=b.block881,age=v?b.t-v[0]:99,u=b.teams[0];
- var impact=age>=0&&age<10;
+ var impact=age>=0&&age<10,brace=Tide.brace900(b);
  if(!impact){
   var target=b.direct&&fire88?Tide.reticle88(b,Math.round(fire88.dx),Math.round(fire88.dy)).target:Tide.nearest(b);
-  if(!Tide.intercept881(b,target))return
+  if(!brace&&!Tide.intercept881(b,target))return
  }
  var x=impact?v[1]:u.x,y=impact?v[2]:u.y,angle=impact?v[4]:Math.atan2(b.hero.y-y,b.hero.x-x);
  g.save();g.translate(x,y-5);g.rotate(angle);g.lineCap='round';
  var r=26+(impact&&!calm?3*(1-age/10):0);
  for(var k=0;k<2;k++){
   g.beginPath();g.arc(0,0,r,-.96,.96);g.lineWidth=k?5:9;
-  g.strokeStyle=k?(impact?'#fff3be':'#85e6ff'):ink;g.stroke()
+  g.strokeStyle=k?(impact?'#fff3be':brace?'#ffc85c':'#85e6ff'):ink;g.stroke()
  }
  if(impact&&!calm){
   g.globalAlpha=1-age/10;
@@ -2076,7 +2077,7 @@ function board(){
  if(!b.over&&netActive836(b))netHud836(b);else if(!b.over&&b.lane846&&!b.offer&&!(b.call>b.t))hint846(b);if(b.trip&&b.trip.crab)crabNote(b);if(side&&b.fleet866){
   rail811(397,83,false);
   var shield874=b.teams[0],active874=shield874.hp&&b.chief.hp&&Tide.d(shield874,b.chief)<146;
-  text(b.block881&&b.teams[0].hp&&b.block881[3]>=0&&b.t-b.block881[0]<32?'투사체 차단  '+b.blocks881+'회':active874?'호위 중':shield874.hp?'호위 거리 밖':'방패수 전사',114,427,19,active874?aqua:milk);
+  text(b.brace900&&shield874.hp&&(b.braced900||0)<5&&active874?'정면 방어  '+(5-(b.braced900||0))+'회 남음':b.block881&&b.teams[0].hp&&b.block881[3]>=0&&b.t-b.block881[0]<32?'투사체 차단  '+b.blocks881+'회':active874?'호위 중':shield874.hp?'호위 거리 밖':'방패수 전사',114,427,19,active874?aqua:milk);
   text(active874?'선장 피해 −36%':'자동 전투',114,454,16,active874?gold:'#afc6ce');
   b.teams.slice(0,4).forEach(function(v,i){
    var x=245+173*i;

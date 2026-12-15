@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9070',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9080',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -1305,12 +1305,35 @@ function grab884(e,p){
  }
  return true
 }
+// After a deliberate pause, fine movement is relative to the last displayed point.
+// Blend back to the original drag at a distance so all edges remain reachable.
+function steady908(h){
+ if(h.moved&&!h.fine&&!h.bad&&!h.lock908&&performance.now()-h.still908>=480){
+  h.lock908={p:h.last908,u:Tide.point884(h.preview[h.i])}
+ }
+}
+function drag908(h,p){
+ var x=h.base.x+(p.x-h.start.x)/(h.fine?6:1.25),y=h.base.y+(p.y-h.start.y)/(h.fine?6:1.02);
+ var l=h.lock908;
+ if(l){
+  var r=Tide.d(l.p,p),mix=Math.max(0,Math.min(1,(r-30)/66));
+  if(r>=96)h.lock908=null;
+  else{
+   x=x*mix+(l.u.x+(p.x-l.p.x)/6)*(1-mix);
+   y=y*mix+(l.u.y+(p.y-l.p.y)/6)*(1-mix)
+  }
+ }
+ return {x:Math.max(460,Math.min(836,Math.round(x))),y:Math.max(124,Math.min(332,Math.round(y)))}
+}
 function slide884(e){
  var h=haul884;if(!h||e.pointerId!==h.id)return;
  if(!allowed884()){haul884=null;return}
  var p=loc(e);if(!h.moved&&Tide.d(p,h.start)<1)return;
  h.moved=true;
- var n={x:Math.max(460,Math.min(836,Math.round(h.base.x+(p.x-h.start.x)/(h.fine?6:1.25)))),y:Math.max(124,Math.min(332,Math.round(h.base.y+(p.y-h.start.y)/(h.fine?6:1.02))))};
+ steady908(h);
+ if(!h.rest908||Tide.d(p,h.rest908)>3||h.bad){h.still908=performance.now();h.rest908=p}
+ h.last908=p;
+ var n=drag908(h,p);
  var a=h.old.map(function(k){return Tide.pack884(Tide.point884(k))});
  a[h.i]=Tide.pack884(n);h.preview=a;
  h.out=h.fine?(p.x<10||p.x>288||p.y<62||p.y>440):p.x<292||p.x>927||p.y<54||p.y>366;
@@ -1398,7 +1421,7 @@ function lens890(h,a,smoke,ok){
   var q=Tide.pattern867(a);caption='포격 '+((q[0]-1)/30).toFixed(2)+'초 간격';detail='피해 '+q[1]+' → '+q[2]
  }else detail='적에게 접근하면 돌진';
  if(!h.bad&&(k===2||k===3)&&Tide.wing901(a)){caption='후열 분산';detail='근접전에서는 분산 해제';col='#ffcd61'}
- text(title,152,107,22,milk);
+ text(title+(h.lock908?'  ·  정밀':''),152,107,22,h.lock908?gold:milk);
  oval(152,225,101,101,ink,'#c79c65',3);
  g.save();g.beginPath();g.arc(152,225,96,0,Math.PI*2);g.clip();
  box(152+(460-p.x)*2,225+(124-p.y)*2,752,416,'#104456','#74a8af',2);
@@ -1412,6 +1435,10 @@ function lens890(h,a,smoke,ok){
   }
   oval(m.x,m.y,108,108,clash?'#dc534952':'#e488631f',clash?warn:'#b58274',2);
   oval(m.x,m.y,12,12,ink,warn,2)
+ }
+ if(k===0||k===4){
+  var mate=spots[k===0?4:0];
+  box(mate.x+(k===0?-192:108),mate.y-68,84,136,'#ffca5233','#ffce61',2)
  }
  var old=h.base;oval(152+(old.x-p.x)*2,225+(old.y-p.y)*2,6,6,ink,'#ffc76d',2);
  g.restore();
@@ -1431,14 +1458,15 @@ function lens890(h,a,smoke,ok){
  var dx=p.x-old.x,dy=p.y-old.y;
  if(step){dx=step.x;dy=step.y}
 
- text(h.out?'이동 취소':h.bad?'겹침 · 놓으면 취소':(h.edge?'가장자리  ':h.fine?'정밀  ':'')+(step?'빈자리까지   ':'이동   ')+(dx<0?'← ':dx>0?'→ ':'↔ ')+Math.abs(dx)+'      '+(dy<0?'↑ ':dy>0?'↓ ':'↕ ')+Math.abs(dy),606,395,19,h.bad?warn:milk)
+ if(!h.bad&&!h.fine&&!h.lock908){text('잠깐 멈추면 정밀 배치',606,395,19,milk);return}
+ text(h.out?'이동 취소':h.bad?'겹침 · 놓으면 취소':(h.edge?'가장자리  ':h.fine||h.lock908?'정밀  ':'')+(step?'빈자리까지   ':'이동   ')+(dx<0?'← ':dx>0?'→ ':'↔ ')+Math.abs(dx)+'      '+(dy<0?'↑ ':dy>0?'↓ ':'↕ ')+Math.abs(dy),606,395,19,h.bad?warn:milk)
 }
 
 function seaChart884(){
  var h=haul884,a=h&&h.preview||plan866,k=sel866,smoke=Tide.col884(a[3])===3;
  var ok=links884(a),c=chart884(4,a),bad=h&&h.bad;
  var tint=bad?'#ff8168':aqua;
- if(!h||!h.moved)text(online&&meReady?'상대 대기 중':k<0?'전투는 자동 진행':crewName883(k,smoke)+'  ·  '+['선장 호위','근접 돌진','원거리 사격',smoke?'광역 치료':'한 명 치료','함대 지휘'][k],152,401,16,milk);
+ if(!h||!h.moved)text(online&&meReady?'상대 대기 중':k<0?'자유 배치  ·  자동 전투':crewName883(k,smoke)+'  ·  '+['선장 호위','근접 돌진','원거리 사격',smoke?'광역 치료':'한 명 치료','함대 지휘'][k],152,401,16,milk);
  rim(300,72,612,282,'#0b3041','#497888',3);
  g.save();g.beginPath();g.rect(303,75,606,276);g.clip();
  if(h&&h.moved){
@@ -1484,11 +1512,11 @@ function seaChart884(){
   if(painted('mates'))modelPose(x,y+17,.56,true,art,0);else pirate(x,y,.55,true,false,0,0,art);
   tag(x-28,y+11,56,20,ink);text(crewName883(i,smoke),x,y+21,15,i===k||i===4?col:milk)
  }
- if(h&&h.moved){lens890(h,a,smoke,ok);return}
+ if(h&&h.moved){steady908(h);lens890(h,a,smoke,ok);return}
  var note=k===3?smoke?'약초 연기  ·  아군 치료 / 적 회복 감소':'오른쪽 예비 구역에서 약제사로 전환':k===2?'뒤로 갈수록 후속 포격이 강해집니다':k===1?'적과 가까워지면 한 번 돌진합니다':k===0?Tide.line900(a)?'정면 기본 공격 −35% · 5회':Tide.point884(a[4]).x<514?'선장을 뒤로 옮기면 밀착 호위 가능':'금색 영역에서 밀착 호위':k===4?'선장이 쓰러지면 패배합니다':'선원을 누른 채 원하는 곳에 놓으세요';
  if(k===2||k===3)note=Tide.wing901(a)?!online&&enemy874===3?'후열 분산  ·  격투가의 접근에 주의':'후열 분산  ·  가까워지면 해제':'활잡이와 치료 선원을 위아래 끝에 배치';
  if(k===3&&smoke&&!Tide.wing901(a))note='연기로 아군 치료 · 적 회복량 55% 감소';
- if(k<0)note='선원과 선장을 끌어 원하는 곳에 놓으세요';
+ if(k<0)note='선원을 끌다가 멈추면 정밀 배치';
  var guide=allowed884()&&course891(k);if(guide)note=(k===0?'호위':'치료')+'까지 '+guide.n+'번  ·  '+guide.first[2]+' 방향부터';text(note,302,380,17,guide?'#ffcc6c':milk,'left');
  if(k===2){
   var pat=Tide.pattern867(a);
@@ -3302,7 +3330,7 @@ function end852(reason){
  var l=log852;if(!l)return;
  var t=performance.now(),visible=visible852();
  if(visible)l.paths[l.path]+=Math.max(0,t-l.at);
- var r={v:1,rev906:906,build907:'9.7.0',count906:l.count906,bad906:l.bad906,long896:l.long896.slice(),mixed895:stats852(l.mixed895),fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
+ var r={v:1,rev906:906,build907:'9.8.0',count906:l.count906,bad906:l.bad906,long896:l.long896.slice(),mixed895:stats852(l.mixed895),fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
   pending:l.guest?orders.length:0,silence:l.guest&&visible?Math.round(t-(l.snap==null?(l.visibleAt||l.start):l.snap)):0};
  ['rtt','frame','gap','move','act'].forEach(function(k){r[k]=stats852(l[k])});
  if(l.guest)r.flow861=[l.sent861,l.retries861,l.backups861].concat(stats852(l.stops861));

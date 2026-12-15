@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8770',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8780',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -60,7 +60,7 @@ function resend833(){
 }
 var partner88=false,guestDirect88=false,manual88=readPort('ew.manual88',false);
 function go(k){trail875=null;book874=false;settings870=details870=false;prev870=null;report869=false;if(k!=='play'&&k!=='strike'&&k!=='replay'&&k!=='result')rival869=null;edit866=false;sel866=-1;panel852=false;pause829=null;fire88=null;screenId=k;hintEnd=0;cast=null;keys={};lastDir='';buttons=[];drag=tap=null;quit=false;aim=-1;selected=4;field.style.display=k==='enter'?'block':'none';if(k==='enter'){field.value='';field.focus()}draw()}
-function leave(msg){end852(msg?2:1);drill834=null;review834=null;book819=false;hunt=false;meReady=opReady=false;stopTV();viewing=false;voyage=false;season=[0,0];if(wire)wire.close();wire=null;online=false;ready=false;notice=msg||'';go(msg?'lobby':'home')}
+function leave(msg){exit878();end852(msg?2:1);drill834=null;review834=null;book819=false;hunt=false;meReady=opReady=false;stopTV();viewing=false;voyage=false;season=[0,0];if(wire)wire.close();wire=null;online=false;ready=false;notice=msg||'';go(msg?'lobby':'home')}
 var TICKS_PER_SECOND=30;
 function learning810(){return !online&&!viewing}
 function choosing810(){return learning810()&&!side&&s&&s.offer&&s.path.length<3&&!s.over&&screenId==='play'}
@@ -167,6 +167,7 @@ function result(){
  if(drill834){stop834();return}
  if(screenId==='result')return;
  end852(0);var win=s.over===side+1;historyFrames.push(JSON.parse(JSON.stringify(s)));
+ if(trial878){done878();go("result");chime(win);return}
  broadcast(true);record874(s);if(s.trip)raidResult(win);
  if(online){season[win?0:1]++;if(Math.max.apply(null,season)===2){if(ranked)rating=Math.max(0,rating+(win?20:-14));savePort(seasonKey,rating)}}
  record[win?0:1]++;try{localStorage.setItem('tide.legion',JSON.stringify(record))}catch(e){}
@@ -705,6 +706,100 @@ function portHome(){if(painted('portraits'))splash();else{
  btn(492,310,207,58,'닫기',function(){settings870=false},gold,20)
 
 }
+// A single movable sailor, standard hard AI, no alternate combat rules.
+var tests878=[
+ [0,1,0,[5,0,11,10,6],'검사의 길목','검사와 먼저 맞붙을 곳을 찾아보세요',45],
+ [1,0,2,[9,4,0,8,6],'궁수 추격','사수가 뒤로 갈수록 두 번째 포격이 강해집니다',55],
+ [2,3,3,[10,4,3,0,6],'얼음 폭풍','치유사를 대장 곁으로 피신시키세요',21],
+ [3,2,1,[10,4,3,0,6],'닻의 사각','돌진할 때까지 거리를 두세요',75]
+],trial878=null,units878=['방패병','돌격병','사수','치유사','대장'];
+function scores878(){
+ var a=readPort('ew.puzzles.878',[]);
+ return tests878.map(function(t,i){
+  var row=Array.isArray(a)&&a[i],v=[];
+  for(var k=0;k<12;k++)v.push(t[3].indexOf(k)<0&&Array.isArray(row)&&Number.isSafeInteger(row[k])&&Math.abs(row[k])<=100?row[k]:0);
+  return v
+ })
+}
+function open878(i){
+ if(online||voyage||!tests878[i])return;
+ if(!trial878)trial878={hard:hard,kit:kit,side:side,scores:scores878()};
+ var a=trial878;
+ a.i=i;a.cell=-1;a.playing=false;a.best=Math.max.apply(null,a.scores[i]);
+ side=1;kit=tests878[i][1];hard=true;go('puzzle878')
+}
+function exit878(){
+ if(!trial878)return;
+ hard=trial878.hard;kit=trial878.kit;side=trial878.side;trial878=null
+}
+function run878(){
+ var a=trial878;if(!a||a.playing||online||voyage||screenId!=='puzzle878')return;
+ var t=tests878[a.i],plan=t[3].slice();
+ if(a.cell<0||a.cell>11||!Number.isInteger(a.cell)||plan.indexOf(a.cell)>=0)return;
+ plan[t[2]]=a.cell;a.playing=true;
+ start(t[0],t[1],0,false,null,plan)
+}
+function done878(){
+ var a=trial878;if(!a||!a.playing||online||!s.over)return;
+ a.playing=false;
+ var u=s.over===2?s.chief:s.hero;
+ a.score=(s.over===2?1:-1)*Math.max(1,Math.floor(u.hp*100/u.max));
+ var row=a.scores[a.i];row[a.cell]=a.score;
+ a.best=Math.max.apply(null,row);
+ savePort('ew.puzzles.878',a.scores)
+}
+function puzzle878(){
+ var a=trial878,t=tests878[a.i],row=a.scores[a.i],i=t[2],plan=t[3].slice();
+ ocean();titleBar('한 수 역전    /    '+t[4],function(){exit878();go('roles')});
+ cabin811(32,78,241,365);
+ text('상대   '+Tide.jobs[t[0]][0],152,110,20,milk);
+ if(painted('mates'))modelPose(152,215,.82,false,t[0],0);else pirate(152,176,.8,false,false,0,0,t[0]);
+ text('금별  ·  대장 체력 '+t[6]+'%',152,244,18,'#ffd265');
+ text(a.best?'최고   '+a.best+'%':'원래 배치로는 패배',152,276,18,aqua);
+ tests878.forEach(function(q,j){
+  var x=49+53*j,best=Math.max.apply(null,a.scores[j]);
+  btn(x,322,48,54,String(j+1),function(){open878(j)},j===a.i?'#ffc44f':best?aqua:milk,20);
+  if(best>=q[6])star(x+24,397,12,'#ffc44f');else if(best)oval(x+24,397,5,5,aqua)
+ });
+ var origin=plan[i];if(a.cell>=0)plan[i]=a.cell;
+ text(units878[i]+(i===2||i===3?'를':'을')+' 옮길 빈칸 선택',305,90,21,'#ffd265','left');
+ text('← 적 진영',903,90,17,milk,'right');
+ for(var n=0;n<12;n++)(function(cell){
+  var x=301+cell%4*154,y=116+Math.floor(cell/4)*80,j=plan.indexOf(cell),on=a.cell===cell;
+  var available=t[3].indexOf(cell)<0,score=row[cell];
+  rim(x,y,146,72,j===i?'#67431d':available?'#155865':'#0a2c3a',j===i?'#ffc44f':available?aqua:'#42657b',j===i?3:2);
+  if(j>=0){
+   var art=j===4?t[1]+4:[5,3,1,6][j];
+   if(painted('mates'))modelPose(x+37,y+57,.54,true,art,0);else pirate(x+37,y+39,.51,1,false,0,0,art);
+   if(j===4)crown870(x+104,y+20);
+   text(units878[j],x+103,y+(j===4?48:36),18,j===i?'#ffe294':milk)
+  }else if(cell===origin)text('출발점',x+73,y+36,17,'#8eacb6');
+  else text(score?(score>0?'승 '+score+'%':'적 '+(-score)+'%'):'＋',x+73,y+36,score?18:25,score>0?'#ffda78':score?'#ffb7aa':milk);
+  if(available)zone(x,y,146,72,function(){a.cell=cell})
+ })(n);
+ text(t[5],300,387,17,milk,'left');
+ if(a.cell>=0)btn(673,369,237,68,'출전   ›',run878,'#ffc44f',23);
+ else text('배치 후 자동 전투',793,403,19,aqua)
+}
+function outcome878(){
+ var a=trial878,t=tests878[a.i],win=a.score>0,starred=a.score>=t[6],r=s.review869||[];
+ ocean();titleBar('한 수 역전    /    '+t[4],function(){exit878();go('roles')});
+ cabin811(120,80,720,302,true);
+ var u=win?t[1]+4:t[0];
+ port811(275,227,96,win);
+ if(painted('mates'))modelPose(275,282,1.26,win,u,0);else pirate(275,241,1.25,win,true,0,0,u);
+ if(starred)star(275,135,22,'#ffc44f');
+ text(starred?'금별 획득':win?'역전 승리':'패배',592,145,39,win?gold:milk);
+ text((win?'대장':'상대')+' 체력 '+Math.abs(a.score)+'%   ·   '+Math.ceil((s.t-90)/30)+'초',592,199,20,milk);
+ var idx=[1,5,2,1][a.i],base=[61,0,119,60][a.i];
+ text(['대장 피격','후속 포격 적중','치유량','대장 피격'][a.i]+'    '+base+' → '+r[idx]+(idx===2?'':'회'),592,247,21,aqua);
+ text('원래 배치   →   이번 배치',592,274,15,milk);
+ text(win?'금별 목표   대장 체력 '+t[6]+'% 이상':t[5],592,304,18,gold);
+ btn(122,396,198,58,'다시 보기',watch,milk,19);
+ btn(338,396,234,58,'다른 칸 시도',function(){open878(a.i)},win?milk:'#ffc44f',19);
+ btn(589,396,249,58,a.i===3?'첫 도전으로':'다음 도전   ›',function(){open878((a.i+1)%4)},win?'#ffc44f':milk,19)
+}
+
 function roles(){
  ocean();titleBar('플레이 방식 선택',function(){leave()});
  for(var j=0;j<2;j++)(function(i){
@@ -718,7 +813,8 @@ function roles(){
  medal(x+30,304,137,46,ink);text('선택   ›',x+99,328,20,milk);
  zone(x,89,418,293,function(){side=i;kit=0;go('pick')})
  })(j);
- btn(337,411,286,44,'상대 난이도     '+(hard?'노련한 선장':'초보 선원')+'   ↻',function(){hard=!hard},milk,17)
+ if(!online&&!voyage)btn(550,400,300,59,'한 수 역전   ›',function(){open878(0)},gold,21);
+ btn(112,400,300,59,'상대 난이도     '+(hard?'노련한 선장':'초보 선원')+'   ↻',function(){hard=!hard},milk,17)
 }
 var book819=false,discovered819=readPort('ew.giants819',{})||{},mixes819=[3,5,9,6,10,12];
 function logGiant819(){
@@ -1020,7 +1116,7 @@ function lobbyView(){
  btn(421,310,148,50,'코드로 입장',function(){viewing=false;go('enter')},aqua,18);
  btn(575,310,125,50,'관전',function(){viewing=true;go('enter')},milk,18);text(notice||'등급전은 기기별 월간 점수 · 친구전은 미반영',480,391,16,gold)
  }}
-function finish(){if(report869&&s.review869)return reportView869();if(panel852&&online)return view852();if(s.trip){recap();return}
+function finish(){if(trial878)return outcome878();if(report869&&s.review869)return reportView869();if(panel852&&online)return view852();if(s.trip){recap();return}
  ocean();var win=s.over===side+1;
  tag(99,43,762,387,ink);
  port811(271,228,131,win);oval(271,228,124,124,win?gold:'#87a6a2');pirate(274,238,2.15,side,false,0,win,kit+side*4);

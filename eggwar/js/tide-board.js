@@ -1828,6 +1828,14 @@ function board(){
  if(b.riposte>b.t)ring(h.x,h.y,39,(b.riposte-b.t)/54,gold);
  if(b.duel){trail826(b);art839(b)}if(b.deck827){b.blasts.forEach(function(v){if(v[7])incoming827(b,v)});volley827(b)}
  var self=side?c:h;units.concat(h).sort(function(a,b){return a.y-b.y}).forEach(function(u){if(u===self)return;var crowded=u!==h&&u!==c&&(Tide.d(u,h)<38||Tide.d(u,c)<38);if(crowded){g.save();g.globalAlpha=.63}drawActor870(u,b);if(crowded)g.restore()});
+ if(trial878&&side&&b.fleet866&&!b.intro866){
+  var moved878=b.teams[tests878[trial878.i][2]];
+  if(moved878.hp){
+   var d878=offset870(moved878,b);
+   oval(moved878.x+(d878?d878[0]:0),moved878.y+15+(d878?d878[1]:0),23,7,null,ink,5);
+   oval(moved878.x+(d878?d878[0]:0),moved878.y+15+(d878?d878[1]:0),23,7,null,'#ffc44f',3)
+  }
+ }
  var pos872=offset870(self,b);
  if(pos872){g.save();g.translate(pos872[0],pos872[1])}
  oval(self.x,self.y+18,34,11,'#52e1c845',ink,5);oval(self.x,self.y+18,34,11,null,aqua,3);
@@ -1905,7 +1913,7 @@ function board(){
    g.save();if(!v.hp)g.globalAlpha=.32;
    var art=[5,3,1,6][i];
    if(painted('mates'))modelPose(x+20,460,.54,true,art,0);else pirate(x+20,441,.51,1,false,0,0,art);
-   text(Tide.army[i][0],x+91,426,17,milk);
+   text(Tide.army[i][0],x+91,426,17,trial878&&tests878[trial878.i][2]===i?'#ffc44f':milk);
    box(x+54,442,74,8,ink);box(x+54,442,74*v.hp/v.max,8,aqua);g.restore()
   })
  }else if(side){commander(b)}else{
@@ -1924,7 +1932,7 @@ function board(){
 function draw(){
  g.save();g.setTransform(1.5,0,0,1.5,0,0);box(0,0,960,480,ink);
  buttons=[];
- if(screenId==='crest865')album865();else if(screenId==='drill834')drillEnd834();else if(screenId==='hunt')huntView();else if(screenId==='tv')tvView();else if(screenId==='chart')chart();else if(screenId==='replay')watchView();else if(screenId==='home')portHome();else if(screenId==='roles')roles();else if(screenId==='pick')pick();else if(screenId==='play'||screenId==='strike'){board();if(screenId==='strike')buttons=[]}else if(screenId==='result')finish();else lobbyView();g.restore();front.drawImage(surface,0,0,canvas.width,canvas.height);if(log852&&screenId==='play')paint852()
+ if(screenId==='puzzle878')puzzle878();else if(screenId==='crest865')album865();else if(screenId==='drill834')drillEnd834();else if(screenId==='hunt')huntView();else if(screenId==='tv')tvView();else if(screenId==='chart')chart();else if(screenId==='replay')watchView();else if(screenId==='home')portHome();else if(screenId==='roles')roles();else if(screenId==='pick')pick();else if(screenId==='play'||screenId==='strike'){board();if(screenId==='strike')buttons=[]}else if(screenId==='result')finish();else lobbyView();g.restore();front.drawImage(surface,0,0,canvas.width,canvas.height);if(log852&&screenId==='play')paint852()
 }
 var rest872=0;
 function frame(now){

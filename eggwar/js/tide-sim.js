@@ -917,7 +917,16 @@ function finish894(s){
 }
 
 
+// Keep one representative hit. Prefer an actionable range gap over a KO or success.
+var guards899=new WeakMap(),falls899=new WeakMap();
+function note899(s,n){
+ var u=s.teams[0],c=s.chief,k=!u.hp?2:d(c,u)<146?0:1,old=guards899.get(s);
+ if(!old||old[1]===0&&k||old[1]===2&&k===1||old[1]===k&&n>old[6])guards899.set(s,[s.t,k,c.x,c.y,u.x,u.y,n,c.hp,u.hp])
+}
 function close869(s){
+ if(guards899.has(s)){
+  var a=guards899.get(s);s.guard899=(a[1]===2&&falls899.has(s)?falls899.get(s):a).slice()
+ }
  if(s.fleet866)finish894(s);
  if(s.fleet866)s.review869=review869(s).slice()
 }
@@ -1008,6 +1017,8 @@ if(!s.trip){
   if(!log854){log854=[0,0,0,0,0,0,0];ledger854.set(s,log854)}
   if(hero)log854[a.id===2?5:a.kind]+=n;
   else if(u===s.chief)log854[6]+=n;
+  if(s.fleet866&&u===s.teams[0]&&n===u.hp){var m899=s.teams[3];falls899.set(s,[s.t,2,s.chief.x,s.chief.y,u.x,u.y,n,s.chief.hp,u.hp,m899.x,m899.y,m899.hp])}
+  if(s.fleet866&&u===s.chief&&!fixed855)note899(s,n);
   if(s.fleet866&&!hero&&style===7)review869(s)[3]++;
   if(n===u.hp&&(hero||u===s.chief)){
    close869(s);
@@ -1617,6 +1628,8 @@ function project824(h){
 function copy868(s){
  var copy=JSON.parse(JSON.stringify(s)),log=ledger854.get(s);
  if(log)ledger854.set(copy,log.slice());
+ if(falls899.has(s))falls899.set(copy,falls899.get(s).slice());
+ if(guards899.has(s))guards899.set(copy,guards899.get(s).slice());
  if(timings894.has(s))timings894.set(copy,Object.assign({},timings894.get(s)));
  if(reviews869.has(s))reviews869.set(copy,reviews869.get(s).slice());
  return copy

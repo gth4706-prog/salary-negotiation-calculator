@@ -3156,7 +3156,23 @@ function drawing964(b){
  return !!(f&&!f.used&&!f.cancel&&b&&b.direct&&b.fleet866&&(b.role===1||b.role===2)&&
   (f.aimed||f.drift964)&&time-f.start<.25)
 }
+function out969(b){
+ if(!b||!b.fleet866||!b.direct||side||!fire88||fire88.aimed||fire88.cancel||time-fire88.start<=.075)return false;
+ if(!online||host||!motion824)return !Tide.reticle88(b,0,0).target;
+ // Bound anticipation to eight ticks of closing movement. A moving target closes
+ // faster than a stationary one while the remote snapshot is in flight.
+ var lead=Math.max(0,Math.min(8,Math.ceil((rtt||0)/67)-3));
+ var r=Tide.jobs[b.role][5],h=b.hero;
+ for(var i=-1;i<b.teams.length;i++){
+  var u=i<0?b.chief:b.teams[i];
+  if(!u||!u.hp)continue;
+  var margin=u.stun>lead||u.wind?0:lead*(u.rush?9:5.45+3.25);
+  if(Tide.d(h,u)<=r+margin)return false
+ }
+ return true
+}
 function waitContact968(b){
+ if(out969(b))return true;
  if(!fire88||fire88.aimed||fire88.cancel||online||!b||time-fire88.start<=.075)return false;
  var range=reach968(b);
  return !!(range&&range.band>0)

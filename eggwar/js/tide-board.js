@@ -2050,7 +2050,12 @@ function pending888(b){
  var m=motion824,q=m&&m.open888;
  if(b.dodge867)return b.dodge867;
  if(!q||!online||host||side||b!==ghost||lag>q.until||b.t>q.pair[0]+5)return null;
- if(m.ack>=q.seq&&!s.dodge867&&s.reply866!==q.pair[0]+54)return null;
+ if(m.ack>=q.seq&&!s.dodge867&&s.reply866!==q.pair[0]+54){
+  // A host can acknowledge a gold dodge up to two ticks before applying it.
+  // Only bridge this interval for the same incoming attack.
+  var attacker=s.teams.concat(s.chief).filter(function(u){return u.id===q.pair[1]})[0];
+  if(!attacker||!attacker.hp||!attacker.wind||s.t<q.at-2||s.t>q.at||s.t+attacker.wind!==q.pair[0])return null
+ }
  return q.pair
 }
 function wait887(b){

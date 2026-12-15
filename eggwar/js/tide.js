@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8690',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8700',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -59,7 +59,7 @@ function resend833(){
  if(!retry833||lag>=retry833.next&&performance.now()-retry833.at>=(retry833.pace?retry833.wait||23:23))sendOrders()
 }
 var partner88=false,guestDirect88=false,manual88=readPort('ew.manual88',false);
-function go(k){report869=false;if(k!=='play'&&k!=='strike'&&k!=='replay'&&k!=='result')rival869=null;edit866=false;sel866=-1;panel852=false;pause829=null;fire88=null;screenId=k;hintEnd=0;cast=null;keys={};lastDir='';buttons=[];drag=tap=null;quit=false;aim=-1;selected=4;field.style.display=k==='enter'?'block':'none';if(k==='enter'){field.value='';field.focus()}draw()}
+function go(k){settings870=details870=false;prev870=null;report869=false;if(k!=='play'&&k!=='strike'&&k!=='replay'&&k!=='result')rival869=null;edit866=false;sel866=-1;panel852=false;pause829=null;fire88=null;screenId=k;hintEnd=0;cast=null;keys={};lastDir='';buttons=[];drag=tap=null;quit=false;aim=-1;selected=4;field.style.display=k==='enter'?'block':'none';if(k==='enter'){field.value='';field.focus()}draw()}
 function leave(msg){end852(msg?2:1);drill834=null;review834=null;book819=false;hunt=false;meReady=opReady=false;stopTV();viewing=false;voyage=false;season=[0,0];if(wire)wire.close();wire=null;online=false;ready=false;notice=msg||'';go(msg?'lobby':'home')}
 var TICKS_PER_SECOND=30;
 function learning810(){return !online&&!viewing}
@@ -617,6 +617,7 @@ function crabNote(b){
  var hx=480;if(b.trip.k&&(b.hero.y<155&&Math.abs(b.hero.x-480)<195||b.chief.y<155&&Math.abs(b.chief.x-480)<195))hx=(b.trip.k?b.chief:b.hero).x>531?337:746;if(b.trip.k&&c.due&&c.sent){var unit=b.teams[c.binder];msg=unit&&unit.hp&&unit.binding>=c.start?(Tide.d(unit,c.anchor)<78?'닻 고정 · 유지하세요':'닻으로 이동 중'):'병사 손실 · 닻을 다시 눌러요'}if(c.due&&b.trip.k&&!b.teams.some(function(u){return u.hp}))msg='먼저 병사를 소환하세요';tag(hx-145,59,290,35,ink);text(msg,hx,76,17,c.due?'#ffca43':c.open>b.t?aqua:milk)
 }
 
+var settings870=false,details870=false;
 function portHome(){if(painted('portraits'))splash();else{
  ocean();
  oval(716,242,277,263,'#0b5366');oval(716,242,251,239,'#fde39b');oval(716,242,232,222,'#ffad4b');
@@ -640,19 +641,29 @@ function portHome(){if(painted('portraits'))splash();else{
  function toggle(x,y,w,h,t,fn,c,n){
   rim(x,y,w,h,'#071a2a','#167d8d',1.6);text(t,x+w/2,y+h/2+1,n,t.indexOf('켜짐')>=0?aqua:milk);zone(x,y,w,h,fn)
  }
- rail811(405,75,false);toggle(42,422,117,37,sound?'소리 켜짐':'소리 꺼짐',function(){sound=!sound;try{localStorage.setItem('tide.sfx',sound?'on':'off')}catch(e){}},milk,15);
- toggle(168,422,104,37,'전체 화면',function(){var e=document.documentElement;if(document.fullscreenElement)document.exitFullscreen();else if(e.requestFullscreen)e.requestFullscreen().catch(function(){})},milk,15);
- toggle(277,422,121,37,calm?'저자극 켜짐':'저자극 꺼짐',function(){calm=!calm;savePort('ew.calm',calm)},milk,15);toggle(408,422,148,37,calm?'진동 중지':haptics?'진동 켜짐':'진동 꺼짐',function(){if(calm){calm=false;haptics=true}else haptics=!haptics;savePort('ew.calm',calm);savePort('ew.vibe',haptics)},milk,16);toggle(578,422,120,37,music817?'음악 켜짐':'음악 꺼짐',function(){music817=!music817;savePort('ew.music817',music817)},milk,15);btn(709,418,209,47,'보스 도전   ·   크라비  ›',function(){go('hunt')},gold,20)
+ rail811(405,75,false);
+ if(!settings870){
+  btn(39,419,148,47,'환경 설정',function(){settings870=true},milk,18);
+  btn(709,418,209,47,'보스 도전   ›',function(){go('hunt')},gold,20);return
+ }
+ buttons=[];box(0,0,960,480,'#06161f99');cabin811(228,64,504,346);text('환경 설정',480,109,26,gold);
+ toggle(261,150,207,55,sound?'소리 켜짐':'소리 꺼짐',function(){sound=!sound;try{localStorage.setItem('tide.sfx',sound?'on':'off')}catch(e){}},milk,19);
+ toggle(492,150,207,55,music817?'음악 켜짐':'음악 꺼짐',function(){music817=!music817;savePort('ew.music817',music817)},milk,19);
+ toggle(261,220,207,55,calm?'저자극 켜짐':'저자극 꺼짐',function(){calm=!calm;savePort('ew.calm',calm)},milk,19);
+ toggle(492,220,207,55,calm?'진동 중지':haptics?'진동 켜짐':'진동 꺼짐',function(){if(calm){calm=false;haptics=true}else haptics=!haptics;savePort('ew.vibe',haptics)},milk,19);
+ btn(261,310,207,58,'전체 화면',function(){var e=document.documentElement;if(document.fullscreenElement)document.exitFullscreen();else if(e.requestFullscreen)e.requestFullscreen().catch(function(){})},milk,19);
+ btn(492,310,207,58,'닫기',function(){settings870=false},gold,20)
+
 }
 function roles(){
- ocean();titleBar('연습 결투  /  시간 종료 시 체력 비율로 승부',function(){leave()});
+ ocean();titleBar('플레이 방식 선택',function(){leave()});
  for(var j=0;j<2;j++)(function(i){
  var x=50+441*i,c=i?'#ff986a':aqua;
  page811(x,89,419,293);port811(x+298,221,93,true);oval(x+298,221,86,86,i?"#bf6a41":"#248383");
- text(i?'02    /    함대 지휘':'01    /    직접 조작',x+37,125,15,ink,'left');
+ 
  text(i?'전략가':'컨트롤러',x+36,176,37,ink,'left');
- text(i?'먼저 배치하고 관전':'직접 움직여',x+36,226,18,ink,'left',true);
- text(i?'영웅을 쓰러뜨려라':'대장을 쓰러뜨려라',x+36,251,18,ink,'left',true);
+ text(i?'함대를 배치하고 관전':'직접 움직여 대장 격파',x+36,230,19,ink,'left',true);
+ 
  pirate(x+299,245,1.85,i,true,0,0,i*4);
  medal(x+30,304,137,46,ink);text('선택   ›',x+99,328,20,milk);
  zone(x,89,418,293,function(){side=i;kit=0;go('pick')})
@@ -796,7 +807,7 @@ function pick(){
  for(var v=0;v<16;v++)at(205,215,1,v*Math.PI/8,function(){poly([0,0,230,5,230,25],'#ffffff0d')});
  port811(204,216,122,true);oval(204,216,115,115,wash(0,101,0,230,'#a6c9cc','#115b6b'));
  pirate(204,231,1.9,side,false,0,0,key);g.restore();
- tag(50,86,95,28,ink);text(side?'함대 지휘':'직접 조작',97,100,15,accent);
+ 
  rim(48,321,315,60,'#071a2a',null);text(a[0],204,340,28,milk);
  text('체력 '+Math.round(a[4]*(side?(voyage?8:5):2.3)*(side&&voyage?(floorNo===100?1.2:.81):1))+'     /     사거리 '+a[5],204,368,16,accent);
  if(voyage&&floorNo%10===0&&floorNo<=100){var medal865=rank865(floorNo/10-1);tag(62,265,280,38,ink);text(medal865.list[key]?'격파 기록  '+time830(medal865.list[key]):'첫 격파 도전  ·  '+names865[floorNo/10-1],202,284,18,gold)}
@@ -816,6 +827,12 @@ function pick(){
  })(i);
 
  if(voyage&&!side&&floorNo===1&&!elite818){
+  if(!details870){
+   text('금색 회피   →   반격',411,280,23,gold,'left');
+   text(['회피 즉시 충전','필살기 충전','적 이동 둔화','체력 회복'][kit],411,319,19,milk,'left');
+   btn(738,270,169,56,'직업 기록',function(){details870=true},milk,18)
+  }else{
+  btn(55,85,145,42,'요약 보기',function(){details870=false},milk,16);
   tag(397,257,516,92,ink);
   text('반격  '+names826[kit]+'    /    필살기  '+titles839[kit],417,276,18,colors839[kit],'left');
   text(kit===1?'가까운 대장은 관통 사격으로 밀어내세요':tips839[kit],417,300,16,milk,'left');
@@ -827,8 +844,9 @@ function pick(){
   for(var j=0;j<3;j++){badge826(799+40*j,278,13,!!best815['first'+kit+'-'+j]);if(j===route815)box(788+40*j,302,22,2,gold)}
   text('항로 훈장  '+marks826(kit)+'/3',839,325,15,aqua);
   if(marks826(kit)===3)badge826(304,176,29,true)
+  }
  }else if(!(voyage&&!side&&floorNo===1&&elite818)){tag(397,257,516,92,ink);text(a[1],422,284,20,gold,'left');text(voyage&&!side&&floorNo>=5&&floorNo%10&&kit===3?'근접 기본 공격 3타마다 체력 15 회복  ·  강타 후 다시 눌러 마무리':voyage&&!side&&floorNo>=5&&floorNo%10&&kit===1?'거리 170 이상에서 기본 공격을 맞히면 추가 피해를 줍니다':voyage&&!side&&kit===0?'반격 중 기본 공격이 적중하면 회피가 충전됩니다':voyage&&!side&&kit===2?'폭풍 속 두 번 명중 시 쇄빙 피해와 재사용 시간 단축':voyage&&!side&&kit===3?'근접 타격으로 회복합니다. 돌진 후 다시 눌러 마무리하세요':voyage&&!side&&kit===1?'사거리 끝에서 맞히면 추가 피해를 줍니다':a[2],422,320,16,milk,'left');text(!side&&!voyage?'금색 회피 → 반격  ·  '+['회피 충전','필살기 충전','둔화','체력 회복'][kit]:a[3],889,285,15,aqua,'right')}
- if(voyage&&!side&&floorNo===1){var score=best815[kit+'-'+route815];if(!elite818&&!score)text('일반전 ↔ 수배전',786,26,17,gold);else if(active850()){var times850=records850[kit+'-'+route815];text(times850?'최고 '+(times850.time/30).toFixed(1)+'초':'검은 깃발 도전',786,26,17,gold)}else if(elite818)text('현상 수배   ·   '+sealCount818(kit)+' / 3',786,26,19,gold);else if(score)text('최고 '+(score/30).toFixed(1)+'초   ★ '+best815['stars'+kit+'-'+route815]+'/3',787,26,18,gold)}
+ if(voyage&&!side&&floorNo===1){var score=best815[kit+'-'+route815];if(!elite818&&!score){}else if(active850()){var times850=records850[kit+'-'+route815];text(times850?'최고 '+(times850.time/30).toFixed(1)+'초':'검은 깃발 도전',786,26,17,gold)}else if(elite818)text('현상 수배   ·   '+sealCount818(kit)+' / 3',786,26,19,gold);else if(score)text('최고 '+(score/30).toFixed(1)+'초   ★ '+best815['stars'+kit+'-'+route815]+'/3',787,26,18,gold)}
  if(!voyage&&(!online||host))btn(55,392,293,43,['해변 · 기본','화산 · 중앙 폭발','설원 · 중앙 회복'][terrain]+'  ↻',function(){if(!meReady)terrain=(terrain+1)%3},milk,17);
  var island818=voyage&&!side&&floorNo===1;
  if(island818){btn(397,368,160,66,active850()?'검은 깃발  ↻':elite818?'수배전  ↻':'일반전  ↻',function(){if(elite818&&!active850()&&sealCount818(kit)){black850=true}else{elite818=!elite818;black850=false}},elite818?gold:milk,20);if(active850())blackPick850();else if(elite818)sealPick818();else if(sealCount818(kit)===3)flag818(97,177,kit,1.3)}
@@ -1023,9 +1041,14 @@ function chart(){
  text(rec[2]?'수호  '+time830(rec[2]):'보호막 160',848,232,16,aqua);
  text(rec[0]?'최단  '+time830(rec[0])+'   ·   '+Tide.jobs[rec[3]][0]:'목표   ·   왕관을 쓴 대장 처치',763,271,17,gold)
  }else{
+ if(!side&&floorNo===1){
+  pirate(678,208,.69,1,true,0,0,5);pirate(843,208,.78,1,true,0,0,4);
+  text('→',761,205,32,gold);text('방패병',678,257,19,milk);text('대장 격파',843,257,19,gold)
+ }else{
  text(floorNo===10?(side?'닻을 눌러 집게를 묶어라.':'집게가 닫히기 전에 붉은 띠를 벗어나라.'):side?(floorNo<=35&&floorNo%10&&floorNo%10!==8?'두 번째 상륙 때 병사 한 명을 보내세요.':'침공 함대가 접근한다. 방어탑을 세워라.'):floorNo===1?'방패병을 잡으면 대장의 보호가 풀립니다.':Sea.story[b].split('. ')[0],763,204,16,aqua);
  text(floorNo===10?'껍질이 깨지면 받는 피해가 두 배가 된다.':side?(floorNo<=35&&floorNo%10&&floorNo%10!==8?'근접은 전열, 원거리는 후열에서 반격합니다.':'대장 곁의 방패병이 피해를 줄인다.'):floorNo===1?'폭약통으로 돌진을 막거나 반격하세요.':Sea.story[b].split('. ')[1]||'섬의 주인을 쓰러뜨려라.',763,231,16);
  text(side&&floorNo<=35&&floorNo%10&&floorNo%10!==8?([1,2].indexOf((floorNo+Math.floor(floorNo/10))%4)>=0?'후열 추천  ·  사수 또는 치유':'전열 추천  ·  방패 또는 돌격'):!side&&floorNo===1?'금색에 회피하면 반격 피해 2.5배':!side&&floorNo%10&&floorNo>=5?'닻이 떨어질 때 적만 원 안에 남겨 두세요':!side&&floorNo%10?'금색에 회피 → 반격으로 포탄 돌려주기':'보스  '+Sea.names[b]+'    ·    공격 +'+Math.round(b*(side?4.8:3.2))+'%',763,270,16,gold);
+ }
  }
  btn(617,308,288,57,'직업 선택    ›',function(){go('pick')},aqua);
  for(var j=0;j<10;j++)(function(k){

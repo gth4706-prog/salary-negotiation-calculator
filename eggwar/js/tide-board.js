@@ -550,6 +550,7 @@ function cue873(b){
   if(Tide.target866(b)||Tide.ready826(b)||Tide.link842(b))return a&&a.tap842?'반격 예약':b.drill834?'금색 반격 누르기':'가운데 반격 누르기';
   if(b.drill834&&m.last&&m.last.hit)return '피격';
   if(cue868(b))return '지금 회피 누르기';
+  if(b.block881&&b.teams[0].hp&&b.block881[3]>=0&&b.t-b.block881[0]<32)return b.role===1&&!b.cd[1]?'관통 사격으로 돌파':'방패 옆으로 이동';
   if(a&&a.kind===0&&a.due>b.t&&Tide.danger816(a,b.hero)&&!b.cd[0]&&!b.lunge)return '금색에 회피';
   if(b.fleet866&&b.hit866>b.t||m&&m.return826&&m.return826.damage&&b.t-m.return826.t<36){
    if(m&&m.return826&&b.role===3&&!m.return826.heal)return '반격  ·  추가타 준비';
@@ -916,7 +917,7 @@ function pathShield(u){at(u.x-13,u.y+5,.51,0,function(){path("M-16 -18L16 -18L13
 function impact(f){
  if(!audio||!sound||screenId==='replay'||audio.state==='closed')return;
  var t=audio.currentTime,k=weight(f),taken=(f[8]===3)!==!!side;
- var voice=f[9]===5||f[9]===8&&f[8]===3?5:f[8]===3?4:s.role,bank=impact.bank;
+ var voice=f[9]===11?6:f[9]===5||f[9]===8&&f[8]===3?5:f[8]===3?4:s.role,bank=impact.bank;
  if(!bank||bank.ctx!==audio)bank=impact.bank={ctx:audio,samples:{},last:-1,priority:0};
  // Never stack hits from one volley. Let a finisher replace a lighter hit.
  var age=t-bank.last;
@@ -926,18 +927,18 @@ function impact(f){
   // Blade, bow, ice, glove, crew and cannon. Bake a single bounded mono transient once.
   var rate=audio.sampleRate,duration=[.106,.142,.182,.245][k],tau=Math.PI*2;
   buf=bank.samples[key]=audio.createBuffer(1,Math.ceil(rate*duration),rate);
-  var samples=buf.getChannelData(0),base=[202,269,311,156,179,128][voice]*(taken?.84:1);
-  var chime=[1610,890,2120,395,590,240][voice]*(taken?.7:1);
+  var samples=buf.getChannelData(0),base=[202,269,311,156,179,128,134][voice]*(taken?.84:1);
+  var chime=[1610,890,2120,395,590,240,1180][voice]*(taken?.7:1);
   var seed=871+key,noise=0,phase=0,ringPhase=0;
   for(var i=0;i<samples.length;i++){
    var z=i/rate,p=z/duration;
    seed=seed*16807%2147483647;
-   noise+=((seed/1073741824-1)-noise)*[.58,.46,.32,.2,.26,.15][voice];
+   noise+=((seed/1073741824-1)-noise)*[.58,.46,.32,.2,.26,.15,.38][voice];
    phase+=tau*(base*(.32+1.4*Math.exp(-z*71))-k*3)/rate;
    ringPhase+=tau*chime*(voice===1?1.29-.67*p:1-.09*p)/rate;
    var thud=Math.sin(phase)*(.56+.08*k)*Math.exp(-p*4);
    var tail=Math.sin(ringPhase)+.52*Math.sin(ringPhase*(voice===2?1.499:2.37));
-   var overtone=tail*[.15,.19,.22,.09,.11,.07][voice]*Math.exp(-p*(voice===2?3:7));
+   var overtone=tail*[.15,.19,.22,.09,.11,.07,.18][voice]*Math.exp(-p*(voice===2?3:7));
    var snap=noise*(voice===5?1.8:1.1)*Math.exp(-p*(voice===5?4:10));
    var wave=(thud+overtone+snap)*Math.min(1,z*850)*(1-p*p);
    samples[i]=(.21+.057*k)*wave/(1+Math.abs(wave))
@@ -1636,7 +1637,17 @@ function tap877(b,p){
 function label877(b){
  var v=mark877(b);
  if(v&&tap877(b,v))return '금색 표식 또는 반격 버튼';
- return cue873(b)
+ var cue=cue873(b);
+ if(b.wall881&&cue==='대장 격파'&&(b.role===1||b.role===2)){
+  if(b.lock>=0){
+   var target=Tide.nearest(b);
+   if(Tide.intercept881(b,target))return '방패 옆으로 이동';
+   if(Tide.d(target,b.hero)>Tide.jobs[b.role][5])return '조준한 적에게 접근';
+   return '다시 누르면 조준 해제'
+  }
+  if(b.t<260)return '적을 눌러 조준'
+ }
+ return cue
 }
 function show877(b){
  var v=mark877(b);
@@ -1746,6 +1757,40 @@ function shadows871(b){
  }
  b.teams.forEach(shadow);shadow(b.hero);shadow(b.chief)
 }
+function shield881(b){
+ if(!b.wall881||b.intro866||b.over)return;
+ if(!side&&b.lock>=0&&(b.role===1||b.role===2)&&!Tide.target866(b)){
+  var locked=Tide.nearest(b),p=offset870(locked,b);
+  var lx=locked.x+(p?p[0]:0),ly=locked.y+(p?p[1]:0)+17;
+  var color=Tide.intercept881(b,locked)?'#88deff':'#ff8065';
+  for(var dir=-1;dir<=1;dir+=2){
+   var x1=lx+dir*35;
+   poly([x1,ly,x1+dir*11,ly-7,x1+dir*11,ly+7],color,ink,2)
+  }
+ }
+ var v=b.block881,age=v?b.t-v[0]:99,u=b.teams[0];
+ var impact=age>=0&&age<10;
+ if(!impact){
+  var target=b.direct&&fire88?Tide.reticle88(b,Math.round(fire88.dx),Math.round(fire88.dy)).target:Tide.nearest(b);
+  if(!Tide.intercept881(b,target))return
+ }
+ var x=impact?v[1]:u.x,y=impact?v[2]:u.y,angle=impact?v[4]:Math.atan2(b.hero.y-y,b.hero.x-x);
+ g.save();g.translate(x,y-5);g.rotate(angle);g.lineCap='round';
+ var r=26+(impact&&!calm?3*(1-age/10):0);
+ for(var k=0;k<2;k++){
+  g.beginPath();g.arc(0,0,r,-.96,.96);g.lineWidth=k?5:9;
+  g.strokeStyle=k?(impact?'#fff3be':'#85e6ff'):ink;g.stroke()
+ }
+ if(impact&&!calm){
+  g.globalAlpha=1-age/10;
+  for(var i=-2;i<=2;i++){
+   var a=i*.52,l=age*2.5;
+   poly([r+Math.cos(a)*l,Math.sin(a)*l,r+Math.cos(a)*(l+9),Math.sin(a)*(l+9)],null,'#fff0a9',3)
+  }
+ }
+ g.restore()
+}
+
 function contact871(b,f){
  if(!f)return;
  var age=b.t-f[1],taken=(f[8]===3)!==!!side;
@@ -1847,7 +1892,7 @@ function board(){
  else if(b.hunt814&&h.hp&&sealCount818(b.role)===3)flag818(h.x-33,h.y-28,b.role,.47);
  if(b.trip&&b.trip.k)glow819(b);
  if(b.duel)disc862(b);
- if(b.duel||b.fleet866)contactsArt871(b);
+ if(b.duel||b.fleet866)contactsArt871(b);if(b.wall881)shield881(b);
  if(b.intro866){}else if(!b.hunt814){if(!b.fleet866)localBars(b,h,c);crew89(b);damageLabels(b)}else hits814(b);if(side&&!b.fleet866)commandRoute(b);if(b.cap===2)healMarks838(b);
  if(side&&h.hp&&!b.intro866&&!b.fleet866){
   var ex=h.x,ey=Math.max(45,h.y-62);
@@ -1906,7 +1951,7 @@ function board(){
  if(!b.over&&netActive836(b))netHud836(b);else if(!b.over&&b.lane846&&!b.offer&&!(b.call>b.t))hint846(b);if(b.trip&&b.trip.crab)crabNote(b);if(side&&b.fleet866){
   rail811(397,83,false);
   var shield874=b.teams[0],active874=shield874.hp&&b.chief.hp&&Tide.d(shield874,b.chief)<146;
-  text(active874?'호위 중':shield874.hp?'호위 거리 밖':'방패 전사',114,427,19,active874?aqua:milk);
+  text(b.block881&&b.teams[0].hp&&b.block881[3]>=0&&b.t-b.block881[0]<32?'투사체 차단  '+b.blocks881+'회':active874?'호위 중':shield874.hp?'호위 거리 밖':'방패 전사',114,427,19,active874?aqua:milk);
   text(active874?'대장 피해 −36%':'자동 전투',114,454,16,active874?gold:'#afc6ce');
   b.teams.slice(0,4).forEach(function(v,i){
    var x=245+173*i;
@@ -2167,7 +2212,7 @@ function mix821(pair){
   var rate=.94+.034*(f[0]%5),gain=(major?.76:.49)*(pair[1-i]?.8:1)*(overlap?.45:1);
   var x=side?(f[4]-480)/510:(f[4]-s.hero.x)/370;
   sample814.pan=i?x*.42:x;
-  if(i){
+  if(f[9]===11){sample814(4,.67*gain,.72*rate,0,.25);sample814(2,.38*gain,.92*rate,.014,.2)}else if(i){
    sample814(4,.55*gain,.81*rate,0,.39);
    if(!major||heavy||kill)sample814(8,.44*gain,.68*rate,.022,.41);
    else sample814(3,.45*gain,.57,.034,.29);

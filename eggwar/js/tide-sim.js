@@ -937,6 +937,7 @@ if(!s.trip){
   }
  }
 
+ if(s.block881&&a===s.hero&&style!==11&&s.block881[3]===u.id&&s.block881[0]<s.t)delete s.block881;
  s.damage[hero?1:0]+=n;u.hp-=n;u.hit=heavy?7:4;
  if(heavy&&!(s.duel&&u===s.chief&&(s.duel.attack||s.open814>s.t))){u.stun=hero&&s.trip&&s.trip.k&&s.trip.blocked?Math.max(u.stun,3):3;u.wind=0;move(u,(u.x-a.x)*30,(u.y-a.y)*30,19)}
  if(!hero)s.power=Math.min(100,s.power+Math.ceil(n*(s.path[2]===2?.42:.21)));
@@ -1021,6 +1022,25 @@ function castJob(s,x,y){
  else{p.ox=h.x;p.oy=h.y;s.lunge=p;h.roll=0;s.cd[1]=115}
 }
 
+// The shield covers the segment in front of the target, not a radius around the captain.
+function intercept881(s,target){
+ if(!s.wall881||!s.fleet866||!target||!target.hp||s.over||s.intro866||s.role!==1&&s.role!==2)return null;
+ var u=s.teams[0],h=s.hero;
+ if(u===target||!u.hp||u.stun||u.inv||h.counter)return null;
+ var dx=target.x-h.x,dy=target.y-h.y,len=Math.hypot(dx,dy);
+ if(len>jobs[s.role][5]||len<32)return null;
+ var x=u.x-h.x,y=u.y-h.y,along=(dx*x+dy*y)/len;
+ if(along<14||along>len-12||Math.abs(dx*y-dy*x)>len*34)return null;
+ return u
+}
+function block881(s,u,t){
+ if(t)s.blocks881=(s.blocks881||0)+1;
+ s.block881=[s.t,u.x,u.y,t?t.id:-1,Math.atan2(s.hero.y-u.y,s.hero.x-u.x)]
+}
+function knocks881(s,u,counter){
+ return !!(s.wall881&&s.fleet866&&u===s.teams[0]&&!counter&&!u.stun&&!u.inv&&(s.role===1||s.role===2))
+}
+
 function reticle88(s,x,y){
  var h=s.hero,j=jobs[s.role],r=j[5],a=targets(s),l=Math.hypot(x,y),best=null,dist=Infinity;
  if(l<7){var near=nearest(s);if(d(near,h)<=r)best=near}
@@ -1028,9 +1048,10 @@ function reticle88(s,x,y){
   var dx=u.x-h.x,dy=u.y-h.y,z=d(u,h),along=(dx*x+dy*y)/l,off=Math.abs(dx*y-dy*x)/l;
   if(s.shield814&&u===s.chief)return;if(z<=r&&along>=0&&off<=(s.role===0||s.role===3?60:42)&&off+.18*z<dist){dist=off+.18*z;best=u}
  });
+ var wall=intercept881(s,best);
  var v=best?{x:best.x-h.x,y:best.y-h.y}:l<7?facing(s,0,0,2):{x:x,y:y};
  var n=Math.hypot(v.x,v.y)||1;
- return {target:best,x:v.x/n,y:v.y/n,r:r}
+ return {target:wall||best,covered:wall?best:null,x:v.x/n,y:v.y/n,r:wall?d(wall,h):r}
 }
 function swing88(s,x,y){
  var h=s.hero,j=jobs[s.role];
@@ -1042,7 +1063,8 @@ function swing88(s,x,y){
  if(!t){s.miss=s.t+12;h.atk=6;return}
  h.atk=s.path[0]===2?Math.round(j[7]*.8):j[7];h.combo++;
  var big=h.combo%3===0,counter=h.counter;h.counter=0;
- var landed=hurt(s,t,h,Math.round(j[6]*(counter?2.25:big?(s.trip?2:1.75):(s.trip?1.22:1))),big||!!counter,counter?7:big?8:1+s.role);
+ var knock=knocks881(s,t,counter);if(knock)block881(s,t,plan.covered);
+ var landed=hurt(s,t,h,Math.round(j[6]*(counter?2.25:big?(s.trip?2:1.75):(s.trip?1.22:1))),big||!!counter,knock?11:counter?7:big?8:1+s.role);
  if(landed){blade855(s,t);edge817(s,t)}
  if(!s.hunt814&&soloHero(s)&&landed&&big&&t.hp)s.beat={id:t.id,end:s.t+27};
  targets(s).forEach(function(u){
@@ -1377,7 +1399,8 @@ function step(s){
  if(s.hunt814)t=nearest(s);
  if(!s.direct&&!(s.run822&&s.run822.dashing843)&&!(s.duel&&s.duel.leap)&&!s.lunge&&!h.stun&&!h.atk&&d(t,h)<=j[5]){
  h.atk=s.path[0]===2?Math.round(j[7]*.8):j[7];h.sw=6;h.combo++;if(s.hunt814){var len=d(h,t)||1;s.stroke={t:s.t,x:(t.x-h.x)/len,y:(t.y-h.y)/len,r:len}}var counter=h.counter,big=counter||h.combo%3===0;h.counter=0;
- var landed=hurt(s,t,h,j[6]*(counter?2.25:big?1.75:1),big,counter?7:0);
+ var wall=counter?null:intercept881(s,t);var covered=wall?t:null;if(wall)t=wall;var knock=knocks881(s,t,counter);if(knock)block881(s,t,covered)
+ var landed=hurt(s,t,h,j[6]*(counter?2.25:big?1.75:1),big,knock?11:counter?7:0);
  if(landed){blade855(s,t);edge817(s,t)}
  if(!s.hunt814&&landed&&soloHero(s)&&h.combo%3===0&&t.hp)s.beat={id:t.id,end:s.t+27};
  if(s.path[1]===0)a.forEach(function(u){if(u!==t&&d(t,u)<166)hurt(s,u,h,9,false)});if(s.role===2)a.forEach(function(u){if(u!==t&&d(t,u)<88)hurt(s,u,h,10,false)})
@@ -1517,7 +1540,7 @@ function copy868(s){
  if(reviews869.has(s))reviews869.set(copy,reviews869.get(s).slice());
  return copy
 }
-return {copy868:copy868,pattern867:pattern867,gold866:gold866,target866:target866,deploy866:deploy866,valid866:valid866,grip864:grip864,runner859:runner859,post857:post857,holds857:holds857,dodge854:dodge854,challenge850:challenge850,goal850:goal850,bow849:bow849,lane846:lane846,danger846:danger846,storm844:storm844,wind843:wind843,link842:link842,stop840:stop840,exit840:exit840,fin839:fin839,medic838:medic838,pair836:pair836,window863:window863,threat827:threat827,ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
+return {intercept881:intercept881,copy868:copy868,pattern867:pattern867,gold866:gold866,target866:target866,deploy866:deploy866,valid866:valid866,grip864:grip864,runner859:runner859,post857:post857,holds857:holds857,dodge854:dodge854,challenge850:challenge850,goal850:goal850,bow849:bow849,lane846:lane846,danger846:danger846,storm844:storm844,wind843:wind843,link842:link842,stop840:stop840,exit840:exit840,fin839:fin839,medic838:medic838,pair836:pair836,window863:window863,threat827:threat827,ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
 })();
 
 var Sea=(function(){

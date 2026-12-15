@@ -828,7 +828,7 @@ function salvage909(s){
 }
 function guard862(s){
  var b=s.duel,h=s.hero,u=s.teams[0],q=b.disc862,t=s.t;
- if(b.elite||s.run822||s.drill834||!soloHero(s)||s.trip.f!==1)return;
+ if(b.elite||s.run822||s.drill834&&!s.practice910||!soloHero(s)||s.trip.f!==1)return;
  if(!q){
   if(!s.shield814||t<13)return;
   var span=[45,53,39][b.route];

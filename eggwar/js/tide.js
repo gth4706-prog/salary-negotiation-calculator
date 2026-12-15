@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9090',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9100',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -571,6 +571,11 @@ function confirm847(b,id){
  q.state=v&&v[0]===q.id?v[1]:4;q.until=b.t+32
 }
 function order(k,x,y,token){
+ if(drill834&&drill834.shield){
+  var d=drill834,q=s.duel.disc862;
+  if(k!==1||d.prepare873||d.tap!=null||!q||q.back||quit||screenId!=='play')return;
+  d.tap=s.t;if(q.end)return
+ }
  if(s&&s.fleet866&&(side||(ghost||s).intro866))return;
  var state847=ghost||s,u847=state847.teams[1],lane847=u847.line846;
  if(side&&state847.receipt847&&k===12&&(token||lane847)){
@@ -3093,7 +3098,7 @@ function track834(b){
  if(l&&l.t===b.t&&l.hit&&r.scene&&b.damage[1]>r.damage){
   var k=l.kind,item=r.counts[k]||(r.counts[k]={kind:k,hits:0,damage:0});
   item.hits++;item.damage+=b.damage[1]-r.damage;item.scene=r.scene;item.barrel=hasKeg834(JSON.parse(r.scene));
-  if(!r.worst||item.hits>=r.worst.hits)r.worst=item
+  if(!r.worst||item.damage>=r.worst.damage)r.worst=item
  }
  r.damage=b.damage[1]
 }
@@ -3101,13 +3106,44 @@ function tip834(kind,barrel){
  return kind===0?'발밑이 금색이 되면 회피를 누르세요':kind===1?(barrel?'돌진 차단을 눌러 폭약통을 던지세요':'붉은 길을 가로질러 옆으로 피하세요'):'청록색 원 안으로 선장에게 붙으세요'
 }
 function hasKeg834(b){return b.duel.barrels.some(function(k){return !k.gone&&!k.flight})}
+function start910(){
+ if(!s||!s.duel||!s.duel.disc862||!s.duel.disc862.lost||online||side||drill834)return;
+ var b=Tide.make(s.role,s.cap);Sea.setup(b,0,1);Tide.hunt814(b,s.duel.route);
+ b.direct=true;b.windTicks=16;b.drill834=true;b.practice910=true;
+ while(b.t<13)Tide.step(b);
+ drill834={shield:true,original:s,item:{scene:JSON.stringify(b)},tries:0,streak:0};
+ reset834()
+}
+function timing910(d,x,y,w,end){
+ var q=s.duel.disc862,begin=q.due-14;
+ function pos(t){return x+w*Math.max(0,Math.min(1,(t-q.t)/(q.span+15)))}
+ var a=pos(begin),m=pos(d.tap==null?s.t:d.tap);
+ rim(x,y,w,14,ink,ink,2);
+ box(x,y+2,w,10,'#526b80');box(a,y+2,pos(q.due)-a,10,'#ffbe39');
+ if(!end||d.tap!=null){
+  box(m-3,y-5,6,24,d.tap!=null&&!q.catchAt?'#ff816c':milk,ink,1.5)
+ }
+}
+function end910(d){
+ var q=s.duel.disc862,early=d.tap!=null&&d.tap<q.due-14,late=d.tap!=null&&d.tap>=q.due;
+ ocean();cabin811(150,54,660,373);
+ banner811(316,77,328,43,'방패 받아치기  /  '+d.tries+'회');
+ text(d.counter?'반격 성공  ·  선장 −'+q.damage:early?'조금 빨랐어요':late?'조금 늦었어요':'방패에 맞았어요',480,158,32,d.counter?aqua:'#ffab90');
+ timing910(d,280,201,400,true);
+ text(d.counter?d.streak+'회 연속 성공  ·  회피 다시 사용 가능':early?((q.due-14-d.tap)/30).toFixed(2)+'초 더 기다려 보세요':late?((d.tap-q.due+1)/30).toFixed(2)+'초 더 일찍 눌러 보세요':'회피 버튼이 금색으로 바뀌면 누르세요',480,255,20,milk);
+ btn(194,298,273,59,'한 번 더 연습',reset834,aqua);
+ btn(490,298,273,59,'1층 다시 도전',function(){back834(true)},gold);
+ btn(360,370,240,40,'결과로 돌아가기',function(){back834(false)},milk,17)
+}
 function loss834(item){
  var name=moves834[item.kind];
  banner811(328,73,304,43,s.reason==='시간 초과'?'시간 초과':'통곡의 탑   /   1층 패배');
- text('연습할 공격 선택',250,133,17,gold);
+ var missed=s.duel.disc862&&s.duel.disc862.lost;
+ if(missed)btn(158,129,184,41,'방패 받아치기  ›',start910,aqua,17);
+ else text('연습할 공격 선택',250,133,17,gold);
  for(var i=0;i<3;i++)(function(k){
-  var a=review834.counts[k],y=153+52*k;
-  if(a)btn(158,y,184,45,moves834[k]+'   '+a.hits+'회',function(){review834.selected=a;draw()},item===a?'#ffcc54':milk,18);
+  var a=review834.counts[k],y=missed?177+46*k:153+52*k;
+  if(a)btn(158,y,184,missed?40:45,moves834[k]+'   '+a.hits+'회',function(){review834.selected=a;draw()},item===a?'#ffcc54':milk,18);
   else text(moves834[k]+'   0회',250,y+23,17,'#9dafb5')
  })(i);
  text(name+'에 '+item.hits+'번 맞았어요',565,157,30,'#ffab90');
@@ -3124,7 +3160,7 @@ function reset834(){
  s=JSON.parse(d.item.scene);d.tries++;d.start=s.t;d.done=false;s.duel.return826=null;s.chief.hp=s.chief.max;s.drill834=true;
  s.hero.dx=s.hero.dy=0;s.hero.roll=s.hero.inv=s.hero.stun=0;
  s.cd[0]=s.cd[1]=0;s.duel.rolled=null;s.duel.queued=null;
- d.hold=0;if(d.lesson873)d.prepare873=d.tries===1?1200:0;s.trip.limit=s.t+180;lastFX=s.seq;clock=0;stamp=performance.now();kickAt=-10;
+ d.hold=0;if(d.shield){d.tap=null;d.counter=false;d.prepare873=d.tries===1?1050:400}if(d.lesson873)d.prepare873=d.tries===1?1200:0;s.trip.limit=s.t+180;lastFX=s.seq;clock=0;stamp=performance.now();kickAt=-10;
  go('play')
 }
 function back834(retry){
@@ -3134,6 +3170,11 @@ function back834(retry){
 function progress834(){
  var d=drill834,l=s.duel.last;
  if(!d)return;
+ if(d.shield){
+  var q=s.duel.disc862;
+  if(q.end&&s.t>=q.end+15||s.over)stop834();
+  return
+ }
  if(s.over){stop834();return}
  if(l&&l.t>d.start){
   if(l.hit||l.spent){
@@ -3145,12 +3186,16 @@ function progress834(){
 function stop834(){
  var d=drill834;if(!d||d.done)return;
  var l=s.duel.last;
+ if(d.shield){
+  d.done=true;d.counter=!!s.duel.disc862.damage;d.streak=d.counter?d.streak+1:0;go('drill834');return
+ }
  d.done=true;d.counter=!!(l&&l.t>d.start&&l.spent&&s.duel.return826&&s.duel.return826.damage);
  d.ok=!!(l&&l.t>d.start&&!l.hit);
  d.streak=d.ok?d.streak+1:0;
  go('drill834')
 }
 function drillEnd834(){
+ if(drill834.shield)return end910(drill834);
  if(drill834.lesson873)return lessonEnd873(drill834);
  var d=drill834,k=d.item.kind,l=s.duel.last;
  ocean();cabin811(150,54,660,373);
@@ -3330,7 +3375,7 @@ function end852(reason){
  var l=log852;if(!l)return;
  var t=performance.now(),visible=visible852();
  if(visible)l.paths[l.path]+=Math.max(0,t-l.at);
- var r={v:1,rev906:906,build907:'9.9.0',count906:l.count906,bad906:l.bad906,long896:l.long896.slice(),mixed895:stats852(l.mixed895),fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
+ var r={v:1,rev906:906,build907:'9.10.0',count906:l.count906,bad906:l.bad906,long896:l.long896.slice(),mixed895:stats852(l.mixed895),fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
   pending:l.guest?orders.length:0,silence:l.guest&&visible?Math.round(t-(l.snap==null?(l.visibleAt||l.start):l.snap)):0};
  ['rtt','frame','gap','move','act'].forEach(function(k){r[k]=stats852(l[k])});
  if(l.guest)r.flow861=[l.sent861,l.retries861,l.backups861].concat(stats852(l.stops861));

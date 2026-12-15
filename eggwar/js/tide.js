@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9750',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9760',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -128,7 +128,9 @@ function resend833(){
  if(!orders.length){cancel860();return}
  if(route!=='RTC'){
   cancel860();
-  if(!ws861||orders[0][0]>ws861.last||performance.now()-ws861.at>=90)sendOrders();
+  if(stream976()){
+   if(!ws861||orders[orders.length-1][0]>ws861.last||performance.now()-ws861.at>=wait976())sendOrders()
+  }else if(!ws861||orders[0][0]>ws861.last||performance.now()-ws861.at>=90)sendOrders();
   return
  }
  if(!retry833||lag>=retry833.next&&performance.now()-retry833.at>=(retry833.pace?retry833.wait||23:23))sendOrders()
@@ -395,9 +397,9 @@ function monitor820(now){
 // Retain every prediction timestamp locally. Only an uninterrupted run of
 // stick states can be reduced to its last value on the wire. A skill, target
 // selection or shot always ends the run, even inside a retransmission.
-function batch851(){
+function batch851(start976){
  if(!peer851||side||orders.length<2)return orders.slice(0,14);
- var out=[],i=0;
+ var out=[],i=start976||0;
  while(i<orders.length&&out.length<14){
   var first=orders[i++],end=first;
   if(first[1]===0){
@@ -625,9 +627,22 @@ function arm951(id,skill954){
   }
  },skill954?Math.min(220,rtt+50):Math.max(72,Math.min(190,Math.round((rtt||55)*1.25+35))))
 }
+// WS is ordered on one connection. Keep all pending ids until the host confirms.
+// Advance only after a successful write. Retry the oldest gap on its own clock.
+function stream976(){
+ return route==='WS'&&online&&!host&&!side&&peer851&&s&&s.fleet866&&!!(wire&&wire.backlog935)
+}
+function wait976(){return rtt>0?Math.min(600,Math.max(140,rtt+125)):150}
 function sendOrders(){
  if(!orders.length)return;
- var batch=batch851(),last=batch[batch.length-1][0];
+ var ordered=stream976(),now=performance.now(),first=0,repair=false;
+ if(ordered&&ws861){
+  while(first<orders.length&&orders[first][0]<=ws861.last)first++;
+  repair=first>0&&now-ws861.at>=wait976();
+  if(!repair&&first===orders.length)return;
+  if(repair)first=0
+ }
+ var batch=batch851(first),last=batch[batch.length-1][0];
  var flow943=uplink943(batch,last);
  if(flow943===1)return;
  if(flow943>=2){
@@ -669,8 +684,18 @@ function sendOrders(){
    token.wait=delay;token.timer=setTimeout(early833.bind(null,token),delay)
   }
  }
- if(route==='WS')ws861={at:performance.now(),last:last};
- sent861(last,false);sent923(batch,wire.send({m:match,o:batch}))
+ if(route==='WS'&&!ordered)ws861={at:performance.now(),last:last};
+ sent861(last,false);
+ var path976=wire.send({m:match,o:batch});
+ if(ordered&&path976==='WS'){
+  var previous=ws861;
+  ws861={at:!previous||repair||orders[0][0]>previous.last?now:previous.at,last:last,ack:orders[0][0]-1};
+  // Do not make a newly arrived dodge wait behind a full repair packet.
+  if(repair&&last<orders[orders.length-1][0]){
+   sent923(batch,path976);sendOrders();return
+  }
+ }
+ if(!ordered||path976)sent923(batch,path976)
 }
 function beginNet(){
  if(!host||!meReady||!opReady||ready)return;
@@ -746,6 +771,10 @@ function network(k,v,transport906){
  if(rescue820&&v.a>rescue820.ack&&v.a<=seq){rescue820.ack=v.a;rescue820.pending=v.a<seq?performance.now():null}
  var old=ghost;lastSnap=v.s.t;netAt=performance.now();s=v.s;if(side&&s.receipt847)confirm847(s,v.a);orders=orders.filter(function(e){return e[0]>v.a});
  if(retry833&&v.a>=retry833.last)cancel860();
+ if(ws861&&stream976()&&v.a>(ws861.ack||0)){
+  if(!orders.length)ws861=null;
+  else{ws861.ack=v.a;ws861.at=performance.now()}
+ }
  // Preserve accepted snapshots even when several arrive between draws.
  if(side&&s.fleet866&&!s.over&&(!historyFrames.length||s.t-historyFrames[historyFrames.length-1].t>=5))historyFrames.push(JSON.parse(JSON.stringify(s)));
  ghost=JSON.parse(JSON.stringify(s));if(s.over){
@@ -4838,7 +4867,7 @@ function end852(reason){
  var l=log852;if(!l)return;
  var t=performance.now(),visible=visible852();
  if(visible)l.paths[l.path]+=Math.max(0,t-l.at);
- var r={v:1,rev906:906,build907:'9.75.0',count906:l.count906,bad906:l.bad906,long896:l.long896.slice(),mixed895:stats852(l.mixed895),fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
+ var r={v:1,rev906:906,build907:'9.76.0',count906:l.count906,bad906:l.bad906,long896:l.long896.slice(),mixed895:stats852(l.mixed895),fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
   pending:l.guest?orders.length:0,silence:l.guest&&visible?Math.round(t-(l.snap==null?(l.visibleAt||l.start):l.snap)):0};
  ['rtt','frame','gap','move','act'].forEach(function(k){r[k]=stats852(l[k])});
  if(l.guest){r.skip923=l.skip923+l.draw923.length+l.queue.filter(function(w){return w[2]==='act'}).length;r.action970=l.action970.map(function(a){return a.map(stats852)});r.timing923=l.timing923.map(function(a){return a.map(stats852)})}

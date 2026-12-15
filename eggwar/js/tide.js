@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8870',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8880',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -346,6 +346,13 @@ function remember868(){
 }
 // A gold follow-up is bound to one opening. Never turn a stale tap into a paid cooldown.
 function reply876(e){
+ // On a fast path the guest can be up to six ticks ahead. Only accept
+ // a pending reply for the exact dodge already verified on this host.
+ if(past868&&s.dodge867&&!s.over&&!s.intro866&&e.length===6&&e[1]===2&&e[2]===0&&e[3]===0&&
+    Number.isSafeInteger(e[4])&&Number.isSafeInteger(e[5])&&e[5]===s.dodge867[0]+54&&
+    e[4]>=s.dodge867[0]&&e[4]<=s.t+6&&s.t<s.dodge867[0]){
+  past868.early876=e.slice();return
+ }
  if(!past868||s.over||s.intro866||e.length!==6||e[2]!==0||e[3]!==0||
     !Number.isSafeInteger(e[4])||!Number.isSafeInteger(e[5])||e[5]!==s.reply866||
     e[4]>=e[5]||e[4]<e[5]-54)return;
@@ -455,9 +462,10 @@ function sendOrders(){
   var pace=fresh?pace861(batch):retry833.pace;
   cancel860();
   var token=retry833={last:last,next:lag+(fresh?1:3),at:performance.now(),attempt:attempt,pace:pace};
-  if(attempt===0||attempt<3&&rtt<95){
+  var urgent888=attempt<=1&&rtt>=95&&s&&s.fleet866&&!side&&batch.some(function(e){return e[1]===1&&e.length===5||e[1]===2&&e.length===6});
+  if(attempt===0||attempt<3&&rtt<95||urgent888){
    var delay=attempt===0?24:attempt===1?Math.max(30,Math.round(rtt*.8+9)):Math.max(38,Math.round(rtt*.6+15));
-   if(pace&&attempt===0)delay=pace;
+   if(urgent888)delay=15;else if(pace&&attempt===0)delay=pace;
    token.wait=delay;token.timer=setTimeout(early833.bind(null,token),delay)
   }
  }
@@ -1353,7 +1361,7 @@ function ready866(){
 }
 // Local opening rehearsal. No battle, history, transport or reward state is shared.
 var opening885=null;
-function voyage887(plan,role,cap,map,difficulty){
+function voyage888(plan,role,cap,map,difficulty){
  var b=Tide.make(role,cap,map),track={plan:plan.slice(),b:b,hard:difficulty,frames:[],contact:-1,first:-1,guarded:false};
  b.easy=difficulty?0:2;Tide.deploy866(b,plan);b.wall881=true;Tide.herb882(b);
  b.observe885=function(protectedHit){
@@ -1386,7 +1394,7 @@ function open885(other886,index886){
  var saved886=Tide.valid866(other886),prev=saved886?other886:rival869&&rival869.plan||last884;
  var a=opening885={at:0,running:true,old:false,tracks:[]};
  [plan866,prev].forEach(function(v,i){
-  if(v&&(!i||v.some(function(n,j){return Tide.d(Tide.point884(n),Tide.point884(plan866[j]))>0})))a.tracks.push(voyage887(v,enemy874,kit,terrain,rival869?rival869.hard:hard))
+  if(v&&(!i||v.some(function(n,j){return Tide.d(Tide.point884(n),Tide.point884(plan866[j]))>0})))a.tracks.push(voyage888(v,enemy874,kit,terrain,rival869?rival869.hard:hard))
  });
  a.saved886=saved886;a.ref=saved886?(index886+1)+'번 진형':rival869?'직전 경기':'이전 배치';go('opening885')
 }
@@ -2239,6 +2247,8 @@ function input824(a){
  m.when[seq]=lag;if(!a[0])m.release=false;
  var h=ghost.hero,x=h.x,y=h.y,roll=h.roll;
  Tide.order(ghost,side,a);
+ if(a[0]===1&&ghost.dodge867&&ghost.fleet866)m.open888={pair:ghost.dodge867.slice(),seq:seq,until:lag+20};
+ if(a[0]===2&&a.length===5)m.open888=null;
  if(a[0]===1&&h.roll===6&&roll!==6){m.dash=lag;m.dashSeq=seq;m.rx=h.rx;m.ry=h.ry}
  if(a[0]===3&&(x!==h.x||y!==h.y))m.offsets[seq]=[h.x-x,h.y-y]
 }

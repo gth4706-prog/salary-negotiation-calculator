@@ -2044,10 +2044,19 @@ function steer(force){
 }
 // Gesture and early tap only. Send the regular counter command once the simulation allows it.
 var slide887=null,queued887=null;
+// A pre-dodge snapshot may temporarily hide the opening while the input is in flight.
+// Keep only its identity, never predict damage or grant a reply from this cache.
+function pending888(b){
+ var m=motion824,q=m&&m.open888;
+ if(b.dodge867)return b.dodge867;
+ if(!q||!online||host||side||b!==ghost||lag>q.until||b.t>q.pair[0]+5)return null;
+ if(m.ack>=q.seq&&!s.dodge867&&s.reply866!==q.pair[0]+54)return null;
+ return q.pair
+}
 function wait887(b){
- var d=b&&b.dodge867;
+ var d=b&&pending888(b);
  if(b&&b.duel&&b.duel.attack&&!b.over&&!side&&!b.duel.plates&&b.duel.rolled===b.t&&b.duel.attack.due-b.t===7)return true;
- return !!(b&&b.fleet866&&!b.over&&!side&&d&&d[0]>b.t&&d[0]-b.t<=10&&!Tide.target866(b))
+ return !!(b&&b.fleet866&&!b.over&&!side&&d&&d[0]+(online&&!host?5:0)>b.t&&d[0]-b.t<=(online&&!host?16:10)&&!Tide.target866(b))
 }
 function begin887(e,p,b){
  use(1,0,0);
@@ -2064,7 +2073,7 @@ function aim887(e){
 function counter887(b){
  if(wait887(b)&&b.duel){queued887={tower:true,due:b.duel.attack.due,life:3};return}
  if(wait887(b)){
-  queued887={due:b.dodge867[0],source:b.dodge867[1],life:18};return
+  var d=pending888(b);queued887={due:d[0],source:d[1],life:online&&!host?27:18};return
  }
  if(Tide.target866(b)||Tide.ready826(b)||Tide.link842(b)){queued887=null;use(2,0,0)}
 }
@@ -2180,7 +2189,7 @@ window.addEventListener('keydown',function(e){if(choosing810()||screenId!=='play
 window.addEventListener('keyup',function(e){delete keys[e.key.toLowerCase()];steer(true)});
 var pause829=null,portrait829=window.matchMedia?window.matchMedia('(orientation: portrait)'):null;
 function unavailable829(){return !!(document.hidden||portrait829&&portrait829.matches)}
-function release829(){slide887=queued887=null;
+function release829(){if(motion824)motion824.open888=null;slide887=queued887=null;
  var active=!!drag||Object.keys(keys).length||lastDir&&lastDir!=='0,0'||s&&s.hero&&(s.hero.dx||s.hero.dy);
  commandEnd();drag=cast=fire88=null;keys={};aim=-1;
  if(screenId==='play'&&!side&&!quit&&!viewing&&active&&(!online||lastDir!=='0,0')){

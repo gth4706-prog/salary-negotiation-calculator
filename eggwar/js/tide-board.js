@@ -792,6 +792,7 @@ function helm(b){
   if(i===1&&(pending937(b)||pending940(b))){label='예약됨';cd=0;ready=true;tint='#79ffcd'}
   var dest955=i===1&&phase955===1&&!ready;
   if(dest955){label='여기까지';tint='#ffbf52'}
+  if(i===1&&held962(b)){label='착지 공격';ready=true;cd=0;tint='#79ffcd'}
   if(i===1&&phase955===4){label='반격';ready=true;cd=0;tint='#82ffcb'}
   var break959=smoke&&(i===1&&smoke.skill||i===0&&smoke.evade);
   if(break959){if(i===1)label='치료 차단';tint='#ffcc5a'}
@@ -2533,7 +2534,7 @@ function focusTop870(b,secs){
   rim(859,7,77,41,'#0a2738','#467583',2);
   if(b.practice910)text('나가기',898,27,16,milk);else if(online){poly([890,19,904,33],null,milk,4);poly([904,19,890,33],null,milk,4)}
   else{box(887,17,6,20,milk);box(902,17,6,20,milk)}
-  zone(849,0,101,54,function(){if(b.practice910){back834(false);return}quit=true;slide887=queued887=null;fire88=drag=cast=null;if(!side)order(0,0,0)})
+  zone(849,0,101,54,function(){if(b.practice910){back834(false);return}quit=true;follow962=null;slide887=queued887=null;fire88=drag=cast=null;if(!side)order(0,0,0)})
  }
 }
 function simple870(b){return !!(b.fleet866||b.hunt814&&(!b.drill834||b.practice910||drill834&&drill834.lesson873)&&!b.run822&&b.duel&&!b.duel.elite)}
@@ -3305,7 +3306,37 @@ function end887(e){
  if(e.type==='pointerup'&&a.over&&screenId==='play'&&!quit&&!side&&b&&!b.over&&b.t-a.start<=54)counter887(b);
  return true
 }
+// A missed melee tap may finish at the end of this roll. Queue only the
+// local intent. Replay and network layers see a single normal skill order.
+var follow962=null;
+function possible962(b){
+ return b&&b.fleet866&&b.aim901&&(b.role===0||b.role===3)&&!side&&!quit&&screenId==='play'&&!b.over&&!b.intro866&&b.hero.hp&&!b.hero.stun&&!b.lunge&&!swipe928&&!queued887&&!slide887&&!wait887(b)&&!Tide.target866(b)
+}
+function queue962(b,x,y){
+ if(!b||!b.hero.roll||!possible962(b)||b.cd[1]>b.hero.roll)return false;
+ x=Math.round(x);y=Math.round(y);
+ if(!b.cd[1]&&Tide.aim901(b,x,y).ids.length)return false;
+ var view=Object.create(b),h=view.hero=Object.create(b.hero);
+ for(var k=0;k<b.hero.roll;k++)Tide.project824(h);
+ var ids=Tide.aim901(view,x,y).ids;
+ if(!ids.length)return false;
+ follow962={session:motion824||b,at:b.t,due:b.t+b.hero.roll,rx:h.rx,ry:h.ry,life:9,x:x,y:y,ids:ids};
+ return true
+}
+function held962(b){
+ var q=follow962;
+ return !!(q&&possible962(b)&&q.session===(motion824||b)&&b.t>=q.at&&b.t<=q.due+1&&b.hero.rx===q.rx&&b.hero.ry===q.ry&&b.cd[1]<=b.hero.roll)
+}
+function flush962(b){
+ var q=follow962;if(!q)return;
+ if(!held962(b)||--q.life<0||cast||fire88||unavailable829()){follow962=null;return}
+ if(b.hero.roll)return;
+ follow962=null;
+ if(b.t<q.due||!Tide.aim901(b,q.x,q.y).ids.some(function(id){return q.ids.indexOf(id)>=0}))return;
+ order(2,q.x,q.y)
+}
 function flush887(b){
+ flush962(b);
  flush928(b);
  if(slide887&&(b.over||b.t-slide887.start>54))slide887=null;
  var q=queued887;if(!q)return;
@@ -3318,6 +3349,8 @@ function flush887(b){
 
 function use(k,x,y){
  if(choosing810()||quit||screenId!=='play')return;
+ if(k===1||k===2||k===3)follow962=null;
+ if(k===2&&queue962(ghost||s,x||0,y||0))return;
  order(k,x||0,y||0)
 }
 canvas.onpointerdown=function(e){
@@ -3380,9 +3413,11 @@ canvas.onpointerdown=function(e){
   return
  }
  if(state.direct&&!fire88&&fireHit921(p)){
+  follow962=null;
   canvas.setPointerCapture(e.pointerId);fire88={id:e.pointerId,x:p.x,y:p.y,dx:0,dy:0,start:time,used:false};return
  }
  if(p.x>630&&p.y>364&&!cast){
+ follow962=null;
  if(p.x<739||pending937(state)||pending940(state))swipe928=null;
  canvas.setPointerCapture(e.pointerId);
  if(p.x<739&&(cue868(state)||catch862(state))){begin887(e,p,state);return}
@@ -3441,7 +3476,7 @@ window.addEventListener('keydown',function(e){if(key891(e))return;if(choosing810
 window.addEventListener('keyup',function(e){delete keys[e.key.toLowerCase()];steer(true)});
 var pause829=null,portrait829=window.matchMedia?window.matchMedia('(orientation: portrait)'):null;
 function unavailable829(){return !!(document.hidden||portrait829&&portrait829.matches)}
-function release829(){swipe928=null;if(motion824)motion824.open888=null;slide887=queued887=null;
+function release829(){follow962=null;swipe928=null;if(motion824)motion824.open888=null;slide887=queued887=null;
  var active=!!drag||Object.keys(keys).length||lastDir&&lastDir!=='0,0'||s&&s.hero&&(s.hero.dx||s.hero.dy);
  commandEnd();drag=cast=fire88=null;keys={};aim=-1;
  if(screenId==='play'&&!side&&!quit&&!viewing&&active&&(!online||lastDir!=='0,0')){

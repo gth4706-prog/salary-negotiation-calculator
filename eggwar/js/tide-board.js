@@ -2028,6 +2028,7 @@ function frame(now){
  if(screenId==='play'&&(!quit||online)&&!choosing810()){
  if(drill834&&drill834.lesson873&&drill834.prepare873){drill834.prepare873=Math.max(0,drill834.prepare873-Math.max(0,now-stamp));stamp=now}
  if(!side&&(drag||Object.keys(keys).length))steer(false);var delta=Math.max(0,Math.min(150,now-stamp));clock+=delta;
+ var send896=false;
  while(clock+1e-7>=1000/TICKS_PER_SECOND&&screenId==='play'){
  clock=Math.max(0,clock-1000/TICKS_PER_SECOND);save870(ghost||s);flush887(ghost||s);
  if(fire88&&(ghost||s).direct&&!(ghost||s).hero.atk&&!fire88.cancel&&time-fire88.start>.075){
@@ -2039,7 +2040,14 @@ function frame(now){
    if(!online)Tide.bot(s,1-side,s.trip?s.trip.f>35:hard);
  if(past868)remember868();Tide.step(s);if(drill834){progress834();if(screenId!=='play')break}else if(s.duel)track834(s);if(s.joined&&s.trip&&s.trip.k)logGiant819();
  if(choosing810()){clock=0;cast=drag=fire88=null;keys={};lastDir="";order(0,0,0);break}
- if(online&&due832())pack();
+ if(online){
+  if(due832()){
+   send896=true;
+   // Preserve the scheduled tick for pacing, but transmit the last simulated state.
+   if(sync832){sync832.ack=recv;sync832.local=false;sync832.sent=s.t}
+  }
+  if(send896&&(s.over||clock+1e-7<1000/TICKS_PER_SECOND)){pack(true);send896=false}
+ }
  if(s.over){if(online)wire.sure({m:match,s:s,a:recv});finishBlow()}
  }else{
  step824();sample868();

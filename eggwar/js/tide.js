@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8950',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8960',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -205,9 +205,16 @@ function due832(){
  d.credit-=30;
  return true
 }
-function pack(){
- if(sync832){sync832.ack=recv;sync832.local=false;sync832.sent=s.t}
+function pack(scheduled896){
+ if(sync832&&!scheduled896){sync832.ack=recv;sync832.local=false;sync832.sent=s.t}
  var msg={m:match,a:recv,tick824:received824};
+ if(sync832&&compact833){
+  var now896=Math.round(performance.now());
+  sync832.index896=(sync832.index896||0)+1;
+  var diff896=sync832.time896==null?0:Math.max(0,now896-sync832.time896);
+  msg.g=sync832.index896*4096+Math.min(4095,diff896);
+  sync832.time896=now896
+ }
  msg[compact833?'c833':'s']=JSON.parse(JSON.stringify(compact833?shape833(s,unit833):s,function(k,v){return typeof v==='number'?Math.round(v*100)/100:v}));
  wire.send(msg)}
 var rescue820=null,ice820='RTC';
@@ -524,7 +531,7 @@ function network(k,v){
    if(log852)log852.fill853=(log852.fill853||0)+1
   }else rescue820.before853=null
  }
- snapshot852(v.a);if(rescue820){rescue820.gap=Math.max(rescue820.gap||0,performance.now()-netAt)}
+ snapshot852(v.a,v);if(rescue820){rescue820.gap=Math.max(rescue820.gap||0,performance.now()-netAt)}
  if(rescue820&&v.a>rescue820.ack&&v.a<=seq){rescue820.ack=v.a;rescue820.pending=v.a<seq?performance.now():null}
  var old=ghost;lastSnap=v.s.t;netAt=performance.now();s=v.s;if(side&&s.receipt847)confirm847(s,v.a);orders=orders.filter(function(e){return e[0]>v.a});
  if(retry833&&v.a>=retry833.last)cancel860();
@@ -2758,7 +2765,7 @@ function begin852(){
  log852=null;
  if(!online||viewing)return;
  var now=performance.now();
- log852={mixed895:[],sent861:0,retries861:0,backups861:0,last861:0,stops861:[],start:now,at:now,path:pathId852(),paths:[0,0,0,0],changes:0,hidden:false,interrupt:0,rtt:[],byPath:[[],[],[],[]],frame:[],gap:[],move:[],act:[],queue:[],peak:0,full:0,held:0,guest:!host,role:side};
+ log852={long896:[0,0,0],mixed895:[],sent861:0,retries861:0,backups861:0,last861:0,stops861:[],start:now,at:now,path:pathId852(),paths:[0,0,0,0],changes:0,hidden:false,interrupt:0,rtt:[],byPath:[[],[],[],[]],frame:[],gap:[],move:[],act:[],queue:[],peak:0,full:0,held:0,guest:!host,role:side};
  visible852()
 }
 function visible852(){
@@ -2787,9 +2794,32 @@ function input852(id,k,stop){
  l.peak=Math.max(l.peak,orders.length);
  l.queue.push([id,performance.now(),k===0?'move':'act',!!stop])
 }
-function snapshot852(ack){
+// Compare elapsed intervals on each clock, never absolute time across peers.
+// Only consecutive regular snapshots permit a sender/receiver comparison.
+function gap896(l,t,v){
+ var old=l.prev896;
+ l.prev896=null;
+ if(!v||!Number.isSafeInteger(v.g)||v.g<4096||v.g>=4096*4096)return;
+ var id=Math.floor(v.g/4096),sent=v.g%4096;
+ l.prev896=id;
+ if(l.snap==null||!old||old+1!==id||sent===4095)return;
+ var recvMs=Math.round(t-l.snap);
+ if(recvMs<250)return;
+ var pair=l.long896;
+ pair[0]++;
+ if(recvMs>pair[1]){pair[1]=recvMs;pair[2]=sent}
+}
+function hint896(r){
+ var a=r.long896;
+ if(!Array.isArray(a)||a.length!==3||!a.every(function(v){return Number.isSafeInteger(v)&&v>=0})||!a[0])return '';
+ return '연속 상태 수신 중 최장 간격 '+a[1]+'ms   ·   같은 구간 방장 전송 간격 '+a[2]+'ms'
+}
+
+
+function snapshot852(ack,v){
  var l=log852;if(!l||!visible852())return;
  var t=performance.now();
+ gap896(l,t,v);
  if(l.snap!=null)l.gap.push(t-l.snap);
  l.snap=t;
  if(!Number.isSafeInteger(ack)||ack>seq)return;
@@ -2812,7 +2842,7 @@ function end852(reason){
  var l=log852;if(!l)return;
  var t=performance.now(),visible=visible852();
  if(visible)l.paths[l.path]+=Math.max(0,t-l.at);
- var r={v:1,mixed895:stats852(l.mixed895),fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
+ var r={v:1,long896:l.long896.slice(),mixed895:stats852(l.mixed895),fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
   pending:l.guest?orders.length:0,silence:l.guest&&visible?Math.round(t-(l.snap==null?(l.visibleAt||l.start):l.snap)):0};
  ['rtt','frame','gap','move','act'].forEach(function(k){r[k]=stats852(l[k])});
  if(l.guest)r.flow861=[l.sent861,l.retries861,l.backups861].concat(stats852(l.stops861));
@@ -2824,6 +2854,7 @@ function open852(){panel852=true;flowPanel861=false;filter852=-1;draw()}
 function insight852(r){
  if(r.full)return '입력 대기열이 가득 찬 횟수 '+r.full+'회  ·  일부 입력은 전송되지 않았습니다';
  if(r.guest&&r.silence>1000)return '마지막 상태 수신이 끊겼습니다. 상대 기기의 화면 갱신 간격도 확인하세요.';
+ if(r.guest&&hint896(r))return hint896(r);
  if(r.frame[3]>=150)return '화면 갱신이 0.15초 이상 멈춘 구간이 있습니다. 통신 수치에도 영향을 줄 수 있습니다.';
  if(r.guest&&r.gap[3]>=250)return '상태 수신이 0.25초 이상 비었습니다. 방장 화면과 통신 경로를 함께 확인하세요.';
  if(r.mixed895&&r.mixed895[0]>0)return '경로가 달라 제외한 왕복 '+r.mixed895[0]+'회   ·   최대 '+r.mixed895[3]+'ms';

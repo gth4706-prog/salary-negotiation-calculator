@@ -2826,7 +2826,7 @@ function board(){
   var ally=i===4?b.chief:b.teams[i];
   if(ally.hp)text('+',ally.x+22,ally.y-48+b.herb882.end-b.t,28,'#8affae')
  });
- if(b.intro866){}else if(!b.hunt814){if(!b.fleet866)localBars(b,h,c);crew89(b);damageLabels(b);if(b.fleet866)gains933(b,true)}else hits814(b);if(b.duel&&b.duel.loot909&&b.duel.loot909.at)salvage909(b);if(side&&!b.fleet866)commandRoute(b);if(b.cap===2)healMarks838(b);
+ if(b.intro866){if(b.fleet866){occupied89=[];focusBars870(b,h,c)}}else if(!b.hunt814){if(!b.fleet866)localBars(b,h,c);crew89(b);damageLabels(b);if(b.fleet866)gains933(b,true)}else hits814(b);if(b.duel&&b.duel.loot909&&b.duel.loot909.at)salvage909(b);if(side&&!b.fleet866)commandRoute(b);if(b.cap===2)healMarks838(b);
  if(side&&h.hp&&!b.intro866&&!b.fleet866){
   var ex=h.x,ey=Math.max(45,h.y-62);
   box(ex-22,ey-7,44,6,ink,ink,2);box(ex-22,ey-7,44*h.hp/h.max,6,red);
@@ -2836,9 +2836,14 @@ function board(){
  g.restore();
  if(b.intro866){
   rail811(393,87,false);
-  text(Tide.jobs[b.role][0],208,433,24,b.intro866>56?aqua:milk);
-  text(side?'VS':b.class930?['원을 벗어나 공격 끊기','원을 벗어나 멀리서 쏘기','원을 벗어나 무리 얼리기','원을 벗어나 붙어서 흡혈'][b.role]:b.sail929?'붉은 원 밖으로 이동 → 강화':'금색 회피 → 반격',480,433,side?24:20,gold);
-  text(Tide.jobs[4+b.cap][0],752,433,24,b.intro866<=56?gold:milk);
+  if(!side&&screenId==='play'&&!viewing){
+   var dx950=drag?drag.dx:0,dy950=drag?drag.dy:0;
+   wheel811(117,387);oval(117+dx950,387+dy950,22,22,brass811,ink);anchor811(117+dx950,387+dy950,.81,iron811);
+   text('밀어서 이동',228,433,19,aqua)
+  }else text(Tide.jobs[b.role][0],181,433,22,side?'#ff9685':aqua);
+  var goal950=side?'영웅 격파':b.class930?['원 밖에서 공격 끊기','원 밖에서 멀리 쏘기','원 밖에서 무리 얼리기','원 밖에서 붙어 흡혈'][b.role]:b.sail929?'붉은 원 밖으로 이동':'왕관 쓴 선장 격파';
+  text(goal950,480,433,23,gold);
+  text(side?'배치 완료  ·  자동 전투':screenId==='play'&&!viewing?b.direct?'직접 공격':'자동 공격':Tide.jobs[4+b.cap][0],761,433,20,milk);
   box(0,474,960*(1-b.intro866/90),5,gold);return
  }
  rail811(0,57,true);
@@ -2963,7 +2968,9 @@ function frame(now){
  if(!side&&(drag||Object.keys(keys).length))steer(false);var delta=Math.max(0,Math.min(150,now-stamp));clock+=delta;
  var send896=false;
  while(clock+1e-7>=1000/TICKS_PER_SECOND&&screenId==='play'){
- clock=Math.max(0,clock-1000/TICKS_PER_SECOND);save870(ghost||s);flush887(ghost||s);
+ clock=Math.max(0,clock-1000/TICKS_PER_SECOND);
+ if(drag&&drag.launch950&&!side&&!s.intro866&&!(ghost||s).intro866)steer(false);
+ save870(ghost||s);flush887(ghost||s);
  if(held922(ghost||s)){
   repeat922(ghost||s);
   if(s.over&&!online){finishBlow();break}
@@ -2994,12 +3001,18 @@ function frame(now){
 function loc(e){var r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*960/r.width,y:(e.clientY-r.top)*480/r.height}}
 var cast=null,keys={},lastDir='',lastMove=0;
 function steer(force){
+ // Never queue commands during the camera pass. A guest also waits for the host's start.
+ if(s&&s.fleet866&&(s.intro866||(ghost||s).intro866))return;
  if(choosing810()||quit||screenId!=='play'||side)return;
  var x=drag?drag.dx:((keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0))*32;
  var y=drag?drag.dy:((keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0))*32;
  var n=Math.hypot(x,y),k=n<6?0:100/Math.max(n,24);
  x=Math.round(x*k);y=Math.round(y*k);
  var dir=x+','+y,now=performance.now();
+ if(drag&&drag.launch950){
+  if(!n)return;
+  delete drag.launch950;force=true
+ }
  if(force||dir!==lastDir&&now-lastMove>32||n&&now-lastMove>160){order(0,x,y);lastMove=now;lastDir=dir}
 }
 // Gesture and early tap only. Send the regular counter command once the simulation allows it.
@@ -3182,7 +3195,12 @@ canvas.onpointerdown=function(e){
  b.f();return}}
  if(choosing810()||quit||screenId!=='play'||p.y<51)return;
  var state=ghost||s;
- if(state.intro866||state.fleet866&&side)return;
+ if(state.intro866||state.fleet866&&side){
+  if(!side&&state.fleet866&&!viewing&&!drag&&p.x<=275&&p.y>=285){
+   canvas.setPointerCapture(e.pointerId);drag={x:p.x,y:p.y,dx:0,dy:0,id:e.pointerId,picked837:null,launch950:true}
+  }
+  return
+ }
  if(side){
  if(p.y>=343)return;var tag=state.trip&&state.trip.crab&&state.trip.crab.due?anchorButton(state.trip.crab.anchor):null,onTag=tag&&p.x>=tag.x&&p.x<=tag.x+tag.w&&p.y>=tag.y&&p.y<=tag.y+tag.h;p.x=(p.x-viewX)/viewScale;p.y=((p.y-viewY)/viewScale-34)/.81;
  if(state.trip&&state.trip.crab&&state.trip.crab.due&&(aim<0&&Tide.d(p,state.trip.crab.anchor)<80||onTag)){aim=-1;order(17,0,0);if(!state.trip.crab.sent){hint='선원을 먼저 보내세요';hintEnd=state.t+30}return}

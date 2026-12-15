@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8750',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8760',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -327,9 +327,38 @@ function sample868(){
 }
 function remember868(){
  if(!past868||s.over||s.intro866)return;
- var point={t:s.t,before:Tide.gold866(s)?Tide.copy868(s):null,moves:[]};
+ var early=past868.early876;
+ if(early&&early[1]===2){
+  if(s.t>=early[4]){
+   delete past868.early876;
+   reply876(early)
+  }
+ }else if(early&&(s.t>=early[4]||Tide.gold866(s))){
+  delete past868.early876;
+  past868.length=0;
+  Tide.order(s,0,early.slice(1,4))
+ }
+ var point={t:s.t,before:(Tide.gold866(s)||(s.reply866-s.t<=12&&Tide.target866(s)))?Tide.copy868(s):null,moves:[]};
  past868.push(point);
  if(past868.length>12)past868.shift()
+}
+// A gold follow-up is bound to one opening. Never turn a stale tap into a paid cooldown.
+function reply876(e){
+ if(!past868||s.over||s.intro866||e.length!==6||e[2]!==0||e[3]!==0||
+    !Number.isSafeInteger(e[4])||!Number.isSafeInteger(e[5])||e[5]!==s.reply866||
+    e[4]>=e[5]||e[4]<e[5]-54)return;
+ var age=s.t-e[4],limit=rtt>0?Math.min(12,Math.ceil(rtt/52)+3):6;
+ if(age>limit||age< -6)return;
+ if(age<0&&age>=-2&&!Tide.target866(s)){past868.early876=e.slice();return}
+ if(Tide.target866(s)){
+  past868.length=0;Tide.order(s,0,[2,0,0]);return
+ }
+ if(s.t<e[5]||age<1)return;
+ var idx=past868.length-age,point=past868[idx];
+ if(!point||point.t!==e[4]||!point.before||point.before.reply866!==e[5]||!Tide.target866(point.before))return;
+ var trial=Tide.copy868(point.before);
+ Tide.order(trial,0,[2,0,0]);
+ if(!trial.reply866)replay876(trial,idx,e[4])
 }
 function defend868(e){
  if(!past868||s.over||s.intro866||s.cd[0]||e.length!==5||e[1]!==1||
@@ -342,6 +371,9 @@ function defend868(e){
  var trial=Tide.copy868(point.before);
  Tide.order(trial,0,e.slice(1,4));
  if(!trial.dodge867)return false;
+ return replay876(trial,idx,at)
+}
+function replay876(trial,idx,at){
  for(var i=idx;i<past868.length;i++){
   var frame=past868[i];
   if(frame.t!==trial.t)return false;
@@ -356,6 +388,21 @@ function defend868(e){
  return true
 }
 function apply868(e,steer){
+ if(past868&&e[1]!==0&&past868.early876){
+  var queued=past868.early876;
+  delete past868.early876;
+  past868.length=0;
+  if(queued[1]===1)Tide.order(s,0,queued.slice(1,4))
+ }
+ if(past868&&e[1]===1&&e.length===5&&!s.over&&!s.intro866&&!s.cd[0]&&!s.lunge&&
+    Number.isSafeInteger(e[4])&&e[4]>s.t&&e[4]<=s.t+2&&
+    Number.isFinite(e[2])&&Number.isFinite(e[3])&&Math.abs(e[2])<=100&&Math.abs(e[3])<=100&&
+    !Tide.gold866(s)&&s.teams.concat(s.chief).some(function(u){
+     return u.hp&&!u.stun&&u.wind>10&&u.wind<=10+e[4]-s.t&&Math.hypot(s.hero.x-u.ax,s.hero.y-u.ay)<u.rad
+    })){
+  past868.early876=e.slice();return
+ }
+ if(past868&&e[1]===2&&e.length>4){reply876(e);return}
  if(defend868(e))return;
  var input=e.slice(1,steer?4:e.length);
  if(past868&&past868.length){
@@ -458,7 +505,10 @@ function network(k,v){
  if(rescue820&&v.a>rescue820.ack&&v.a<=seq){rescue820.ack=v.a;rescue820.pending=v.a<seq?performance.now():null}
  var old=ghost;lastSnap=v.s.t;netAt=performance.now();s=v.s;if(side&&s.receipt847)confirm847(s,v.a);orders=orders.filter(function(e){return e[0]>v.a});
  if(retry833&&v.a>=retry833.last)cancel860();
- ghost=JSON.parse(JSON.stringify(s));if(s.over){result();return}orders.forEach(function(a){Tide.order(ghost,side,a.slice(1))});
+ ghost=JSON.parse(JSON.stringify(s));if(s.over){result();return}orders.forEach(function(a){
+  if(!side&&a[1]===2&&a.length===6&&(ghost.reply866!==a[5]||!Tide.target866(ghost)))return;
+  Tide.order(ghost,side,a.slice(1))
+ });
  for(var i=0;i<Math.min(5,Math.round(rtt/67));i++)Tide.step(ghost);
  if(motion824)correct824(v,old);else if(side&&old)correct825(old);else if(old){var list=side?ghost.teams.concat(ghost.chief):[ghost.hero],prev=side?old.teams.concat(old.chief):[old.hero];list.forEach(function(u,j){if(u.hp&&prev[j].hp&&Tide.d(u,prev[j])<65){u.x=u.x*.5+prev[j].x*.5;u.y=u.y*.5+prev[j].y*.5}})}
   }
@@ -500,7 +550,7 @@ function order(k,x,y,token){
   if(k===6){a.push(id847);if(!u847.hp)waiting847=null}
   else{a.push(lane847.id,id847);waiting847={id:id847,state:0,runner:lane847.id,target:Tide.lane846(u847,{x:a[1],y:a[2]})}}
  }
- if(online&&!host){if(orders.length>=(peer851&&!side?64:45)){if(log852)log852.full++;if(side){hint="연결 대기 · 다시 지시";hintEnd=(ghost||s).t+36}if(motion824&&k===0&&!x&&!y)motion824.release=true;return}if(rescue820&&!orders.length)rescue820.pending=performance.now();if(!side&&k===1&&s.fleet866&&cue868(ghost||s)){a.push(Tide.gold866(ghost||s)?(ghost||s).t:motion824.gold868);if(motion824)motion824.gold868=0};orders.push([++seq].concat(a));input852(seq,k,!side&&!k&&!a[1]&&!a[2]);if(diag&&meter832)meter832.wait.push([seq,performance.now()]);input824(a);sendOrders()}
+ if(online&&!host){if(orders.length>=(peer851&&!side?64:45)){if(log852)log852.full++;if(side){hint="연결 대기 · 다시 지시";hintEnd=(ghost||s).t+36}if(motion824&&k===0&&!x&&!y)motion824.release=true;return}if(rescue820&&!orders.length)rescue820.pending=performance.now();if(!side&&k===1&&s.fleet866&&cue868(ghost||s)){a.push(Tide.gold866(ghost||s)?(ghost||s).t:motion824.gold868);if(motion824)motion824.gold868=0};if(!side&&k===2&&!a[1]&&!a[2]&&Tide.target866(state847))a.push(state847.t,state847.reply866);orders.push([++seq].concat(a));input852(seq,k,!side&&!k&&!a[1]&&!a[2]);if(diag&&meter832)meter832.wait.push([seq,performance.now()]);input824(a);sendOrders()}
  else{Tide.order(s,side,a);if(k===25)confirm847(s,id847);if(online&&host&&sync832)sync832.local=true}
 }
 function zone(x,y,w,h,fn){buttons.push({x:x,y:y,w:w,h:h,f:fn})}

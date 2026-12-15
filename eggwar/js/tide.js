@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9350',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9360',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -224,7 +224,7 @@ function badge826(x,y,r,lit){
  })
 }
 var route815=0,routeNames815=['닻의 만','폭약 부두','소용돌이'],best815=readPort('ew.island815',{});
-var peer901=false,peer900=false,peer882=false,peer881=false;var terrain=0;function start(p,q,map,direct,run,fleet){waiting847=null;serial847=0;drill834=null;review834=null;aidSound838=-1;kickAt=-10;selected=4;s=Tide.make(p,q,map===undefined?terrain:map);if(!fleet&&!voyage&&(!online||partner817)){s.tactics=true;if(!online||peer846)s.lane846=true;if(s.lane846&&(!online||peer847))s.receipt847=true;if(!online||peer836)s.aim836=true;s.tieCd=0}if(!online&&!side)s.windTicks=16;s.easy=online||hard?0:side+1;if(fleet){Tide.deploy866(s,fleet,!trial878&&(!online||peer900),!trial878&&(!online||peer901));if(!online||peer881)s.wall881=true;if(!trial878&&(!online||peer882))Tide.herb882(s)}historyFrames=[];if(voyage&&!online){Sea.setup(s,side,floorNo);if(book865.wear>=0){s.crest865=book865.wear;s.grade865=rank865(book865.wear).rank}if(!side){Tide.hunt814(s,route815);if(marks839(p)===3)s.wake839=true}if(s.duel&&elite818){if(active850())Tide.challenge850(s);else Tide.seal818(s)}else if(run)Tide.pursuit822(s,run);s.easy=0}if(online?direct:!side&&(duel879?duel879.manual:manual88))s.direct=true;ghost=null;lastSnap=lastFX=seq=recv=clock=lag=0;orders=[];begin824();stamp=performance.now();netAt=stamp;if(online){rescue820={round841:0,id841:0,locked:false,ack:0,pending:null,last:stamp-2000,rtc:stamp};if(wire&&wire.path820)wire.path820(false)}again=otherAgain=false;go('play');beep(390,.24,'triangle',780)}
+var peer901=false,peer900=false,peer882=false,peer881=false;var terrain=0;function start(p,q,map,direct,run,fleet){waiting847=null;serial847=0;drill834=null;review834=null;aidSound838=-1;kickAt=-10;selected=4;s=Tide.make(p,q,map===undefined?terrain:map);if(!fleet&&!voyage&&(!online||partner817)){s.tactics=true;if(!online||peer846)s.lane846=true;if(s.lane846&&(!online||peer847))s.receipt847=true;if(!online||peer836)s.aim836=true;s.tieCd=0}if(!online&&!side)s.windTicks=16;s.easy=online||hard?0:side+1;if(fleet){Tide.deploy866(s,fleet,!trial878&&(!online||peer900),!trial878&&(!online||peer901));if(!online||peer881)s.wall881=true;if(!trial878&&(!online||peer882))Tide.herb882(s)}historyFrames=[];if(voyage&&!online){Sea.setup(s,side,floorNo);if(book865.wear>=0){s.crest865=book865.wear;s.grade865=rank865(book865.wear).rank}if(!side){Tide.hunt814(s,route815);if(marks839(p)===3)s.wake839=true}if(s.duel&&elite818){if(active850())Tide.challenge850(s);else Tide.seal818(s)}else if(run)Tide.pursuit822(s,run);s.easy=0}if(online?direct:!side&&(duel879?duel879.manual:manual88))s.direct=true;ghost=null;lastSnap=lastFX=seq=recv=clock=lag=0;orders=[];begin824();stamp=performance.now();netAt=stamp;if(online){rescue820={round841:0,id841:0,locked:false,ack:0,pending:null,last:stamp-2000,rtc:stamp};if(wire&&wire.path820)wire.path820(false)}again=otherAgain=false;begin936(s);go('play');beep(390,.24,'triangle',780)}
 var finishAt=0;function finishBlow(){if(drill834){stop834();return}if(online){result();return}finishAt=performance.now()+230;go('strike')}
 function result(){
  if(drill834){stop834();return}
@@ -3164,6 +3164,98 @@ function chart(){
  btn(696,407,239,50,hi>100?'심연  +'+(hi-101+1):'이어서   '+hi+'층',function(){floorNo=hi},gold);
  text(saved?'점령  '+logbook[side]+'층    /    100층 돌파 후 심연 개방':'저장 공간 부족 · 기기 저장 실패',188,379,16,milk);btn(381,353,192,45,'보스 문장   '+total865()+' / 10',function(){open865('chart',b)},gold,18)
 }
+// Local time trial. The previous best is immutable for the whole attempt.
+var race936=null;
+function normal936(b){
+ return !online&&!side&&b&&b.duel&&b.trip&&b.trip.f===1&&!b.duel.elite&&!b.run822&&!b.drill834&&!b.practice910
+}
+function read936(k,t){
+ if(!t)return null;var a=best815['pace'+k];
+ if(!Array.isArray(a)||a.length<5||a.length>2405||a.length%2!==1||a[0]!==t||a[a.length-2]!==t||a[a.length-1]!==0)return null;
+ for(var i=1;i<a.length;i+=2){
+  if(i===1&&a[i]!==0||!Number.isInteger(a[i])||a[i]<0||a[i]>t||!Number.isInteger(a[i+1])||a[i+1]<0||a[i+1]>2000||i>1&&a[i]<=a[i-2])return null
+ }
+ return a
+}
+function begin936(b){
+ race936=null;if(!normal936(b))return;
+ var key=b.role+'-'+b.duel.route,old=best815[key];
+ if(!Number.isInteger(old)||old<1||old>1800)old=0;
+ race936={owner:b,key:key,old:old,prior:old?read936(key,old):null,track:[0],at:1};
+ trace936(b)
+}
+function trace936(b){
+ var v=race936;if(!v||v.owner!==b||v.done||!normal936(b))return;
+ var a=v.track,n=b.shield814&&b.teams[0].hp?1000+Math.ceil(1000*b.teams[0].hp/b.teams[0].max):Math.ceil(1000*b.chief.hp/b.chief.max);
+ if(a.length>1&&a[a.length-2]===b.t)a.splice(-2);
+ if(a.length===1||a[a.length-1]!==n)a.push(b.t,n)
+}
+function finish936(b){
+ var v=race936;if(!v||v.owner!==b||v.done||!normal936(b))return;
+ trace936(b);v.done=true;v.track[0]=b.t;
+ if((!v.old||b.t<v.old||b.t===v.old&&!v.prior)&&v.track.length<=2405&&v.track[v.track.length-1]===0)best815['pace'+v.key]=v.track.slice()
+}
+function seconds936(t){return (t/30).toFixed(2)+'초'}
+function split936(a,n){
+ if(a)for(var i=1;i<a.length;i+=2)if(a[i+1]<=n)return a[i];
+ return null
+}
+function pace936(b,guard){
+ var v=race936;
+ if(!v||v.owner!==b||!v.prior||v.done||screenId!=='play'||b.over||!normal936(b))return;
+ var a=v.prior;
+ while(v.at+2<a.length&&a[v.at+2]<=b.t)v.at+=2;
+ while(v.at>1&&a[v.at]>b.t)v.at-=2;
+ var amount=a[v.at+1]-(guard?1000:0);
+ var x=556+256*Math.max(0,Math.min(1000,amount))/1000;
+ poly([x,31,x,42],null,ink,6);poly([x,31,x,42],null,'#ffce55',3);
+ poly([x-6,45,x,38,x+6,45],'#ffce55',ink,1.5);
+ text('최고 '+seconds936(v.old),690,16,16,'#ffce55')
+}
+function podium936(){
+ var v=race936,d=s.duel,amber='#ffce55',teal='#69f0ce';
+ ocean();cabin811(70,22,820,433);
+ text('통곡의 탑   /   1층     ·     '+routeNames815[d.route],480,58,20,aqua);
+ port811(243,158,73,true);
+ pirate(243,153,1.32,false,false,0,0,s.role);
+ if(d.first826)badge826(308,118,21,true);
+ for(var j=0;j<3;j++)star(209+j*34,245,13,j<d.badges?amber:'#567375');
+ text(!saved?'기록 저장 실패':!v.old?'첫 점령':s.t<v.old?'최고 기록 경신':s.t===v.old?'최고 기록과 동률':'점령 성공',574,104,31,amber);
+ var log=v.loot===true;
+ var title=v.old?'이전 최고':'구간 시간',cuts=[1000,500,0],names=['방패수 격파','선장 체력 절반','선장 격파'];
+ if(log){
+  var z=d.cross855;
+  var lines=[['무피해',s.damage[1]?'받은 피해 '+s.damage[1]:'성공'],['폭약 활용',d.blocks||d.bombs?'성공':'미사용'],['반격',(d.returns||0)+'회   ·   '+(d.returnDamage||0)+' 피해'],['전리품',z&&z.pick?(z.pick===1?'승선검  +'+(z.dealt||0):'방패 흡수  '+z.saved):'획득 없음']];
+  lines.forEach(function(q,j){var y=151+j*34;box(360,y-17,430,1,'#447280');text(q[0],370,y,18,aqua,'left');text(q[1],773,y,19,q[1]==='성공'?teal:milk,'right')})
+ }else{
+ text(v.old?'이번 기록':'누적 시간',567,145,16,aqua);text(title,718,145,16,aqua);
+ var lastTick=0;
+ for(var i=0;i<3;i++){
+  var y=178+38*i,tick=split936(v.track,cuts[i]),prev=i===2?v.old:split936(v.prior,cuts[i]);
+  box(360,y-19,434,1,'#447280');
+  text(names[i],370,y,19,milk,'left');
+  text(tick==null?'–':seconds936(tick),567,y,20,prev&&tick<prev?teal:milk);
+  text(v.old?(prev?seconds936(prev):'–'):tick==null?'–':seconds936(tick-lastTick),718,y,18,v.old?gold:aqua);if(tick!=null)lastTick=tick
+ }
+  }
+ var diff=s.t-v.old;
+ var hint=!v.old?'재도전 시 금색 눈금은 최고 기록의 적 체력입니다':diff===0?'최고 기록과 같은 시간에 도착했습니다':seconds936(Math.abs(diff))+(diff<0?' 단축':' 더 걸렸습니다');
+ if(v.old&&!v.prior&&s.t>v.old)hint='이전 구간 기록 없음   ·   '+hint;
+ if(!saved)hint='이 기기에서 저장 공간을 확인하세요';
+ var reward=d.newWake839?'항적 '+marks839(s.role)+'/3':d.new826?'항로 훈장 '+marks826(s.role)+'/3':'';
+ if(d.newWake839&&marks839(s.role)===3)reward='전용 항적 획득';
+ if(v.old&&reward&&saved)hint+='   ·   '+reward;
+ text(hint,579,298,17,teal);
+ if(!v.old&&reward&&saved)text(reward,750,103,15,teal);
+ btn(151,275,196,43,'선장 추격전  ›',function(){s.offer822=true;go('result')},milk,18);
+ btn(136,332,190,55,'항해도',function(){go('chart')},milk,20);
+ btn(337,332,231,55,'내 기록에 도전',raidStart,amber,21);
+ btn(579,332,246,55,'다음 층  ›',function(){floorNo=2;elite818=false;raidStart()},aqua,22);
+ btn(140,396,163,38,'다른 항로',function(){route815=(d.route+1)%3;go('pick')},milk,17);
+ btn(312,396,163,38,'다시 보기',watch,milk,17);
+ btn(484,396,163,38,log?'기록 비교':'전투 내역',function(){v.loot=!log;draw()},milk,17);
+ btn(656,396,164,38,'수배전 도전',function(){elite818=true;go('pick')},milk,17)
+}
 function raidStart(){if(side||floorNo!==1)elite818=false;if(!elite818||!sealCount818(kit))black850=false;
  var enemy=(floorNo+Math.floor(floorNo/10))%4;
  start(side?enemy:kit,side?kit:enemy,Math.floor((floorNo-1)/10)%3)
@@ -3172,7 +3264,7 @@ function raidResult(win){
  if(s.run822){award822(s,win);return}
  var f=s.trip.f;
  if(s.duel&&s.duel.elite){if(s.duel.flag850)record850(s,win);else award818(s,win);return}
- if(win&&s.duel){var d=s.duel;d.badges=1+(s.damage[1]===0?1:0)+(d.blocks>0||d.bombs>0?1:0);var k=s.role+'-'+s.duel.route;if(d.total839>0){d.newWake839=!best815['wake'+k];best815['wake'+k]=true}if(d.first826){d.new826=!best815['first'+k];best815['first'+k]=true}best815['stars'+k]=Math.max(best815['stars'+k]||0,d.badges);var oldTime=best815[k];s.duel.record=!oldTime||s.t<oldTime;if(s.duel.record)best815[k]=s.t;savePort('ew.island815',best815)}
+ if(win&&s.duel){finish936(s);var d=s.duel;d.badges=1+(s.damage[1]===0?1:0)+(d.blocks>0||d.bombs>0?1:0);var k=s.role+'-'+s.duel.route;if(d.total839>0){d.newWake839=!best815['wake'+k];best815['wake'+k]=true}if(d.first826){d.new826=!best815['first'+k];best815['first'+k]=true}best815['stars'+k]=Math.max(best815['stars'+k]||0,d.badges);var oldTime=best815[k];s.duel.record=!oldTime||s.t<oldTime;if(s.duel.record)best815[k]=s.t;savePort('ew.island815',best815)}
  if(win&&s.trip.crab){
  var c=s.trip.crab,old=trophies[side]||{};
  c.stars=1+(c.breaks>=2?1:0)+(c.misses===0&&c.breaks?1:0);
@@ -3188,6 +3280,7 @@ function recap(){
  if(s.offer822){offer822();return}
  if(s.run822){end822(s.over===1);return}
  var win=s.over===side+1,f=s.trip.f;
+ if(win&&normal936(s)&&race936&&race936.owner===s&&race936.done){podium936();return}
  ocean();tag(116,51,725,s.trip.crest865?399:370,ink);
  if(!win&&review834&&review834.owner===s&&review834.worst){loss834(review834.selected||review834.worst);return}
  if(s.duel&&s.duel.flag850){blackResult850(win);return}
@@ -4102,7 +4195,7 @@ function end852(reason){
  var l=log852;if(!l)return;
  var t=performance.now(),visible=visible852();
  if(visible)l.paths[l.path]+=Math.max(0,t-l.at);
- var r={v:1,rev906:906,build907:'9.35.0',count906:l.count906,bad906:l.bad906,long896:l.long896.slice(),mixed895:stats852(l.mixed895),fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
+ var r={v:1,rev906:906,build907:'9.36.0',count906:l.count906,bad906:l.bad906,long896:l.long896.slice(),mixed895:stats852(l.mixed895),fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
   pending:l.guest?orders.length:0,silence:l.guest&&visible?Math.round(t-(l.snap==null?(l.visibleAt||l.start):l.snap)):0};
  ['rtt','frame','gap','move','act'].forEach(function(k){r[k]=stats852(l[k])});
  if(l.guest){r.skip923=l.skip923+l.draw923.length+l.queue.filter(function(w){return w[2]==='act'}).length;r.timing923=l.timing923.map(function(a){return a.map(stats852)})}

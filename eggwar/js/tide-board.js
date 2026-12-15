@@ -2214,10 +2214,16 @@ function steer(force){
 var slide887=null,queued887=null;
 // A pre-dodge snapshot may temporarily hide the opening while the input is in flight.
 // Keep only its identity, never predict damage or grant a reply from this cache.
+function grace905(b){
+ var m=motion824,q=m&&m.open888;
+ // While the dodge is in flight keep the gesture through the same
+ // 12-tick deadline as flush887. Never simulate a hit from this cache.
+ return online&&!host&&b===ghost&&q&&m.ack<q.seq&&lag<=q.until?12:5
+}
 function pending888(b){
  var m=motion824,q=m&&m.open888;
  if(b.dodge867)return b.dodge867;
- if(!q||!online||host||side||b!==ghost||lag>q.until||b.t>q.pair[0]+5)return null;
+ if(!q||!online||host||side||b!==ghost||lag>q.until||b.t>q.pair[0]+grace905(b))return null;
  if(m.ack>=q.seq&&!s.dodge867&&s.reply866!==q.pair[0]+54){
   // A host can acknowledge a gold dodge up to two ticks before applying it.
   // Only bridge this interval for the same incoming attack.
@@ -2229,7 +2235,7 @@ function pending888(b){
 function wait887(b){
  var d=b&&pending888(b);
  if(b&&b.duel&&b.duel.attack&&!b.over&&!side&&!b.duel.plates&&b.duel.rolled===b.t&&b.duel.attack.due-b.t===7)return true;
- return !!(b&&b.fleet866&&!b.over&&!side&&d&&d[0]+(online&&!host?5:0)>b.t&&d[0]-b.t<=(online&&!host?16:10)&&!Tide.target866(b))
+ return !!(b&&b.fleet866&&!b.over&&!side&&d&&(d[0]>b.t||online&&!host&&b.t-d[0]<=grace905(b))&&d[0]-b.t<=(online&&!host?16:10)&&!Tide.target866(b))
 }
 // A directional roll may have started before the gold cue. Accept only a
 // deliberate slide into the centre action on release, never on pointermove.
@@ -2266,7 +2272,8 @@ function aim887(e){
 function counter887(b){
  if(wait887(b)&&b.duel){queued887={tower:true,due:b.duel.attack.due,life:3};return}
  if(wait887(b)){
-  var d=pending888(b);queued887={due:d[0],source:d[1],life:online&&!host?27:18};return
+  var d=pending888(b);queued887={due:d[0],source:d[1],life:online&&!host?27:18,
+    inflight905:!!(online&&!host&&motion824&&motion824.open888&&motion824.ack<motion824.open888.seq&&motion824.open888.pair[0]===d[0]&&motion824.open888.pair[1]===d[1])};return
  }
  if(Tide.target866(b)||Tide.ready826(b)||Tide.link842(b)){queued887=null;use(2,0,0)}
 }
@@ -2282,7 +2289,7 @@ function flush887(b){
  if(slide887&&(b.over||b.t-slide887.start>54))slide887=null;
  var q=queued887;if(!q)return;
  if(q.tower){queued887=null;if(!side&&!quit&&!b.over&&b.duel&&b.duel.attack&&b.duel.attack.due===q.due){if(Tide.link842(b))use(2,0,0);else if(wait887(b)&&--q.life>0)queued887=q}return}
- if(side||quit||b.over||!b.fleet866||--q.life<0||b.t>q.due+12){queued887=null;return}
+ if(side||quit||b.over||!b.fleet866||--q.life<0||b.t>q.due+(q.inflight905?24:12)){queued887=null;return}
  if(!Tide.target866(b))return;
  queued887=null;
  if(b.foe866===q.source&&Math.abs(b.reply866-54-q.due)<=(online&&!host?5:0))use(2,0,0)

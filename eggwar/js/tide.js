@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9040',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9050',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -332,7 +332,12 @@ function cue868(b){
 function sample868(){
  var m=motion824;
  if(!m||!ghost||!ghost.fleet866||!Tide.gold866(ghost))return;
- m.gold868=ghost.t;m.until868=lag+2
+ m.sample905=m.gold868=ghost.t;m.until868=lag+2;
+ // Keep the same earliest threat and tie order as Tide.order's dodge.
+ m.threat905=null;
+ ghost.teams.concat(ghost.chief).forEach(function(u){
+  if(Tide.dodge854(ghost,u)&&(!m.threat905||ghost.t+u.wind<m.threat905[0]))m.threat905=[ghost.t+u.wind,u.id]
+ })
 }
 function remember868(){
  if(!past868||s.over||s.intro866)return;
@@ -364,7 +369,13 @@ function reply876(e){
     !Number.isSafeInteger(e[4])||!Number.isSafeInteger(e[5])||e[5]!==s.reply866||
     e[4]>=e[5]||e[4]<e[5]-54)return;
  var age=s.t-e[4],limit=rtt>0?Math.min(12,Math.ceil(rtt/52)+3):6;
- if(age>limit||age< -6)return;
+ // A still-live matching reply needs no rewind. Use the host's current
+ // position and status. The twelve-tick history limit applies only to replay.
+ if(age< -6)return;
+ if(age>limit){
+  if(s.t<e[5]&&Tide.target866(s)){past868.length=0;Tide.order(s,0,[2,0,0])}
+  return
+ }
  if(age<0&&age>=-2&&!Tide.target866(s)){past868.early876=e.slice();return}
  if(Tide.target866(s)){
   past868.length=0;Tide.order(s,0,[2,0,0]);return
@@ -2880,6 +2891,8 @@ function input824(a){
  var h=ghost.hero,x=h.x,y=h.y,roll=h.roll;
  Tide.order(ghost,side,a);
  if(a[0]===1&&ghost.dodge867&&ghost.fleet866)m.open888={at:ghost.t,pair:ghost.dodge867.slice(),seq:seq,until:lag+20};
+ else if(a[0]===1&&a.length===4&&ghost.fleet866&&m.threat905&&a[3]===m.sample905&&lag<=m.until868&&ghost.t>=a[3]&&ghost.t-a[3]<=5)
+  m.open888={at:a[3],pair:m.threat905.slice(),seq:seq,until:lag+20};
  if(a[0]===2&&a.length===5)m.open888=null;
  if(a[0]===1&&h.roll===6&&roll!==6){m.dash=lag;m.dashSeq=seq;m.rx=h.rx;m.ry=h.ry}
  if(a[0]===3&&(x!==h.x||y!==h.y))m.offsets[seq]=[h.x-x,h.y-y]

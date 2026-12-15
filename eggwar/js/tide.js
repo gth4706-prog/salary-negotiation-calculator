@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8720',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=8730',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -828,8 +828,9 @@ function pick(){
 
  if(voyage&&!side&&floorNo===1&&!elite818){
   if(!details870){
-   text('금색 회피   →   반격',411,280,23,gold,'left');
+   text('회피 → 반격',411,280,21,gold,'left');
    text(['회피 즉시 충전','필살기 충전','적 이동 둔화','체력 회복'][kit],411,319,19,milk,'left');
+   btn(574,270,152,56,'반격 연습',lesson873,gold,18);
    btn(738,270,169,56,'직업 기록',function(){details870=true},milk,18)
   }else{
   btn(55,85,145,42,'요약 보기',function(){details870=false},milk,16);
@@ -1602,6 +1603,42 @@ function result830(win,f){
  btn(390,381,180,33,'다시 보기',watch,milk,16)
 }
 
+// A single live move with the production captain, timing and job rules.
+function lesson873(){
+ if(online||side||!voyage||floorNo!==1||elite818)return;
+ var b=Tide.make(kit,1);
+ Sea.setup(b,0,1);Tide.hunt814(b,0);
+ b.direct=true;b.windTicks=16;b.drill834=true;
+ b.hero.x=600;b.hero.y=b.chief.y=320;b.chief.x=740;
+ if(kit===3)b.hero.hp-=180;
+ b.teams[0].hp=0;b.shield814=false;b.power=0;
+ b.duel.barrels=[];Tide.step(b);
+ b.fx.length=0;b.events814.length=0;
+ drill834={lesson873:true,original:s,item:{kind:0,scene:JSON.stringify(b)},tries:0,streak:0};
+ reset834()
+}
+function leave873(play){
+ var d=drill834;
+ if(!d||!d.lesson873)return;
+ s=d.original;drill834=null;lastFX=s?s.seq:0;
+ if(play)raidStart();else go('pick')
+}
+function lessonEnd873(d){
+ var a=s.duel.last,v=s.duel.return826;
+ var title=d.counter?'반격 성공':a&&a.earned?'회피 성공':d.ok?'공격을 피했어요':'대장에게 맞았어요';
+ var next=d.counter?['회피 다시 사용 가능','필살기 충전 +'+v.gain+'%','대장 이동 둔화','체력 +'+v.heal+'  ·  추가타 준비'][s.role]:
+  a&&a.earned?'회피 후 금색 반격을 누르세요':
+  s.duel.rolled!=null?'회피가 빨랐어요. 금색이 될 때 누르세요':'붉은 원 안에서 회피가 금색이 될 때 누르세요';
+ ocean();cabin811(150,54,660,373);
+ banner811(316,77,328,43,Tide.jobs[s.role][0]+'  /  반격 연습');
+ text(title,480,168,34,d.counter?aqua:milk);
+ text(d.counter?names826[s.role]+'   ·   피해 '+v.damage:'금색 회피   →   가운데 반격',480,216,22,gold);
+ text(next,480,258,19,milk);
+ btn(194,298,273,59,'다시 연습',reset834,milk);
+ btn(490,298,273,59,'1층 출항',function(){leave873(true)},gold);
+ btn(360,370,240,40,'직업 변경',function(){leave873(false)},milk,17)
+}
+
 var review834=null,drill834=null;
 var moves834=['내려찍기','돌진','고리 공격'];
 function track834(b){
@@ -1643,7 +1680,7 @@ function reset834(){
  s=JSON.parse(d.item.scene);d.tries++;d.start=s.t;d.done=false;s.duel.return826=null;s.chief.hp=s.chief.max;s.drill834=true;
  s.hero.dx=s.hero.dy=0;s.hero.roll=s.hero.inv=s.hero.stun=0;
  s.cd[0]=s.cd[1]=0;s.duel.rolled=null;s.duel.queued=null;
- d.hold=0;s.trip.limit=s.t+180;lastFX=s.seq;clock=0;stamp=performance.now();kickAt=-10;
+ d.hold=0;if(d.lesson873)d.prepare873=d.tries===1?1200:0;s.trip.limit=s.t+180;lastFX=s.seq;clock=0;stamp=performance.now();kickAt=-10;
  go('play')
 }
 function back834(retry){
@@ -1670,6 +1707,7 @@ function stop834(){
  go('drill834')
 }
 function drillEnd834(){
+ if(drill834.lesson873)return lessonEnd873(drill834);
  var d=drill834,k=d.item.kind,l=s.duel.last;
  ocean();cabin811(150,54,660,373);
  banner811(316,77,328,43,moves834[k]+' 연습   /   '+d.tries+'회');

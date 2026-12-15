@@ -2,7 +2,7 @@
 var screenId='home',buttons=[],side=0,kit=0,hard=false,s,online=false,wire,host,code='',phase='',route='WS',rtt=0,notice='',audio,sound=true,match=0,stamp=0,clock=0,lastFX=0,ready=false,remoteKit,again=false,otherAgain=false,meReady=false,opReady=false,recv=0,seq=0,orders=[],lag=0,lastSnap=0,netAt=0,ghost,drag,tap,selected=0,aim=-1,quit=false,diag=/diag=1/.test(location.search),field=document.querySelector('input'),record=[0,0];
 function jobId(n){return Number.isInteger(n)&&n>=0&&n<4?n:0}
 try{sound=localStorage.getItem('tide.sfx')!=='off';record=JSON.parse(localStorage.getItem('tide.legion')||'[0,0]')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9620',{updateViaCache:'none'}).catch(function(){});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=9700',{updateViaCache:'none'}).catch(function(){});
 function beep(f,d,n,v){
  if(!sound||!audio)return;
  if(typeof sample814==='function'&&sample814(f===560?10:7,.16,Math.pow(f/540,.52),0,.15))return;
@@ -806,7 +806,7 @@ function order(k,x,y,token){
  var stop951=fleet951&&k===0&&!a[1]&&!a[2];
  // Keep the existing 64 input window. Only a stop may occupy the extra slot.
  if(stop951&&orders.length>=64&&orders[orders.length-1][1]===0&&!orders[orders.length-1][2]&&!orders[orders.length-1][3])return;
- if(orders.length>=(peer851&&!side?(stop951?65:64):45)){if(log852)log852.full++;if(side){hint="연결 대기 · 다시 지시";hintEnd=(ghost||s).t+36}if(motion824&&k===0&&!x&&!y)motion824.release=true;return}if(rescue820&&!orders.length)rescue820.pending=performance.now();if(!side&&k===1&&s.fleet866&&cue868(ghost||s)){a.push(Tide.gold866(ghost||s)?(ghost||s).t:motion824.gold868);if(motion824)motion824.gold868=0};if(!side&&k===2&&!a[1]&&!a[2]&&Tide.target866(state847))a.push(state847.t,state847.reply866);orders.push([++seq].concat(a));input852(seq,k,!side&&!k&&!a[1]&&!a[2]);if(diag&&meter832)meter832.wait.push([seq,performance.now()]);input824(a);sendOrders();if(fleet951&&k===0&&rescue820){rescue820.stop951=null;if(stop951)arm951(seq)}else if(fleet951&&rtt>=95&&rtt<=200&&k===1&&a.length===4)arm951(seq,true)}
+ if(orders.length>=(peer851&&!side?(stop951?65:64):45)){if(log852)log852.full++;if(side){hint="연결 대기 · 다시 지시";hintEnd=(ghost||s).t+36}if(motion824&&k===0&&!x&&!y)motion824.release=true;return}if(rescue820&&!orders.length)rescue820.pending=performance.now();if(!side&&k===1&&s.fleet866&&cue868(ghost||s)){a.push(Tide.gold866(ghost||s)?(ghost||s).t:motion824.gold868);if(motion824)motion824.gold868=0};if(!side&&k===2&&!a[1]&&!a[2]&&Tide.target866(state847))a.push(state847.t,state847.reply866);orders.push([++seq].concat(a));input852(seq,k,!side&&!k&&!a[1]&&!a[2],k===2&&a.length===5);if(diag&&meter832)meter832.wait.push([seq,performance.now()]);input824(a);sendOrders();if(fleet951&&k===0&&rescue820){rescue820.stop951=null;if(stop951)arm951(seq)}else if(fleet951&&rtt>=95&&rtt<=200&&k===1&&a.length===4)arm951(seq,true)}
  else{if(duel879)write880(s,a);Tide.order(s,side,a);if(k===25)confirm847(s,id847);if(online&&host&&sync832)sync832.local=true}
 }
 function zone(x,y,w,h,fn){buttons.push({x:x,y:y,w:w,h:h,f:fn})}
@@ -4424,13 +4424,14 @@ function ack923(l,w,t,transport){
  if(p==null||p<0||p!==path923(l,transport)||w[5]!==l.epoch923){
   l.skip923++;return
  }
- l.draw923.push([p,w[1],t])
+ l.draw923.push([p,w[1],t,w[6]])
 }
 function finish923(l,t){
  var q=l.draw923;if(!q)return;
  for(var i=0;i<q.length;i++){
   var w=q[i],a=l.timing923[w[0]];
-  a[0].push(w[2]-w[1]);a[1].push(t-w[2]);a[2].push(t-w[1])
+  a[0].push(w[2]-w[1]);a[1].push(t-w[2]);a[2].push(t-w[1]);
+  if(l.action970&&w[3]!=null)l.action970[w[0]][w[3]].push(t-w[1])
  }
  q.length=0
 }
@@ -4441,6 +4442,30 @@ function valid923(r){
    return Array.isArray(s)&&s.length===4&&s.every(function(n){return Number.isSafeInteger(n)&&n>=0})&&s[0]===a[0][0]&&s[1]<=s[2]&&s[2]<=s[3]
   })
  })
+}
+var tail970=false,names970=['기본 공격','회피','반격','기술·필살기','지시'];
+function valid970(r){
+ return valid923(r)&&Array.isArray(r.action970)&&r.action970.length===4&&r.action970.every(function(row,i){
+  var n=0;
+  return Array.isArray(row)&&row.length===5&&row.every(function(v){
+   if(!Array.isArray(v)||v.length!==4||!v.every(function(x){return Number.isSafeInteger(x)&&x>=0}))return false;
+   n+=v[0];return v[1]<=v[2]&&v[2]<=v[3]&&(v[0]>0||!v[3])
+  })&&n===r.timing923[i][0][0]
+ })
+}
+function view970(r){
+ var cols=[135,312,480,648,816];
+ btn(161,8,141,40,tail970?'중앙값 보기':'최댓값 보기',function(){tail970=!tail970;draw()},aqua,17);
+ text('명령 등록부터 방장 확인 후 첫 화면 갱신까지',480,88,22,gold);
+ ['행동','직결','TURN','RTC 미분류','WS'].forEach(function(s,i){text(s,cols[i],133,18,milk)});
+ names970.forEach(function(s,j){
+  var y=174+j*45;rim(55,y-20,850,41,j%2?'#14374a':'#0d293a',ink,1);text(s,cols[0],y,17,milk);
+  r.action970.forEach(function(row,i){
+   var v=row[j];text(v[0]?v[tail970?3:1]+' ms  ·  '+v[0]+'건':'—',cols[i+1],y,17,v[0]?(tail970?gold:aqua):'#91acbb')
+  })
+ });
+ text((tail970?'최댓값':'중앙값')+'과 표본 수   ·   이동 제외   ·   경로 혼합 등 '+r.skip923+'건 제외',480,406,17,milk);
+ text('길게 눌러 연사한 공격도 포함합니다. 명중 여부나 손가락을 댄 시각은 측정하지 않습니다.',480,442,16,aqua)
 }
 function report923(r,rows){
  if(!valid923(r))return;
@@ -4517,7 +4542,16 @@ function report906(r){
  if(r.rev906===906&&r.guest)rows.push('비교 가능 공백 '+n(r.count906)+'회');
  var v=r.bad906;
  if(valid906(v))rows.push(['P2P','TURN','RTC','WS'][v.path]+' 종료시점 '+v.at+'ms 수신 '+v.recv+'ms 전송 '+v.send+'ms 화면 '+(v.ticks?Math.max(v.frame,v.tail)+'ms':'-')+' 대기 '+v.waiting+'건');
- report923(r,rows);rows.push('화면 이탈 '+n(r.interrupt)+'회');
+ report923(r,rows);
+ if(Array.isArray(r.byPath)&&r.byPath.length===4)r.byPath.forEach(function(v,i){
+  if(Array.isArray(v)&&v.length===4&&n(v[0])!=='-'&&v[0]>0)rows.push(['P2P','TURN','RTC','WS'][i]+' 왕복 '+[v[0],n(v[1]),v[0]>=20?n(v[2]):'-',n(v[3])].join('/'))
+ });
+ if(valid970(r))r.action970.forEach(function(row,i){
+  row.forEach(function(v,j){
+   if(v[0])rows.push(['P2P','TURN','RTC','WS'][i]+' '+names970[j]+' 입력→갱신 '+[v[0],v[1],v[0]>=20?v[2]:'-',v[3]].join('/'))
+  })
+ });
+ rows.push('화면 이탈 '+n(r.interrupt)+'회');
  return rows.join('\n')
 }
 function copy906(r){
@@ -4550,7 +4584,7 @@ function begin852(){
  log852=null;
  if(!online||viewing)return;
  var now=performance.now();
- log852={epoch923:0,skip923:0,draw923:[],timing923:[0,1,2,3].map(function(){return [[],[],[]]}),count906:0,long896:[0,0,0],mixed895:[],sent861:0,retries861:0,backups861:0,last861:0,stops861:[],start:now,at:now,path:pathId852(),paths:[0,0,0,0],changes:0,hidden:false,interrupt:0,rtt:[],byPath:[[],[],[],[]],frame:[],gap:[],move:[],act:[],queue:[],peak:0,full:0,held:0,guest:!host,role:side};
+ log852={action970:[0,1,2,3].map(function(){return [[],[],[],[],[]]}),epoch923:0,skip923:0,draw923:[],timing923:[0,1,2,3].map(function(){return [[],[],[]]}),count906:0,long896:[0,0,0],mixed895:[],sent861:0,retries861:0,backups861:0,last861:0,stops861:[],start:now,at:now,path:pathId852(),paths:[0,0,0,0],changes:0,hidden:false,interrupt:0,rtt:[],byPath:[[],[],[],[]],frame:[],gap:[],move:[],act:[],queue:[],peak:0,full:0,held:0,guest:!host,role:side};
  visible852()
 }
 function visible852(){
@@ -4573,11 +4607,11 @@ function path852(){
  }
  l.epoch923++;l.break906=true;l.path=p;l.at=t
 }
-function input852(id,k,stop){
+function input852(id,k,stop,counter){
  if(!log852||!visible852())return;
  var l=log852;
  l.peak=Math.max(l.peak,orders.length);
- l.queue.push([id,performance.now(),k===0?'move':'act',!!stop,null,l.epoch923])
+ l.queue.push([id,performance.now(),k===0?'move':'act',!!stop,null,l.epoch923,l.role?4:k===20?0:k===1?1:counter?2:3])
 }
 // Compare elapsed intervals on each clock, never absolute time across peers.
 // Only consecutive regular snapshots permit a sender/receiver comparison.
@@ -4631,10 +4665,10 @@ function end852(reason){
  var l=log852;if(!l)return;
  var t=performance.now(),visible=visible852();
  if(visible)l.paths[l.path]+=Math.max(0,t-l.at);
- var r={v:1,rev906:906,build907:'9.62.0',count906:l.count906,bad906:l.bad906,long896:l.long896.slice(),mixed895:stats852(l.mixed895),fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
+ var r={v:1,rev906:906,build907:'9.70.0',count906:l.count906,bad906:l.bad906,long896:l.long896.slice(),mixed895:stats852(l.mixed895),fill853:l.fill853||0,reason:reason,guest:l.guest,role:l.role,paths:l.paths.map(Math.round),changes:l.changes,peak:l.peak,full:l.full,interrupt:l.interrupt,
   pending:l.guest?orders.length:0,silence:l.guest&&visible?Math.round(t-(l.snap==null?(l.visibleAt||l.start):l.snap)):0};
  ['rtt','frame','gap','move','act'].forEach(function(k){r[k]=stats852(l[k])});
- if(l.guest){r.skip923=l.skip923+l.draw923.length+l.queue.filter(function(w){return w[2]==='act'}).length;r.timing923=l.timing923.map(function(a){return a.map(stats852)})}
+ if(l.guest){r.skip923=l.skip923+l.draw923.length+l.queue.filter(function(w){return w[2]==='act'}).length;r.action970=l.action970.map(function(a){return a.map(stats852)});r.timing923=l.timing923.map(function(a){return a.map(stats852)})}
  if(l.guest)r.buffer943=[l.peak943||0,l.defer943||0,l.relay943||0];
  if(!l.guest)r.buffer935=[l.peak935||0,l.skip935||0,l.relay935||0];
  if(l.guest)r.flow861=[l.sent861,l.retries861,l.backups861].concat(stats852(l.stops861));
@@ -4658,7 +4692,7 @@ function view852(){
  if(panel906)return view906(r);
  
  ocean();rail811(0,58,true);text('대전 진단   /   '+(r.guest?'참가자':'방장')+' · '+(r.role?'전략가':'영웅'),480,26,23);
- btn(19,8,126,40,'‹  돌아가기',function(){if(flowPanel861)flowPanel861=false;else panel852=false;draw()},milk,16);
+ btn(19,8,126,40,'‹  돌아가기',function(){if(flowPanel861===3)flowPanel861=2;else if(flowPanel861)flowPanel861=false;else panel852=false;draw()},milk,16);
  if(!flowPanel861)btn(161,8,141,40,'끊김 분석',function(){panel906=true;copyState906='';draw()},aqua,17);
  var path=[],labels=['직결','TURN','RTC 미분류','WS'];
  r.paths.forEach(function(n,i){if(n>=50)path.push(labels[i]+' '+(n/1000).toFixed(1)+'초')});
@@ -4669,6 +4703,8 @@ function view852(){
  if(flow&&flowPanel861){
   if(valid923(r)){
    btn(714,8,205,40,flowPanel861===2?'입력 묶음 보기':'경로별 지연 보기',function(){flowPanel861=flowPanel861===2?true:2;draw()},aqua,17);
+   if(flowPanel861===2&&valid970(r))btn(161,8,141,40,'행동별 지연',function(){tail970=false;flowPanel861=3;draw()},aqua,17);
+   if(flowPanel861===3&&valid970(r))return view970(r);
    if(flowPanel861===2)return view923(r)
   }
   text("이 기기에서 보낸 입력 묶음",480,91,22,gold);

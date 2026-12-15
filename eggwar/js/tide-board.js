@@ -16,11 +16,11 @@ function settle835(a,b,ok){
  var i=a.card,u=b.teams[i],cost=Tide.army[i][1];
  if(!ok)return;
  if(a.moved&&a.cancel){aim=-1;message835(b,'지시 취소');return}
- if(!!u.hp!==a.alive){message835(b,u.hp?'이미 출전 중':'병사가 쓰러졌습니다');return}
+ if(!!u.hp!==a.alive){message835(b,u.hp?'이미 출전 중':'선원이 쓰러졌습니다');return}
  if(i===1&&u.hp&&u.line846&&!a.moved){message835(b,b.t<u.line846.lock?'카드를 끌어 조준':'돌격 후 진화 가능');return}
  if(a.moved&&u.hp){aim=-1;selected=a.k;order(a.k,a.tx,a.ty,a.token847);return}
  if(u.hp&&(u.rank===2||i===4)){message835(b,'끌어서 위치를 지시하세요');return}
- if(i===4&&(b.bossUsed||b.t<(b.trip?450:900)||Tide.crew819(b))){message835(b,'거신 상태를 확인하세요');return}
+ if(i===4&&(b.bossUsed||b.t<(b.trip?450:900)||Tide.crew819(b))){message835(b,'거인 상태를 확인하세요');return}
  if(b.energy<cost){message835(b,'지휘력 '+(cost-b.energy)+' 부족');return}
  if(u.hp){aim=-1;order(5+i,u.x,u.y);return}
  if(!a.moved){aim=aim===5+i?-1:5+i;return}
@@ -105,7 +105,7 @@ function netRelease836(b,a,ok){
  if(!ok||a.moved&&a.cancel)return;
  if(b.snare||b.tieCd>b.t){message835(b,'포위선 재정비 중');return}
  if(b.energy<2){message835(b,'지휘력 2 필요');return}
- if(!Tide.pair836(b,b.hero)){message835(b,b.teams.filter(function(u){return u.hp}).length<2?'두 병사를 먼저 소환':'병사 간격 조정 필요');return}
+ if(!Tide.pair836(b,b.hero)){message835(b,b.teams.filter(function(u){return u.hp}).length<2?'선원 두 명 필요':'선원 간격 조정 필요');return}
  if(!a.moved){aim=-1;order(23,0,0);return}
  if(!a.pair)return;
  aim=-1;order(23,a.pair.i+1,a.pair.j+1)
@@ -192,10 +192,10 @@ function commander(b){
   text(label,x+w/2,369,17,active?night:pale);
   zone(x,345,w,46,fn)
  }
- var info=aim===2?'포격 위치 선택':aim>=5?'오른쪽 진영에 배치':selected===10?'전체 이동':selected===4?'대장 이동':Tide.army[selected-11][0]+' 이동';
+ var info=aim===2?'포격 위치 선택':aim>=5?'오른쪽 진영에 배치':selected===10?'전체 이동':selected===4?'선장 이동':Tide.army[selected-11][0]+' 이동';
  if(b.t<142&&b.calls===0&&aim<0)info='오른쪽 진영에 배치';
  if(b.lane846&&b.teams[1].hp&&b.teams[1].line846)info=b.t<b.teams[1].line846.lock?'돌격 방향 수정':'돌격 방향 고정';if(hintEnd>b.t)info=hint;
- if(b.trip&&b.trip.land>b.t&&aim<0)info=b.trip.post857&&b.trip.scout858&&b.trip.post857.mode!==+b.trip.flank857?'화살표 쪽으로 변경':b.trip.post857?(Tide.holds857(b)?'자리 사수 중':'지점으로 이동 중'):b.trip.flank857?'후열에 병사 파견':'전열에 병사 파견';
+ if(b.trip&&b.trip.land>b.t&&aim<0)info=b.trip.post857&&b.trip.scout858&&b.trip.post857.mode!==+b.trip.flank857?'화살표 쪽으로 변경':b.trip.post857?(Tide.holds857(b)?'자리 사수 중':'지점으로 이동 중'):b.trip.flank857?'후열에 선원 파견':'전열에 선원 파견';
  if(b.trip&&b.trip.k&&hintEnd<=b.t)info=Formation.tip(b,aim,selected,info);
  if(aim<0&&b.trip&&b.trip.k&&hintEnd<=b.t&&!(b.trip.land>b.t)&&!(b.trip.crab&&b.trip.crab.due)){
   var crew=Tide.crew819(b),g819=b.teams[4];
@@ -204,28 +204,28 @@ function commander(b){
   else if(g819.hp&&g819.fused)info=mix819(g819.fused);
   else if(b.release819>b.t)info='합체 예약 해제';
   else if(!b.bossUsed&&b.teams.some(function(u){return u.hp&&u.rank===2}))info='정예 둘이면 합체 가능';
-  else if(b.joined&&b.t-b.joined<50)info='거신 합체 성공';
-  else if(b.calls&&b.t<130)info='병사를 끌어 이동'
+  else if(b.joined&&b.t-b.joined<50)info='거인 합체 성공';
+  else if(b.calls&&b.t<130)info='선원을 끌어 이동'
  }
  if(aim<0&&hintEnd<=b.t&&!(b.trip&&(b.trip.land>b.t||b.trip.crab&&b.trip.crab.due||b.link819))){
   var squad=commandUnits(b,selected),moving=squad.filter(function(u){return u.mark&&Tide.d(u,{x:u.tx,y:u.ty})>10});
   if(online&&!host&&orders.length)info='명령 전달 중';
-  else if(moving.length)info=selected===10?'대형 이동 중 · '+moving.length+'명':(selected===4?'대장':Tide.army[selected-11][0])+' 이동 중';
+  else if(moving.length)info=selected===10?'대형 이동 중 · '+moving.length+'명':(selected===4?'선장':Tide.army[selected-11][0])+' 이동 중';
   else if(selected>=11&&squad.length&&squad[0].mark){
    var soldier=squad[0],left=Math.ceil(soldier.mark/30);
    info=soldier.braced?'조준 완료 · '+left+'초':soldier.wind?'공격 중 · '+left+'초':'사수 중 · '+left+'초'
   }else if(squad.some(function(u){return u.mark}))info='위치 사수 중'
  }
- if(tap&&tap.k===23)info=tap.moved?(tap.cancel?'놓으면 취소':'놓아서 연결'):'두 병사 사이로 끌기';
+ if(tap&&tap.k===23)info=tap.moved?(tap.cancel?'놓으면 취소':'놓아서 연결'):'두 선원 사이로 끌기';
  else if(tap&&tap.moved)info=tap.cancel?'놓으면 취소':!commandUnits(b,tap.k).length?'이동할 아군 없음':tap.k===10?'전원 이동 · 아래로 취소':'이동 · 아래로 취소';
  if(tap&&tap.card!=null)info=tap.moved?(tap.cancel?'놓으면 취소':tap.alive?'이동 · 비용 없음':tap.card===1?'놓으면 돌진':'4초간 위치 사수'):(tap.alive?'끌어서 이동':'오른쪽으로 끌기');
  rail811(332,149,false);timber811(0,394,960,9);
  text('지휘 '+b.energy,60,363,19,brass);
  for(var i=0;i<10;i++)box(21+8*i,379,6,6,i<b.energy?gold:'#324853');
  var note847=b.receipt847&&!tap&&aim<0&&hintEnd<=b.t?notice847(b):'';
- if(b.trip&&b.trip.port859&&!b.trip.port859.end)info=b.trip.port859.progress?"깃발을 지키는 중":b.trip.port859.runner>=0?"지원 병력 이동 중":!Tide.runner859(b)&&b.energy<3?"지휘 3 필요":"깃발에 병사 파견";
+ if(b.trip&&b.trip.port859&&!b.trip.port859.end)info=b.trip.port859.progress?"깃발을 지키는 중":b.trip.port859.runner>=0?"지원 병력 이동 중":!Tide.runner859(b)&&b.energy<3?"지휘 3 필요":"깃발에 선원 파견";
  text(note847||info,185,370,15,note847?(waiting847.state===1?'#6af1d3':waiting847.state?'#ffb39b':'#ffce39'):milk);
- if(b.trip&&b.trip.land>b.t)orders857(b,control);else ['전체','대장','포위','집결'].forEach(function(name,i){
+ if(b.trip&&b.trip.land>b.t)orders857(b,control);else ['전체','선장','포위','집결'].forEach(function(name,i){
   var k=i===0?10:4;
   control(288+i*100,97,name,i<2&&selected===k&&aim<0,function(){
    if(i<2){aim=-1;selected=k}else{order(10,0,i-1);aim=-1;selected=10}
@@ -236,15 +236,15 @@ function commander(b){
   else if(b.energy<3){hint='지휘력 '+(3-b.energy)+' 부족';hintEnd=b.t+36}
   else aim=aim===16?-1:16
  });
- else if(b.tactics){control(699,243,b.snare?'포위선 유지 중':b.tieCd>b.t?'재정비 '+Math.ceil((b.tieCd-b.t)/30)+'초':(b.aim836?'포위선 끌기 · 2':'두 병사 연결 · 2'),!!b.snare,function(){order(23,0,0);if(!b.snare){hint=b.energy<2?'지휘력 2 필요':'두 병사를 적 양옆에 배치';hintEnd=b.t+38}});buttons[buttons.length-1].net836=true}
- else text('병사나 전체 버튼을 끌어 이동',816,370,16,milk);
+ else if(b.tactics){control(699,243,b.snare?'포위선 유지 중':b.tieCd>b.t?'재정비 '+Math.ceil((b.tieCd-b.t)/30)+'초':(b.aim836?'포위선 끌기 · 2':'두 선원 연결 · 2'),!!b.snare,function(){order(23,0,0);if(!b.snare){hint=b.energy<2?'지휘력 2 필요':'두 선원을 적 양옆에 배치';hintEnd=b.t+38}});buttons[buttons.length-1].net836=true}
+ else text('선원이나 전체 버튼을 끌어 이동',816,370,16,milk);
  Tide.army.forEach(function(z,i){
   var x=12+i*124,u=b.teams[i],cost=z[1],giant=b.trip?450:900,wait=i===4&&!b.bossUsed&&b.t<giant,full=i===4?b.bossUsed:u.hp&&u.rank===2;
   var crew=i===4&&Tide.crew819(b),merge=crew&&Tide.twins(b),bits=crew?Tide.traits819(crew):u.fused;
   if(crew){cost=2;wait=false}
   var active=aim===5+i||tap&&tap.card===i,enabled=!!crew||b.energy>=cost&&!wait&&!full;
-  var sub=i===4&&b.bossUsed?u.hp?'출전 중':'전사':crew?b.link819?b.t<300?'예약 '+Math.ceil((300-b.t)/30)+'초':b.energy<2?'충전 대기':'집결 중':merge&&b.energy>=2?'합체':'합체 예약':wait?Math.ceil((giant-b.t)/TICKS_PER_SECOND)+'초 후':full?i===4?'소환 완료':'정예':active?'배치 중':u.hp?'진화 ↑':enabled?'소환':'충전 중';
-  if(tap&&tap.card===i&&tap.moved)sub=tap.cancel?'취소':tap.alive?'이동':'소환';
+  var sub=i===4&&b.bossUsed?u.hp?'출전 중':'전사':crew?b.link819?b.t<300?'예약 '+Math.ceil((300-b.t)/30)+'초':b.energy<2?'충전 대기':'집결 중':merge&&b.energy>=2?'합체':'합체 예약':wait?Math.ceil((giant-b.t)/TICKS_PER_SECOND)+'초 후':full?i===4?'출전 완료':'정예':active?'배치 중':u.hp?'진화 ↑':enabled?'출전':'충전 중';
+  if(tap&&tap.card===i&&tap.moved)sub=tap.cancel?'취소':tap.alive?'이동':'출전';
   else if(u.hp&&!crew&&!enabled&&!full)sub='끌어 이동';
   if(i===1&&u.hp&&u.line846&&!(tap&&tap.cancel)){
    sub=b.t<u.line846.lock?'끌어 조준':'진로 고정';enabled=true;active=b.t<u.line846.lock
@@ -259,12 +259,12 @@ function commander(b){
    star(x+(u.rank===2?20:27),456,8,brass);
    if(u.rank===2)star(x+34,456,8,brass)
   }
-  text(bits?fusionNames819[bits]:z[0],x+69,426,18,active?night:enabled||full||u.hp?pale:muted);
+  text(bits?fusionNames819[bits]:z[0],x+67,426,bits?17:z[0].length>3?12:15,active?night:enabled||full||u.hp?pale:muted);
   oval(x+101,425,11,11,night,enabled||active?brass:'#537173',1);
   text(i===4&&b.bossUsed?'✓':cost,x+101,426,16,enabled||active?gold:muted);
   text(sub,x+80,453,17,active?night:full?brass:enabled||u.hp?aqua:muted);
   zone(x,404,120,72,function(){
-   if(!enabled){hint=wait?'거신은 '+Math.ceil((giant-b.t)/TICKS_PER_SECOND)+'초 후 합류':full?'이미 최종 단계':'지휘력 '+(cost-b.energy)+' 부족';hintEnd=b.t+36;return}
+   if(!enabled){hint=wait?'거인은 '+Math.ceil((giant-b.t)/TICKS_PER_SECOND)+'초 후 합류':full?'이미 최종 단계':'지휘력 '+(cost-b.energy)+' 부족';hintEnd=b.t+36;return}
    if(crew){order(!b.link819&&merge&&b.energy>=2?21:24,0,0);aim=-1;return}
    if(u.hp){order(5+i,u.x,u.y);aim=-1}else aim=active?-1:5+i
   });
@@ -520,17 +520,17 @@ function tip827(b){
  }
  if(!v&&d.drop&&b.t-d.drop.t<32){
   var q=d.drop;
-  return [q.hit?'닻에 피격':q.pinned?'대장 발 묶기 성공':'닻 회피 성공',q.hit?'다음에는 원 밖으로 이동하세요':q.victims?'적 병사 '+q.victims+'명 명중':b.cd[1]?'대장을 공격하세요':'스킬 재사용 가능']
+  return [q.hit?'닻에 피격':q.pinned?'선장 발 묶기 성공':'닻 회피 성공',q.hit?'다음에는 원 밖으로 이동하세요':q.victims?'적 선원 '+q.victims+'명 명중':b.cd[1]?'선장을 공격하세요':'스킬 재사용 가능']
  }
  if(d.pending863>b.t)return ['포탄 포착',d.tap863?'반격 예약 완료':'금색 반격을 누르세요'];
- if(v)return ['대장 포격',b.cd[0]?'원 밖으로 이동하세요':v[2]<=Tide.window863(b)?'지금 금색 받아치기를 누르세요':'금색에 회피하면 포탄을 잡습니다'];
+ if(v)return ['선장 포격',b.cd[0]?'원 밖으로 이동하세요':v[2]<=Tide.window863(b)?'지금 금색 받아치기를 누르세요':'금색에 회피하면 포탄을 잡습니다'];
  if(d.until>b.t)return [skill863[b.role]+'  ·  '+((d.until-b.t)/30).toFixed(1)+'초',d.queued?'반격 예약 완료':['반격을 누르면 기술 재충전','거리를 벌리고 반격하면 피해 증가','반격을 누르면 주변까지 둔화','반격을 누르면 체력 회복'][b.role]];
- if(d.shot)return d.shot.auto?['자동 반격','직접 쏘면 더 강합니다']:[skill863[b.role],'대장 주변의 병사도 함께 맞습니다'];
+ if(d.shot)return d.shot.auto?['자동 반격','직접 쏘면 더 강합니다']:[skill863[b.role],'선장 주변의 선원도 함께 맞습니다'];
  if(d.impact&&b.t-d.impact.t<24&&d.impact.n){
   var a=d.impact;
-  return [a.auto?'자동 반격  ·  '+a.n:skill863[b.role]+'  ·  '+a.n,a.auto?'다음에는 금색 반격을 누르세요':a.bonus?['기술 재충전 완료','장거리 강화 명중','이동 속도 감소','체력 +'+a.bonus][b.role]:'대장을 계속 공격하세요']
+  return [a.auto?'자동 반격  ·  '+a.n:skill863[b.role]+'  ·  '+a.n,a.auto?'다음에는 금색 반격을 누르세요':a.bonus?['기술 재충전 완료','장거리 강화 명중','이동 속도 감소','체력 +'+a.bonus][b.role]:'선장을 계속 공격하세요']
  }
- if(d.impact&&b.t-d.impact.t<24)return ['대장이 막았습니다','보호가 풀릴 때 공격하세요'];
+ if(d.impact&&b.t-d.impact.t<24)return ['선장이 막았습니다','보호가 풀릴 때 공격하세요'];
  return null
 }
 function dodge836(b){
@@ -558,7 +558,7 @@ function cue873(b){
    return ['반격  ·  회피 충전','반격  ·  필살기 충전','반격  ·  적 둔화','반격  ·  체력 회복'][b.role]
   }
  }
- return b.shield814?'방패병 격파':'대장 격파'
+ return b.shield814?'방패수 격파':'선장 격파'
 }
 
 function prompt866(b){
@@ -727,7 +727,7 @@ function growth(b){
  if(prey&&!b.over){
   var focus=b.lock===prey.id,close=Tide.d(prey,b.hero)<=Tide.jobs[b.role][5];
   var name=Tide.army[prey.kind][0];
-  text(focus?name+' 집중 공격 중':'병사를 쓰러뜨리면 포위 해제',307,423,17,focus?'#57e2cc':milk);
+  text(focus?name+' 집중 공격 중':'선원을 쓰러뜨리면 포위 해제',307,423,17,focus?'#57e2cc':milk);
   text(name+'  '+prey.hp+' HP   ·   '+(!close?'사거리 밖':b.direct?'공격 버튼으로 타격':'자동 공격 거리'),307,451,16,gold);
   btn(436,408,144,58,focus?'집중 해제':name+' 조준',function(){if(focus){if((ghost||s).lock===prey.id)order(4,prey.id,0)}else break837(b,prey)},focus?'#57e2cc':'#ffca52',18);
   return
@@ -765,7 +765,7 @@ function cue810(b){
  if(netActive836(b))return;
  if(!learning810()||b.trip&&(!b.trip.j||b.trip.crab)||b.offer&&!side||b.t>420&&!(side&&b.salvo>b.t))return;
  var danger=!side&&b.teams.concat(b.chief).some(function(u){return u.hp&&u.wind&&Math.hypot(u.ax-b.hero.x,u.ay-b.hero.y)<u.rad});
- var prompt=side?(tap&&tap.moved?'':!b.calls?(aim>=5?'청록색 안을 터치':'카드를 끌어서 소환'):b.t<125?'병사나 카드를 끌어 이동':''):danger?'빗금 밖으로 이동':b.t<75?'왼쪽을 밀어 이동':b.t<155?(b.direct?'공격을 누르고 조준':'가까이 가면 자동 공격'):'';
+ var prompt=side?(tap&&tap.moved?'':!b.calls?(aim>=5?'청록색 안을 터치':'카드를 끌어서 출전'):b.t<125?'선원이나 카드를 끌어 이동':''):danger?'빗금 밖으로 이동':b.t<75?'왼쪽을 밀어 이동':b.t<155?(b.direct?'공격을 누르고 조준':'가까이 가면 자동 공격'):'';
  if(side&&b.salvo>b.t)prompt=b.salvo-b.t<=9&&b.salvo-b.t>=3?'지금 기폭!':'포격 버튼을 다시 눌러 기폭';if(!prompt)return;
  var x=480;if((b.hero.y<165&&Math.abs(b.hero.x-x)<150)||(b.chief.y<165&&Math.abs(b.chief.x-x)<150))x=b.hero.x>460?280:700;
  rim(x-110,63,220,36,danger?'#891532':'#071a2a','#fff3d6',2);
@@ -1280,7 +1280,7 @@ function dispatch859(b){
  if(!h||h.end||h.runner>=0||screenId!=='play')return;
  var u=Tide.runner859(b);
  if(!u){
-  if(b.energy<3){message835(b,'지휘 3에 방패병 소환');return}
+  if(b.energy<3){message835(b,'지휘 3에 방패수 출전');return}
   order(5,h.x,h.y);u=Tide.runner859(b)
  }
  if(!u)return;
@@ -1305,9 +1305,9 @@ function portArt859(b){
 }
 function portNote859(b){
  var h=b.trip.port859,secs=((h.due-b.t)/30).toFixed(1),u=Tide.runner859(b);
- var msg=h.saved?'깃발 탈환   ·   지휘 +2':h.lost?h.training?'점령 허용   ·   대장 −'+(h.penalty||0):'항구 점령패':(h.training?'대장 피해까지  ':'점령패까지  ')+secs+'초';
+ var msg=h.saved?'깃발 탈환   ·   지휘 +2':h.lost?h.training?'점령 허용   ·   선장 −'+(h.penalty||0):'항구 점령패':(h.training?'선장 피해까지  ':'점령패까지  ')+secs+'초';
  var y=h.y>220?174:246;
- var action=h.progress?'탈환 중':h.runner>=0?'지원 이동 중':u?'깃발 터치':'방패 소환  ·  3';
+ var action=h.progress?'탈환 중':h.runner>=0?'지원 이동 중':u?'깃발 터치':'방패수 출전  ·  3';
  tag(616,y-20,262,h.end?40:65,ink);text(msg,747,y,19,h.saved?aqua:h.due-b.t<60?'#ff9878':'#ffce73');
  if(!h.end)text(action,747,y+26,17,h.progress?aqua:milk);
  if(screenId==='play'&&(portNote859.owner!==h||portNote859.stage!==(h.end||h.start))){
@@ -1317,7 +1317,7 @@ function portNote859(b){
 }
 function portOrder859(b,control){
  var h=b.trip.port859,u=h.runner>=0?b.teams[h.runner]:Tide.runner859(b);
- var msg=h.progress?'깃발 탈환 중':!u?'방패 소환  ·  3':Tide.army[u.kind][0]+(h.runner>=0?' 이동 중':' 보내기');
+ var msg=h.progress?'깃발 탈환 중':!u?'방패수 출전  ·  3':Tide.army[u.kind][0]+(h.runner>=0?' 이동 중':' 보내기');
  control(699,243,msg,true,function(){dispatch859(b)})
 }
 
@@ -1365,10 +1365,10 @@ function orders857(b,control){
  var a=b.trip,p=a.post857,held=Tide.holds857(b);
  for(var i=0;i<2;i++)(function(n){
   var q=Tide.post857(b,n),active=p&&p.mode===n,unit=active?p:q;
-  var label=(n?'후열':'전열')+'  ·  '+(!unit?'소환 필요':Tide.army[unit.id][0]+(active?held?' 도착':' 이동':q.ticks>=a.land-b.t?' 늦음':' 파견'));
+  var label=(n?'후열':'전열')+'  ·  '+(!unit?'출전 필요':Tide.army[unit.id][0]+(active?held?' 도착':' 이동':q.ticks>=a.land-b.t?' 늦음':' 파견'));
   if(a.scout858&&active&&n!==+a.flank857)label=(n?"후열":"전열")+"  ·  경로 다름";
   control(288+n*200,196,label,!!active,function(){
-   if(!q){message835(b,'먼저 병사를 소환하세요');return}
+   if(!q){message835(b,'먼저 선원을 보내세요');return}
    if(active)return;
    aim=-1;selected=11+q.id;hintEnd=0;order(26,n,0)
   })
@@ -1398,7 +1398,7 @@ function alert857(b){
   msg=Tide.army[v.id][0]+'  ·  '+(v.match?v.fit?'완벽 차단':'차단 성공':'교차 방어')+(v.at?'  '+v.n+' 피해':'');
   tone='#60f4d4'
  }else if(a.blocked){msg='일반 차단  ·  지휘 +3';tone=aqua}
- else{msg=(a.glance858?'일부 차단  ·  대장 −':'돌파 허용  ·  대장 −')+a.loss857;tone='#ff9382'}
+ else{msg=(a.glance858?'일부 차단  ·  선장 −':'돌파 허용  ·  선장 −')+a.loss857;tone='#ff9382'}
  tag(312,y-19,336,38,ink);text(msg,480,y,19,tone);
  if(screenId!=='play')return;
  if(alert857.owner!==a){alert857.owner=a;alert857.stage=0}
@@ -1638,11 +1638,11 @@ function label877(b){
  var v=mark877(b);
  if(v&&tap877(b,v))return '금색 표식 또는 반격 버튼';
  var cue=cue873(b);
- if(b.herb882&&cue==='대장 격파'){
+ if(b.herb882&&cue==='선장 격파'){
   if(b.herb882.due)return '초록 원 밖으로 회피';
   if(b.herb882.cut>b.t&&(b.role===3||b.map===2))return '회복 감소  ·  '+Math.ceil((b.herb882.cut-b.t)/30)+'초'
  }
- if(b.wall881&&cue==='대장 격파'&&(b.role===1||b.role===2)){
+ if(b.wall881&&cue==='선장 격파'&&(b.role===1||b.role===2)){
   if(b.lock>=0){
    var target=Tide.nearest(b);
    if(Tide.intercept881(b,target))return '방패 옆으로 이동';
@@ -1696,9 +1696,9 @@ function focusTop870(b,secs){
   box(x,32,256*Math.min(1,(u.hp+lost)/u.max),8,milk);
   box(x,32,256*u.hp/u.max,8,color)
  }
- meter(me,31,'#5ef8d6',side?'내 대장':'나');
+ meter(me,31,'#5ef8d6',side?'내 선장':'나');
  var guard=b.shield814&&b.teams[0].hp;
- meter(guard?b.teams[0]:enemy,556,'#ff8879',side?'적 영웅':guard?'방패병':b.trip&&!b.trip.j?Sea.names[b.trip.b]:'적 대장');
+ meter(guard?b.teams[0]:enemy,556,'#ff8879',side?'적 영웅':guard?'방패수':b.trip&&!b.trip.j?Sea.names[b.trip.b]:'적 선장');
  if(!side&&!guard)crown870(533,27);
  text(b.drill834?'연습':Math.floor(secs/60)+':'+('0'+secs%60).slice(-2),445,27,28,b.drill834?aqua:secs<=10?red:milk);
  if(screenId==='replay')text('다시 보기',898,25,16,gold);
@@ -1929,7 +1929,7 @@ function board(){
  for(var m=1;m<5;m++)box(x+54.4*m,33,2,8,'#10243499')}
  if(simple870(b))focusTop870(b,Math.ceil(((b.trip?b.trip.limit:2790)-b.t)/TICKS_PER_SECOND));
  else{
- hp(h,24,'Lv.'+(1+b.path.length)+'  '+(b.trip&&!b.trip.j&&side?Sea.names[b.trip.b]:job[0]),side?'#ff8190':'#59edff');hp(c,561,b.run822?'추격 '+b.run822.leg+'/3  ·  '+Tide.jobs[b.cap+4][0]:b.hunt814&&b.shield814?'대장  ·  방패 보호 중':b.hunt814&&b.trip.j?'격파 목표  ·  '+Tide.jobs[b.cap+4][0]:b.trip&&!b.trip.j&&!side?Sea.names[b.trip.b]:Tide.jobs[b.cap+4][0],side?'#59edff':'#ff8190');
+ hp(h,24,'Lv.'+(1+b.path.length)+'  '+(b.trip&&!b.trip.j&&side?Sea.names[b.trip.b]:job[0]),side?'#ff8190':'#59edff');hp(c,561,b.run822?'추격 '+b.run822.leg+'/3  ·  '+Tide.jobs[b.cap+4][0]:b.hunt814&&b.shield814?'선장  ·  방패 보호 중':b.hunt814&&b.trip.j?'격파 목표  ·  '+Tide.jobs[b.cap+4][0]:b.trip&&!b.trip.j&&!side?Sea.names[b.trip.b]:Tide.jobs[b.cap+4][0],side?'#59edff':'#ff8190');
  var secs=Math.ceil(((b.trip?b.trip.limit:b.fleet866?2790:2700)-b.t)/TICKS_PER_SECOND);
  cabin811(405,-16,140,72);tack811(418,25,3);tack811(532,25,3);text(drill834?'연습':Math.floor(secs/60)+':'+('0'+secs%60).slice(-2),475,26,29,drill834?aqua:secs<=10?red:milk);if(screenId==='replay'&&!b.trip)text('다시 보기',901,26,16,gold);else btn(855,7,92,37,'나가기',function(){if(drill834){back834(false);return}quit=true;fire88=drag=cast=null;if(!side)order(0,0,0)},milk,15);
  }
@@ -1964,14 +1964,14 @@ function board(){
  if(!b.over&&netActive836(b))netHud836(b);else if(!b.over&&b.lane846&&!b.offer&&!(b.call>b.t))hint846(b);if(b.trip&&b.trip.crab)crabNote(b);if(side&&b.fleet866){
   rail811(397,83,false);
   var shield874=b.teams[0],active874=shield874.hp&&b.chief.hp&&Tide.d(shield874,b.chief)<146;
-  text(b.block881&&b.teams[0].hp&&b.block881[3]>=0&&b.t-b.block881[0]<32?'투사체 차단  '+b.blocks881+'회':active874?'호위 중':shield874.hp?'호위 거리 밖':'방패 전사',114,427,19,active874?aqua:milk);
-  text(active874?'대장 피해 −36%':'자동 전투',114,454,16,active874?gold:'#afc6ce');
+  text(b.block881&&b.teams[0].hp&&b.block881[3]>=0&&b.t-b.block881[0]<32?'투사체 차단  '+b.blocks881+'회':active874?'호위 중':shield874.hp?'호위 거리 밖':'방패수 전사',114,427,19,active874?aqua:milk);
+  text(active874?'선장 피해 −36%':'자동 전투',114,454,16,active874?gold:'#afc6ce');
   b.teams.slice(0,4).forEach(function(v,i){
    var x=245+173*i;
    g.save();if(!v.hp)g.globalAlpha=.32;
    var art=[5,3,1,6][i];
    if(painted('mates'))modelPose(x+20,460,.54,true,art,0);else pirate(x+20,441,.51,1,false,0,0,art);
-   text(i===3&&b.herb882?'약초꾼':Tide.army[i][0],x+91,426,17,trial878&&tests878[trial878.i][2]===i?'#ffc44f':milk);
+   text(crewName883(i,b.herb882),x+91,426,17,trial878&&tests878[trial878.i][2]===i?'#ffc44f':milk);
    box(x+54,442,74,8,ink);box(x+54,442,74*v.hp/v.max,8,aqua);g.restore()
   })
  }else if(side){commander(b)}else{
@@ -2052,13 +2052,13 @@ canvas.onpointerdown=function(e){
  if(state.intro866||state.fleet866&&side)return;
  if(side){
  if(p.y>=343)return;var tag=state.trip&&state.trip.crab&&state.trip.crab.due?anchorButton(state.trip.crab.anchor):null,onTag=tag&&p.x>=tag.x&&p.x<=tag.x+tag.w&&p.y>=tag.y&&p.y<=tag.y+tag.h;p.x=(p.x-viewX)/viewScale;p.y=((p.y-viewY)/viewScale-34)/.81;
- if(state.trip&&state.trip.crab&&state.trip.crab.due&&(aim<0&&Tide.d(p,state.trip.crab.anchor)<80||onTag)){aim=-1;order(17,0,0);if(!state.trip.crab.sent){hint='병사를 먼저 소환하세요';hintEnd=state.t+30}return}
+ if(state.trip&&state.trip.crab&&state.trip.crab.due&&(aim<0&&Tide.d(p,state.trip.crab.anchor)<80||onTag)){aim=-1;order(17,0,0);if(!state.trip.crab.sent){hint='선원을 먼저 보내세요';hintEnd=state.t+30}return}
  if(state.trip&&state.trip.port859&&!state.trip.port859.end&&aim<0&&(Tide.d(p,state.trip.port859)<=96||Math.abs(p.x-747)<131&&Math.abs(34+.81*p.y-(state.trip.port859.y>220?186:258))<34)){dispatch859(state);return}
  if(state.trip&&state.trip.land>state.t&&aim<0){
   var post857=p.x>482?1:0;
   if(Tide.d(p,{x:post857?554:410,y:state.trip.lane})<73){
    var q857=Tide.post857(state,post857);
-   if(q857){order(26,post857,0);selected=11+state.trip.post857.id}else message835(state,'병사를 먼저 소환하세요');
+   if(q857){order(26,post857,0);selected=11+state.trip.post857.id}else message835(state,'선원을 먼저 보내세요');
    return
   }
  }
@@ -2440,10 +2440,10 @@ function sight849(b,u){
 }
 function hud814(b){
  var h=b.hero,c=b.chief,u=Tide.nearest(b),dist=Tide.d(h,u),reach=Tide.jobs[b.role][5],boss=u===c,
- name=boss?'대장':Tide.army[u.kind][0]+'병',recent=b.events814.slice().reverse(),alive=recent.filter(function(f){return b.t-f[1]<26});
- var focus=b.shield814?'방패병부터 처치하세요':b.breach&&b.t-b.breach<66?'방패 파괴!  대장을 공격하세요':b.trip.crab?'갑각왕 격파':'왕관을 쓴 대장을 격파하세요';
+ name=boss?'선장':Tide.army[u.kind][0],recent=b.events814.slice().reverse(),alive=recent.filter(function(f){return b.t-f[1]<26});
+ var focus=b.shield814?'방패수부터 처치하세요':b.breach&&b.t-b.breach<66?'방패 파괴!  선장을 공격하세요':b.trip.crab?'갑각왕 격파':'왕관을 쓴 선장을 격파하세요';
  var tip=dist>reach?'왼쪽을 끌어 '+name+'에게 접근':b.direct?'공격 버튼을 길게 누르세요':name+' 자동 공격 중';
- if(b.open814>b.t)tip='대장 무방비  ·  지금 공격하면 피해 2배';
+ if(b.open814>b.t)tip='선장 무방비  ·  지금 공격하면 피해 2배';
  if(b.miss>b.t)tip='사거리 밖입니다  ·  더 가까이!';
  if(!(b.open814>b.t)&&b.grew&&b.t-b.grew<58)tip=['공격력 +16%',b.duel?'회피 대기시간 단축':'주변 적에게도 추가 피해','필살기 즉시 충전'][b.path.length-1]+(b.run822?'':'  ·  체력 회복');
  if(b.teams.concat(c).some(function(v){return v.hp&&v.wind&&Math.hypot(v.ax-h.x,v.ay-h.y)<v.rad})||b.blasts.some(function(a){return Math.hypot(h.x-a[0],h.y-a[1])<a[3]}))tip='위험!  빗금 밖으로 회피';
@@ -2482,7 +2482,7 @@ function hud814(b){
    tag(850,331,103,31,ink);text(spec.far?'사거리 밖':spec.bonus?'장거리 강화':b.role===3&&b.run822&&b.open814>b.t?'철갑 강화':'발동 가능',901,347,16,spec.far?'#ff9880':colors839[b.role])
   }
  }
- if(b.duel&&!b.drill834&&b.duel.cross855&&b.duel.cross855.hit&&b.t-b.duel.cross855.hit<21&&!b.duel.attack&&!b.over){focus="승선검 추가타";tip="대장에게 "+b.duel.cross855.dealt+" 피해"}
+ if(b.duel&&!b.drill834&&b.duel.cross855&&b.duel.cross855.hit&&b.t-b.duel.cross855.hit<21&&!b.duel.attack&&!b.over){focus="승선검 추가타";tip="선장에게 "+b.duel.cross855.dealt+" 피해"}
  if(b.duel&&!b.drill834&&b.duel.cross855&&b.duel.cross855.back&&b.t-b.duel.cross855.back<26&&!b.duel.attack&&!b.over){focus='방패 반사';tip='흡수 '+b.duel.cross855.saved+'  ·  반사 피해 '+b.duel.cross855.reflected}
  if(b.drill834&&b.duel.attack&&b.duel.attack.due-b.t>7)focus='연습  ·  '+moves834[b.duel.attack.kind];
  var cue840=advice840(b);if(cue840){focus=cue840[0];tip=cue840[1]}
@@ -2490,10 +2490,10 @@ function hud814(b){
  if(disc&&!b.over&&!disc.cancel&&!b.duel.attack){
   if(!disc.end){
    focus=disc.back?'방패 반격!':disc.catchAt?'방패 포착!':'방패 투척';
-   tip=disc.back?'대장에게 접근하세요':disc.catchAt?'대장에게 되돌려 보냅니다':catch862(b)?'지금 금색 받아치기를 누르세요':Tide.d(disc,h)>disc.r?'안전  ·  방패병을 공격하세요':b.cd[0]?'위험!  원 밖으로 이동하세요':'원 밖으로 이동 또는 금색에 회피'
+   tip=disc.back?'선장에게 접근하세요':disc.catchAt?'선장에게 되돌려 보냅니다':catch862(b)?'지금 금색 받아치기를 누르세요':Tide.d(disc,h)>disc.r?'안전  ·  방패수를 공격하세요':b.cd[0]?'위험!  원 밖으로 이동하세요':'원 밖으로 이동 또는 금색에 회피'
   }else if(b.t-disc.end<32){
-   focus=disc.damage?'방패 반격  ·  대장 −'+disc.damage:disc.lost?'방패 피격  −'+disc.lost:'방패 회피 성공';
-   tip=b.shield814?'방패병을 마무리하세요':'대장에게 접근하세요'
+   focus=disc.damage?'방패 반격  ·  선장 −'+disc.damage:disc.lost?'방패 피격  −'+disc.lost:'방패 회피 성공';
+   tip=b.shield814?'방패수를 마무리하세요':'선장에게 접근하세요'
   }
  }
  if(b.drill834&&drill834&&drill834.lesson873){
@@ -2501,7 +2501,7 @@ function hud814(b){
  }else if(b.drill834||b.trip.crab||b.deck827||b.duel&&b.duel.elite){
   text(focus,b.duel?317:364,418,b.duel?20:22,milk);text(tip,b.duel?317:364,451,b.duel?16:19,tip.indexOf('위험')===0?'#ff9273':gold)
  }else{
-  text(simple870(b)?label877(b):prompt866(b)||(b.shield814?'방패병 격파':b.run822?'도망치는 대장 추격':'대장 격파'),b.duel?317:364,434,21,gold)
+  text(simple870(b)?label877(b):prompt866(b)||(b.shield814?'방패수 격파':b.run822?'도망치는 선장 추격':'선장 격파'),b.duel?317:364,434,21,gold)
  }
  var tx=u.x*viewScale+viewX,ty=u.y*viewScale+viewY;
  if(!b.over&&(tx<46||tx>914||ty<72||ty>373)){
@@ -2539,7 +2539,7 @@ function hud814(b){
  if(bowHUD849&&!b.shield814)sight849(b,u);
  else if(msg&&!b.over&&!simple870(b)){tag(20,66,136,34,ink);text(msg,88,83,18,aqua)}
  var kill=recent.find(function(f){return f[10]&&f[8]!==3&&b.t-f[1]<44});
- if(!simple870(b)&&!bowHUD849&&!msg&&kill&&kill[8]!==2){tag(18,68,177,38,ink);text((kill[11]==='거신'?'거신':kill[11]+'병')+' 처치  ×'+b.kills,106,87,20,gold)}
+ if(!simple870(b)&&!bowHUD849&&!msg&&kill&&kill[8]!==2){tag(18,68,177,38,ink);text(kill[11]+' 처치  ×'+b.kills,106,87,20,gold)}
 }
 
 function shore815(b){
@@ -2612,7 +2612,7 @@ function danger815(b){if(b.over)return;
  g.restore()
  }
 }
-function advice815(b){if(b.over)return b.over===1?['대장 처치','항로를 확보했습니다']:['패배','다시 도전하세요'];
+function advice815(b){if(b.over)return b.over===1?['선장 처치','항로를 확보했습니다']:['패배','다시 도전하세요'];
  var m=b.duel,a=m.attack,h=b.hero,c=b.chief;
  if(b.shield814)return null;
  if(b.run822&&b.run822.shell&&Tide.d(h,b.run822.shell)<96&&(!a||a.due>b.run822.shell.due))return ['적 함선 포격','십자선 밖으로 이동하세요'];
@@ -2626,22 +2626,22 @@ function advice815(b){if(b.over)return b.over===1?['대장 처치','항로를 �
   if(!Tide.danger816(a,h))return ['정밀 회피',a.due-b.t<12?'안전  ·  다음 원 안에서 회피':'원 안에서 금색에 회피하세요'];
   return ['정밀 회피',a.due-b.t<=7?'지금 회피!':'금색으로 바뀔 때 회피하세요']
  }
- if(m.plates&&a&&a.kind===Tide.goal850(m)){if(a.kind===0)return ['내려찍기  ·  정밀 회피',Tide.danger816(a,h)?a.due-b.t<=7?'지금 회피!':'발밑이 금색일 때 회피':'다음 내려찍기 때 원 안에서 회피'];if(a.kind===1)return ['돌진  ·  폭약통 차단',m.throwing?'차단 준비 완료':Tide.keg816(b)?'금색 차단 버튼을 누르세요':'옆으로 회피하세요'];if(a.outer)return ['고리  ·  바깥 탈출',Tide.d(c,h)>=200?'여기서 기다리세요':'대장 반대쪽으로 회피하세요'];return ['고리  ·  중심 점령',Tide.d(c,h)<=82?'이 안에서 공격하세요':'대장에게 바짝 붙으세요']}
+ if(m.plates&&a&&a.kind===Tide.goal850(m)){if(a.kind===0)return ['내려찍기  ·  정밀 회피',Tide.danger816(a,h)?a.due-b.t<=7?'지금 회피!':'발밑이 금색일 때 회피':'다음 내려찍기 때 원 안에서 회피'];if(a.kind===1)return ['돌진  ·  폭약통 차단',m.throwing?'차단 준비 완료':Tide.keg816(b)?'금색 차단 버튼을 누르세요':'옆으로 회피하세요'];if(a.outer)return ['고리  ·  바깥 탈출',Tide.d(c,h)>=200?'여기서 기다리세요':'선장 반대쪽으로 회피하세요'];return ['고리  ·  중심 점령',Tide.d(c,h)<=82?'이 안에서 공격하세요':'선장에게 바짝 붙으세요']}
  var q855=m.cross855;if(q855&&!a&&!b.drill834){if(!q855.pick&&b.t<=q855.end)return ['전리품 하나를 고르세요','이동해서 획득  ·  추가타 또는 반사'];if(q855.pick&&b.t-q855.at<44&&!q855.hit)return q855.pick===1?['승선검 장착','다음 기본 공격에 추가 피해 150']:['선체 방패 장착','첫 방어 시 흡수량의 65% 반사']}
- if(m.leap)return ['대장이 이동합니다','착지 지점을 따라가세요'];
+ if(m.leap)return ['선장이 이동합니다','착지 지점을 따라가세요'];
  if(a){
-  if(a.kind===1)return m.throwing?['폭약통 배치','돌진 경로에서 벗어나세요']:['대장 돌진',Tide.keg816(b)?'옆으로 피하거나 폭약통으로 차단':'화살표를 가로질러 피하세요'];
+  if(a.kind===1)return m.throwing?['폭약통 배치','돌진 경로에서 벗어나세요']:['선장 돌진',Tide.keg816(b)?'옆으로 피하거나 폭약통으로 차단':'화살표를 가로질러 피하세요'];
   if(a.kind===2)return ['고리 공격',Tide.d(c,h)<=82?a.outside826?'안쪽 유지  ·  반격 준비':'안전  ·  계속 공격하세요':Tide.d(c,h)>=200?'안전  ·  안쪽에 들어가면 반격':'청록색 안쪽으로 파고드세요'];
   return Tide.danger816(a,h)?['내려찍기',b.cd[0]?'붉은 원 밖으로 피하세요':a.due-b.t<=7?'지금 회피!':'금색에 회피하면 반격 가능']:['내려찍기',m.attacks===0&&m.route===0?'반격 도전은 원 안에서 회피':'안전합니다  ·  공격하세요']
  }
  if(Tide.ready826(b))return [m.last.perfect?'정밀 회피 성공':m.last.trap?'돌진 차단 성공':'고리 돌파 성공','금색 반격 버튼을 탭하세요'];
  if(m.return826&&b.t-m.return826.t<25&&m.return826.damage)return [names826[b.role]+(m.first826&&m.attacks===1?'  ·  첫 반격 성공':'  ·  반격 성공'),[b.cd[0]?'추격하세요':'회피 재사용 가능',b.power>=100?'필살기 준비 완료':'필살기 충전 +'+m.return826.gain,'빙결 지대 생성',b.follow>b.t?'마무리 버튼으로 추가타':m.return826.heal?'체력 +'+m.return826.heal:'마무리 성공'][b.role]];
- if(b.open814>b.t)return [m.last.trap?'돌진 차단 성공':m.last.perfect?'정밀 회피  ·  피해 2.5배':'빈틈  ·  피해 2배',b.cd[1]?'지금 집중 공격하세요':['돌진 베기  ·  대장에게 돌진','관통 사격  ·  다시 사용 가능','얼음 폭풍  ·  대장에게 설치','흡수 강타  ·  두 번 눌러 마무리'][b.role]];
+ if(b.open814>b.t)return [m.last.trap?'돌진 차단 성공':m.last.perfect?'정밀 회피  ·  피해 2.5배':'빈틈  ·  피해 2배',b.cd[1]?'지금 집중 공격하세요':['돌진 베기  ·  선장에게 돌진','관통 사격  ·  다시 사용 가능','얼음 폭풍  ·  선장에게 설치','흡수 강타  ·  두 번 눌러 마무리'][b.role]];
  if(b.breach&&b.t-b.breach<60)return null;
- if(m.last&&m.last.hit&&b.t-m.last.t<31)return ['대장에게 피격',['원 밖으로 피하세요','진행 방향 옆으로 회피','안쪽은 안전합니다'][m.last.kind]];
+ if(m.last&&m.last.hit&&b.t-m.last.t<31)return ['선장에게 피격',['원 밖으로 피하세요','진행 방향 옆으로 회피','안쪽은 안전합니다'][m.last.kind]];
  if(b.power>=100&&!b.drill834){
   var a=Tide.fin839(b);
-  return [titles839[b.role]+' 준비',a.far?'대장에게 더 가까이':a.bonus?'장거리 강화  ·  지금 발사하세요':b.run822&&b.role===3?'대장이 무방비일 때 보호막 강화':tips839[b.role]]
+  return [titles839[b.role]+' 준비',a.far?'선장에게 더 가까이':a.bonus?'장거리 강화  ·  지금 발사하세요':b.run822&&b.role===3?'선장이 무방비일 때 보호막 강화':tips839[b.role]]
  }
  return null
 }
@@ -2783,17 +2783,17 @@ function netHud836(b){
   var secs=(Math.max(0,remain>0?remain:line.end-b.t)/30).toFixed(1);
   tone=remain>0?'#ffcd55':side?aqua:'#ff8874';
   txt=remain>0?'발동까지 '+secs+'초':'포위선 '+secs+'초';
-  txt+='   ·   '+(side?(threat?'적을 선 위에 유지하세요':'병사를 움직여 적을 가두세요'):threat?(b.cd[0]?'선 밖으로 이동하세요':dodge836(b)?'지금 회피!':'선 밖으로 이동하세요'):b.cd[0]?'선을 피하세요':'회피로 통과하면 기술 충전')
+  txt+='   ·   '+(side?(threat?'적을 선 위에 유지하세요':'선원을 움직여 적을 가두세요'):threat?(b.cd[0]?'선 밖으로 이동하세요':dodge836(b)?'지금 회피!':'선 밖으로 이동하세요'):b.cd[0]?'선을 피하세요':'회피로 통과하면 기술 충전')
   if(!side&&!b.offer&&b.aim836&&threat&&!dodge836(b)){
    var weak=weak837(b);
    if(remain>0&&weak&&Tide.d(weak,b.hero)<=Tide.jobs[b.role][5])txt='발동까지 '+secs+'초   ·   선 이탈 또는 '+Tide.army[weak.kind][0]+' 처치'
   }
  }else if(b.slipped>b.t)txt=side?'돌파 허용   ·   영웅 기술 충전':'돌파 성공   ·   기술 준비'+(b.gain836?'   필살기 +'+b.gain836:'');
  else if(b.caught>b.t){txt=side?'포획 성공   ·   지금 집중 공격하세요':'포획당했습니다   ·   이동 둔화';tone=side?aqua:'#ff9077'}
- else if(b.escape836>b.t)txt=b.broken836?'병사 전사   ·   포위선 해제':side?'포위 종료   ·   적이 빠져나갔습니다':'포위 탈출 성공';
+ else if(b.escape836>b.t)txt=b.broken836?'선원 전사   ·   포위선 해제':side?'포위 종료   ·   적이 빠져나갔습니다':'포위 탈출 성공';
  else if(tap&&tap.k===23){
   var p=tap.pair;
-  txt=b.tieCd>b.t?'포위선 재정비 중':b.energy<2?'지휘력 2 필요':p?Tide.army[p.i][0]+'  +  '+Tide.army[p.j][0]+'   ·   놓아서 연결':!Tide.pair836(b,b.hero)?(b.teams.filter(function(u){return u.hp}).length<2?'먼저 병사 두 명을 소환하세요':'병사 간격을 68~410으로 맞추세요'):'연결할 두 병사 사이로 끌어 놓으세요'
+  txt=b.tieCd>b.t?'포위선 재정비 중':b.energy<2?'지휘력 2 필요':p?Tide.army[p.i][0]+'  +  '+Tide.army[p.j][0]+'   ·   놓아서 연결':!Tide.pair836(b,b.hero)?(b.teams.filter(function(u){return u.hp}).length<2?'먼저 선원 두 명을 보내세요':'선원 간격을 68~410으로 맞추세요'):'연결할 두 선원 사이로 끌어 놓으세요'
  }
  var y=diag&&online?106:79,x=480,best=Infinity;
  [480,230,730].forEach(function(cx){
@@ -2845,7 +2845,7 @@ function hint846(b){
  if(a&&u.hp){
   var can=b.t<a.lock,danger=Tide.danger846(b);
   c=side?aqua:danger?gold:milk;
-  txt=side&&b.receipt847&&waiting847&&!waiting847.state&&screenId==='play'?'노란 점선  ·  변경 요청 중':side?(can?'돌격 카드를 끌어 방향 수정':danger?'진로 고정  ·  영웅 포착':'진로 고정  ·  영웅 이탈'):
+  txt=side&&b.receipt847&&waiting847&&!waiting847.state&&screenId==='play'?'노란 점선  ·  변경 요청 중':side?(can?'돌격수 카드를 끌어 방향 수정':danger?'진로 고정  ·  영웅 포착':'진로 고정  ·  영웅 이탈'):
     danger?(b.cd[0]?'돌격선 밖으로 이동':a.live-b.t<=7?'지금 회피!':'돌격 예고  ·  옆으로 이동'):'돌격선 밖  ·  사거리 유지'
  }else if(p&&b.t-p.t<22)txt=p.n?(side?'돌격 적중  ·  집중 공격':'돌격 피격  ·  이동 둔화'):p.slip?(side?'영웅이 돌파했습니다':'회피 성공  ·  필살기 충전'):side?'돌격 빗나감':'돌격 회피 성공';
  if(!txt)return;
@@ -2963,28 +2963,28 @@ function advice840(b){
  var boss=a&&Tide.danger816(a,h)&&a.due-b.t<=8;
  if(!v){
   if(r.walk845&&b.t-r.half845<32&&!a&&!Tide.ready826(b))return ['폭풍 돛  ·  1 / 2','포격 원을 한 번 더 벗어나세요'];
-  if(r.dashing843&&!boss)return ['폭풍 돛  ·  돌진 중','대장에게 접근합니다'];
+  if(r.dashing843&&!boss)return ['폭풍 돛  ·  돌진 중','선장에게 접근합니다'];
   var shot=r.shot844;
   if(!boss&&Tide.wind843(b)&&(b.role===1||b.role===2)){
    var mark=Tide.storm844(b);
-   return b.role===1?['질풍 화살  ·  '+(mark.far?'장거리 강화':'발사 준비'),mark.far?'돛을 눌러 추가 피해 +90':'거리를 벌리면 피해 +90']:['빙하 낙하',mark.lead?'지금 돛 탭  ·  돌진 예측 +75':b.frost&&Tide.d(c,b.frost)<=b.frost.r?'빙결 지대 안에 적중하면 +75':'대장이 멈췄을 때 돛을 누르세요']
+   return b.role===1?['질풍 화살  ·  '+(mark.far?'장거리 강화':'발사 준비'),mark.far?'돛을 눌러 추가 피해 +90':'거리를 벌리면 피해 +90']:['빙하 낙하',mark.lead?'지금 돛 탭  ·  돌진 예측 +75':b.frost&&Tide.d(c,b.frost)<=b.frost.r?'빙결 지대 안에 적중하면 +75':'선장이 멈췄을 때 돛을 누르세요']
   }
-  if(shot&&!a&&!Tide.ready826(b)&&b.t-shot.due<21)return [shot.bow?'질풍 화살':'빙하 낙하',shot.miss?'빗나감  ·  대장의 이동을 살피세요':shot.damage?(shot.bow?shot.far?'장거리 강화 적중':'화살 적중':shot.lead?'돌진 예측 성공  ·  둔화':shot.shatter?'쇄빙 성공  ·  둔화':'대장 둔화'):shot.bow?'화살 비행 중':'착탄 지점에 대장을 묶으세요'];
-  if(Tide.wind843(b)&&!a)return ['폭풍 돛  ·  돌진 기회','파란 돛 버튼으로 대장에게 돌진'];
+  if(shot&&!a&&!Tide.ready826(b)&&b.t-shot.due<21)return [shot.bow?'질풍 화살':'빙하 낙하',shot.miss?'빗나감  ·  선장의 이동을 살피세요':shot.damage?(shot.bow?shot.far?'장거리 강화 적중':'화살 적중':shot.lead?'돌진 예측 성공  ·  둔화':shot.shatter?'쇄빙 성공  ·  둔화':'선장 둔화'):shot.bow?'화살 비행 중':'착탄 지점에 선장을 묶으세요'];
+  if(Tide.wind843(b)&&!a)return ['폭풍 돛  ·  돌진 기회','파란 돛 버튼으로 선장에게 돌진'];
    if(a)return null;
   if(r.ride843&&r.ride843.damage&&b.t-r.ride843.t<24&&!Tide.ready826(b))return ['폭풍 돛 적중','돌진 피해 '+r.ride843.damage];
    if(r.cut840&&b.t-r.cut840.t<24&&!boss&&!Tide.ready826(b))return ['포격 차단 성공','관통 사격 적중  ·  포격 취소'];
-  if(r.blast&&r.blast.bait&&b.t-r.blast.t<25&&!boss&&!Tide.ready826(b))return ['포격 유인 성공','대장에게 '+r.blast.bait+' 피해'];
+  if(r.blast&&r.blast.bait&&b.t-r.blast.t<25&&!boss&&!Tide.ready826(b))return ['포격 유인 성공','선장에게 '+r.blast.bait+' 피해'];
   return null
  }
  var left=v.due-b.t,inside=Tide.d(v,h)<96,marked=!c.inv&&Tide.d(v,c)<96;
  if(boss&&a.due<v.due)return null;
  if(!inside&&(a||Tide.ready826(b)))return null;
  if(r.sails843&&inside&&!b.cd[0]&&!h.roll&&!boss)return ['폭풍 돛  ·  포격 회피',left<=9?'지금 회피 후 돛 탭!':'금색에 회피하면 돛 충전'];
- var title=marked?'대장 포착  ·  유인 기회':'함선 포격';
+ var title=marked?'선장 포착  ·  유인 기회':'함선 포격';
  if(Tide.stop840(b)&&!b.cd[1]&&!Tide.ready826(b))return [title,r.sails843?'포격 차단 후 파란 돛 탭':b.cd[0]?'관통 사격으로 포격 차단':'포격 차단 또는 원 밖으로 회피'];
  if(!inside&&r.sails843&&!marked)return [title,r.walk845?'원 밖을 유지하면 돛 충전':'원 밖을 유지하면 돛 절반 충전'];
- if(!inside)return [title,marked?'대장 포착  ·  원 밖을 유지하세요':'원 밖입니다  ·  여기서 공격하세요'];
+ if(!inside)return [title,marked?'선장 포착  ·  원 밖을 유지하세요':'원 밖입니다  ·  여기서 공격하세요'];
  if(h.roll)return [title,'포격 원 밖으로 이동 중'];
  var p=Tide.exit840(b);
  return [title,dodge840(b)?'지금 회피!':p&&p.clear?(b.cd[0]?'민트 화살표 쪽으로 이동':'화살표로 이동 · 금색에 회피'):'포격 원 밖으로 피하세요']

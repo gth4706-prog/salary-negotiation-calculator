@@ -3,18 +3,18 @@ var Tide=(function(){
 var jobs=[
  ['파도 검사','회전 베기','주변의 적을 밀어내며 피해를 줍니다','근접  ·  세 번째 공격이 강해집니다',520,112,20,15],
  ['갈매기 궁수','관통 사격','조준한 방향으로 적을 꿰뚫습니다','원거리  ·  거리를 벌려 연속 사격',378,276,14,16],
- ['서리 마도사','얼음 폭풍','표적 주변에 피해를 주고 둔화시킵니다','광역  ·  기본 공격도 주변에 적중',402,215,21,23],
- ['닻 권투가','흡수 강타','가까운 적을 강타하고 체력을 회복합니다','근접  ·  빠른 연타와 체력 회복',545,92,13,10],
- ['돌격 대장','총돌격','아군 전원이 영웅을 향해 돌진합니다','기동  ·  돌진 중 첫 충돌로 피해',365,138,18,32],
- ['철갑 대장','철벽 진형','잠시 아군이 받는 피해를 절반으로 줄입니다','방어  ·  체력이 가장 높은 대장',435,110,18,35],
- ['의무 대장','긴급 치료','대장 최대 86 · 병사마다 최대 51 회복','지원  ·  부대가 쓰러지기 전에 치료',338,175,13,34],
- ['화산 대장','연쇄 폭발','영웅 주변에 세 번 폭발을 일으킵니다','지역 장악  ·  적의 퇴로를 차단',326,210,18,34]
+ ['서리 마법사','얼음 폭풍','표적 주변에 피해를 주고 둔화시킵니다','광역  ·  기본 공격도 주변에 적중',402,215,21,23],
+ ['갑판 격투가','흡수 강타','가까운 적을 강타하고 체력을 회복합니다','근접  ·  빠른 연타와 체력 회복',545,92,13,10],
+ ['돌격 선장','총돌격','아군 전원이 영웅을 향해 돌진합니다','기동  ·  돌진 중 첫 충돌로 피해',365,138,18,32],
+ ['철갑 선장','철벽 진형','잠시 아군이 받는 피해를 절반으로 줄입니다','방어  ·  체력이 가장 높은 선장',435,110,18,35],
+ ['구조 선장','긴급 치료','선장 최대 86 · 선원마다 최대 51 회복','지원  ·  선원들이 쓰러지기 전에 치료',338,175,13,34],
+ ['화약 선장','연쇄 폭발','영웅 주변에 세 번 폭발을 일으킵니다','지역 장악  ·  적의 퇴로를 차단',326,210,18,34]
 ];
 function d(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
 function bound(a,l,h){return Math.min(h,Math.max(l,a))}
 function unit(id,x,y,m){return {id:id,x:x,y:y,hp:m,max:m,dx:0,dy:0,atk:0,wind:0,stun:0,slow:0,hit:0,sw:0,mark:0}}
 var army=[
- ['방패',3,235,87,11,33],['돌격',2,129,81,12,25],['사수',3,125,204,10,35],['치유',4,115,154,5,46],['거신',8,488,141,31,39]
+ ['방패수',3,235,87,11,33],['돌격수',2,129,81,12,25],['활잡이',3,125,204,10,35],['의무관',4,115,154,5,46],['거인',8,488,141,31,39]
 ];
 var talents=[
  [['쌍날','공격 +16%'],['갑각','피해 −22%'],['바람','공속 +25%']],
@@ -970,7 +970,7 @@ if(!s.trip){
  if(!hero){s.chain=s.chainEnd>s.t?s.chain+1:1;s.chainEnd=s.t+45;s.chainDmg=s.chain===1?n:s.chainDmg+n;s.best=Math.max(s.best||0,s.chain)}
  s.fx.push([++s.seq,s.t,Math.round(a.x),Math.round(a.y),Math.round(u.x),Math.round(u.y),n,heavy?1:0,u.id,style||0]);
  if(!s.hunt814&&!u.hp)s.fx[s.fx.length-1].push(1);
- if(s.hunt814){var fx=s.fx[s.fx.length-1];fx.push(!u.hp?1:0,u===s.chief?'대장':hero?'나':army[u.kind][0],a.id);if(fixed855)fx[14]=fixed855;s.events814.push(fx);if(s.events814.length>24)s.events814.shift()}
+ if(s.hunt814){var fx=s.fx[s.fx.length-1];fx.push(!u.hp?1:0,u===s.chief?'선장':hero?'나':army[u.kind][0],a.id);if(fixed855)fx[14]=fixed855;s.events814.push(fx);if(s.events814.length>24)s.events814.shift()}
  if(!u.hp&&hero&&s.trip&&s.trip.reserve){
  var a2=s.trip;a2.reserve=false;a2.wave=2;a2.land=s.t+90;a2.flank857=s.role===1||s.role===2;if(a2.f>=4)route858(s,a2);
  u.hp=u.max;u.x=152;u.y=a2.lane;u.inv=90;u.stun=90;u.roll=u.wind=u.counter=0;u.dx=u.dy=0;u.atk=90;u.fall=0;
@@ -978,7 +978,7 @@ if(!s.trip){
  a2.w=[];a2.next=a2.land+60;
  return n
  }
- if(!u.hp&&(hero||u===s.chief)){s.over=hero?2:1;s.reason=hero?'영웅 격파':'적 대장 격파'}
+ if(!u.hp&&(hero||u===s.chief)){s.over=hero?2:1;s.reason=hero?'영웅 격파':'적 선장 격파'}
  return n
 }
 function facing(s,x,y,k){
@@ -1472,7 +1472,7 @@ function step(s){
   if(s.fleet866&&dealt869&&b[8]){review869(s)[3+b[8]]++;if(s.over)close869(s)}
  }return false});
  if(!s.over&&s.duel&&s.t>=s.trip.limit){s.over=2;s.reason='시간 초과';return}
- if(!s.over&&s.t>=(s.fleet866?2790:2700)){close869(s);if(!s.trip)s.film854=ledger854.get(s)||[0,0,0,0,0,0,0];s.over=h.hp/h.max>c.hp/c.max?1:2;s.reason=h.hp/h.max===c.hp/c.max?'동률 · 대장 방어 성공':'남은 체력 비율 판정'}
+ if(!s.over&&s.t>=(s.fleet866?2790:2700)){close869(s);if(!s.trip)s.film854=ledger854.get(s)||[0,0,0,0,0,0,0];s.over=h.hp/h.max>c.hp/c.max?1:2;s.reason=h.hp/h.max===c.hp/c.max?'동률 · 선장 방어 성공':'남은 체력 비율 판정'}
 }
 function sweep836(s,hard){
  var h=s.hero,line=s.snare,u=s.teams[line.i],v=s.teams[line.j];
@@ -1570,7 +1570,7 @@ var Sea=(function(){
 var names=['갑각왕 크라비','밀림의 여왕','유령 선장','심해의 문어','타락한 영웅','폭풍의 군주','빙결의 제독','용암의 거인','불멸의 해적왕','태초의 황금알'];
 var islands=['가위바위 항구','가시덩굴 숲','안개의 만','침몰한 성','검은 등대','돌풍 해협','유리 빙하','붉은 화구','망자의 왕좌','태초의 둥지'];
 var story=['항구의 닻줄이 밤마다 잘린다. 모래 속을 살펴라.','덩굴이 뱃길을 집어삼켰다. 독꽃이 피기 전에 건너라.','사라진 배의 종소리가 안개 속에 울린다.','바다 밑에서 솟은 성벽 사이로 촉수가 보인다.','등대 위에 너와 같은 얼굴의 그림자가 서 있다.','바람의 눈을 찾아 번개 사이를 가로질러라.','얼어붙은 함대가 마지막 신호를 보냈다.','검은 모래가 끓어오른다. 화구에서 벗어나라.','왕관이 두 번째 심장을 숨기고 있다.','바다의 첫 생명이 눈을 뜬다. 세 번의 변화를 견뎌라.'];
-var rule=['전선 돌파','돌격대','원거리 매복','철갑 진형','정예 습격','치유 부대','포격전','속전속결','폭주','섬의 주인'];
+var rule=['전선 돌파','돌격대','원거리 매복','철갑 진형','정예 습격','의무선','포격전','속전속결','폭주','섬의 주인'];
 var color=['#ee6347','#55bc77','#9697c9','#955ac1','#4269a6','#36bcd5','#9ce1ed','#e64b32','#663b66','#ffcf52'];
 function setup(s,k,f){
  var n=(f-1)%100+1,b=Math.floor((n-1)/10),j=n%10,foe=k?s.hero:s.chief;
@@ -1772,15 +1772,15 @@ var Formation=(function(){
   if(!enabled(s)||s.trip.land>s.t||s.trip.crab&&s.trip.crab.due)return fallback;
   var p=s.teams[0],m=s.teams[2],ranged=s.role===1||s.role===2;
   if(aim===5&&ranged)return '적과 아군 사이에 배치';
-  if(aim===7)return '사수는 후방에 배치';
+  if(aim===7)return '활잡이는 후방에 배치';
   if(aim>=0)return fallback;
   if(s.t-p.blockTick<21)return '방패로 원거리 피해 감소';
   if(m.hp&&s.t-m.aimShot<22)return '조준 명중  ·  피해 +30%';
   if(selected===11&&ranged)return '적과 아군 사이로 이동';
   if(selected===13)return m.braced?'조준 완료  ·  사거리 310':'0.8초 정지하면 조준';
   if(!s.calls||selected!==4&&selected!==10)return fallback;
-  if(m.hp&&p.hp&&s.t<245&&ranged)return '집결  ·  방패 앞, 사수 뒤';
-  if(m.hp&&s.t<220)return '사수 0.8초 정지 시 조준';
+  if(m.hp&&p.hp&&s.t<245&&ranged)return '집결  ·  방패수 앞, 활잡이 뒤';
+  if(m.hp&&s.t<220)return '활잡이 0.8초 정지 시 조준';
   if(p.hp&&ranged&&s.t<220)return '집결로 후방 보호';
   return fallback
  }

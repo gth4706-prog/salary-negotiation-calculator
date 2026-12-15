@@ -307,8 +307,53 @@ function valid866(a){
  for(var i=0;i<5;i++)if(a[i]!== (a[i]|0)||a[i]<0||a[i]>=12||a.indexOf(a[i])!==i)return false;
  return true
 }
-function deploy866(s,a,allowBrace){
+function wing901(a){
+ return Math.abs(point884(a[2]).y-point884(a[3]).y)>=192
+}
+// Steer within the old travel budget. A stationary unit can peel away at walking speed.
+function flank901(s,u,x,y){
+ var c=s.chief,h=s.hero,k=u.kind,other=s.teams[k===2?3:2];
+ if(!other.hp||u.rush||u.wind||u.stun||u.mark||k===3&&s.herb882&&s.herb882.due)return;
+ var sign=point884(s.fleet866[k]).y<228?-1:1;
+ var gap=(u.y-c.y)*sign;
+ if(d(h,c)<160||d(h,u)<120||gap>=90||k===3&&d(u,c)>155||k===2&&d(u,h)>247)return;
+ var dx=u.x-x,dy=u.y-y,step=Math.hypot(dx,dy),push=Math.min(u.slow?.6:1.35,90-gap);
+ if(sign*dy>=push)return;
+ u.x=x;u.y=y;move(u,dx,dy+sign*push,Math.max(step,push))
+}
+
+
+// One target list drives both the fleet skill preview and damage.
+function aim901(s,x,y){
+ var h=s.hero,t=nearest(s),r=s.role,list=targets(s);
+ x=Math.round(x);y=Math.round(y);
+ var len=Math.hypot(x,y),manual=!!s.aim901&&len>=7,v=facing(s,x,y,2);
+ var p={x:h.x,y:h.y,r:[161,430,124,144][r],ids:[],dx:v.x,dy:v.y,manual:manual};
+ if(r===2){
+  if(manual){
+   var dist=319*Math.min(1,len/36);
+   p.x=bound(h.x+v.x*dist,95,865);p.y=bound(h.y+v.y*dist,100,351)
+  }else{
+   p.x=t.x;p.y=t.y;if(d(h,t)>=320)return p
+  }
+ }
+ if(r===3&&manual){
+  var best=0;t=null;
+  list.forEach(function(u){
+   var l=d(h,u),z=((u.x-h.x)*v.x+(u.y-h.y)*v.y)/(l||1);
+   if(!u.inv&&l<144&&z>best){t=u;best=z}
+  })
+ }
+ list.forEach(function(u){
+  if(u.inv)return;
+  if(r===0?d(h,u)<161:r===1?inline(h,u,v):r===2?d(p,u)<124:u===t&&d(h,u)<144)p.ids.push(u.id)
+ });
+ return p
+}
+
+function deploy866(s,a,allowBrace,modern){
  if(!valid866(a)||s.t||s.fleet866||s.trip)return false;
+ if(modern!==false){s.aim901=true;if(wing901(a))s.wing901=true}
  if(allowBrace!==false&&line900(a))s.brace900=true;
  s.fleet866=a.slice();s.intro866=90;s.energy=20;s.hero.x=173;s.hero.field866=1;
  a.forEach(function(cell,i){
@@ -1408,9 +1453,10 @@ function order(s,side,a,auto866){
  s.sweep={x:ox,y:oy,tx:h.x,ty:h.y,t:s.t}
  }
  if(ult){if(d(h,t)>355){s.miss=s.t+22;return}toward(h,t,Math.max(0,Math.min(188,d(h,t)-60)))}
+ var aimed901=s.aim901&&!ult?aim901(s,x,y):null;
  targets(s).forEach(function(b){
  var l=d(b,h);
- var ok=ult?l<178:r===0?l<(sweep?214:161):r===1?shot?shot.ids.indexOf(b.id)>=0:inline(h,b,v):r===2?d(t,b)<124&&d(h,t)<320:b===t&&l<144;
+ var ok=ult?l<178:aimed901?aimed901.ids.indexOf(b.id)>=0:r===0?l<(sweep?214:161):r===1?shot?shot.ids.indexOf(b.id)>=0:inline(h,b,v):r===2?d(t,b)<124&&d(h,t)<320:b===t&&l<144;
  if(ok){n+=hurt(s,b,h,ult?78:sweep?66:[47,58,42,64][r],true,ult?6:sweep?7:r+1);if(r===2)b.slow=70}
  });
  if(shot&&n&&stop840(s)&&shot.ids.indexOf(s.chief.id)>=0){
@@ -1424,6 +1470,7 @@ function order(s,side,a,auto866){
  s.arrow={x:h.x,y:h.y,dx:shot.x,dy:shot.y,t:s.t,reward:shot.reward};
  if(shot.reward)s.refund=s.t+30
  }
+ if(aimed901&&r===2&&n)s.ice901=[s.t,aimed901.x,aimed901.y];
  if(n){h.sw=8;h.special817=s.t;if(ult){s.power=0;h.inv=8}else{s.cd[1]=[113,105,126,115][r];if(r===3)h.hp=Math.min(h.max,h.hp+recovery882(s,24))}}else s.miss=s.t+22
  if(n&&shot&&shot.reward)s.cd[1]=60
  if(n&&shot&&!s.shield814&&!s.over&&s.duel&&!s.duel.elite&&!s.run822&&!s.drill834&&shot.ids.indexOf(s.chief.id)>=0&&!s.duel.attack&&!s.duel.leap&&d(h,s.chief)<150){
@@ -1519,6 +1566,7 @@ function step(s){
  if(s.path[1]===0)a.forEach(function(u){if(u!==t&&d(t,u)<166)hurt(s,u,h,9,false)});if(s.role===2)a.forEach(function(u){if(u!==t&&d(t,u)<88)hurt(s,u,h,10,false)})
  }
  if(s.over)return;
+ var wings=s.wing901?[s.teams[2].x,s.teams[2].y,s.teams[3].x,s.teams[3].y]:null;
  a.forEach(function(u){
  if(!u.hp||s.over||u.stun)return;
  if(s.duel&&s.duel.disc862&&u===s.teams[0]&&!s.duel.disc862.end)return;
@@ -1552,6 +1600,11 @@ function step(s){
  if(d(u,dest)>(u.mark?2:u.braced?m[5]:m[5]*.68))toward(u,dest,speed825(u,c)*(u.mark?1.5:1));
  if(!(s.trip&&s.trip.crab&&!s.trip.k&&(s.trip.crab.due||s.trip.crab.ready856>s.t||s.trip.crab.shot856||s.trip.crab.next-s.t<17))&&(!s.deck827||!s.deck827.anchor&&!s.blasts.length&&!s.trip.w.length&&(!s.deck827.at||s.t-s.deck827.at>9))&&(!u.mark||d(u,dest)<10)&&!u.atk&&d(h,u)<=m[5]&&!(s.hunt814&&s.trip.f===1&&u===c)){u.ax=h.x;u.ay=h.y;u.wind=s.windTicks||10;u.rad=u.id===2?76:u.kind===4?116:70}
  });
+ if(wings&&!s.over)for(var idx=2;idx<=3;idx++){
+  var wing=s.teams[idx];
+  if(wing.hp&&s.t>=90+bound((point884(s.fleet866[idx]).x-480)/111,0,3)*35)flank901(s,wing,wings[idx*2-4],wings[idx*2-3])
+ }
+ if(s.ice901&&s.t-s.ice901[0]>=12)delete s.ice901;
  a.forEach(function(u,i){[h].concat(a.slice(0,i)).forEach(function(v){if(!u.line846&&!(s.duel&&u===c&&s.duel.attack)&&d(u,v)<49)move(u,(u.x-v.x)||1,u.y-v.y,4)})});
  if(s.aid838&&s.t-s.aid838[0]>=32)delete s.aid838;
  if(s.tactics){net817(s);if(s.over)return}
@@ -1656,7 +1709,7 @@ function copy868(s){
  if(reviews869.has(s))reviews869.set(copy,reviews869.get(s).slice());
  return copy
 }
-return {line900:line900,brace900:brace900,point884:point884,pack884:pack884,col884:col884,herb882:herb882,intercept881:intercept881,copy868:copy868,pattern867:pattern867,gold866:gold866,target866:target866,deploy866:deploy866,valid866:valid866,grip864:grip864,runner859:runner859,post857:post857,holds857:holds857,dodge854:dodge854,challenge850:challenge850,goal850:goal850,bow849:bow849,lane846:lane846,danger846:danger846,storm844:storm844,wind843:wind843,link842:link842,stop840:stop840,exit840:exit840,fin839:fin839,medic838:medic838,pair836:pair836,window863:window863,threat827:threat827,ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
+return {aim901:aim901,wing901:wing901,line900:line900,brace900:brace900,point884:point884,pack884:pack884,col884:col884,herb882:herb882,intercept881:intercept881,copy868:copy868,pattern867:pattern867,gold866:gold866,target866:target866,deploy866:deploy866,valid866:valid866,grip864:grip864,runner859:runner859,post857:post857,holds857:holds857,dodge854:dodge854,challenge850:challenge850,goal850:goal850,bow849:bow849,lane846:lane846,danger846:danger846,storm844:storm844,wind843:wind843,link842:link842,stop840:stop840,exit840:exit840,fin839:fin839,medic838:medic838,pair836:pair836,window863:window863,threat827:threat827,ready826:ready826,speed825:speed825,slots825:slots825,project824:project824,pursuit822:pursuit822,crew819:crew819,traits819:traits819,seal818:seal818,danger816:danger816,keg816:keg816,segment816:segment816,hunt814:hunt814,twins:twins,reticle88:reticle88,plan:plan,aim:aim,grantRiposte:grantRiposte,threshold:threshold,strike:hurt,army:army,talents:talents,make:make,step:step,order:order,bot:bot,d:d,jobs:jobs,nearest:nearest}
 })();
 
 var Sea=(function(){

@@ -1738,6 +1738,7 @@ function sweep836(s,hard){
  })
 }
 function bot(s,side,hard){if(s.over||s.intro866||s.fleet866&&side)return;
+ if(hard===2&&s.fleet866&&!side)hard=false;
  if(side&&s.hunt814&&s.trip.f===1)return;
  if(s.t%(hard?5:s.fleet866?7:11))return;
  if(side&&s.trip&&s.trip.k&&s.trip.port859&&!s.trip.port859.end){

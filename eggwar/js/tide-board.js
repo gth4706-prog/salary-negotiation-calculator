@@ -897,27 +897,59 @@ function fighter(u,b){
 }
 // Rendering only: deterministic stride, contact and damage history for seven actors.
 var footwork={};
+// Face the most recent swing during recovery, then track a nearby opponent.
+// Direction affects the atlas cycle only, never hero controls or targeting.
+function face949(u,b,a){
+ if(u!==b.hero||!(b.fleet866||b.duel)||b.over||b.intro866||!u.hp||u.roll||u.stun||u.rush||b.lunge)return null;
+ if(!side&&screenId==='play'){
+  if(cast&&!cast.cancel&&Math.abs(cast.dx)>6)return cast.dx<0;
+  if(fire88&&Math.abs(fire88.dx)>6)return fire88.dx<0
+ }
+ if(b.direct&&b.stroke&&b.t>=b.stroke.t&&b.t-b.stroke.t<10&&Math.abs(b.stroke.x)>.12)return b.stroke.x<0;
+ var chosen=null;
+ for(var j=b.fx.length-1;j>=0;j--){
+  var f=b.fx[j],age=b.t-f[1];
+  if(age<0||age>=10||f[8]===3||f[14]||f[13]||f[12]!=null&&f[12]!==u.id||!f[6])continue;
+  if(!chosen||f[1]>chosen[1]||f[1]===chosen[1]&&(f[9]===11||chosen[9]!==11&&f[6]>chosen[6]))chosen=f
+ }
+ if(chosen&&Math.abs(chosen[4]-chosen[2])>5)return chosen[4]<chosen[2]
+ if(b.direct)return null;
+ var t=Tide.nearest(b);
+ if(!t||!t.hp||Tide.d(u,t)>Tide.jobs[b.role][5]+20)return null;
+ return Math.abs(t.x-u.x)<12?a.left:t.x<u.x
+}
+function drive949(b){
+ var h=b.hero;
+ if(calm||!h.hp||h.hit||h.roll||h.stun||h.rush||b.lunge||b.over||b.intro866||!h.sw||!(b.fleet866||b.duel))return null;
+ var m=move917(b);
+ if(!m||m.skill||m.age>=6||m.l<8)return null;
+ var p=m.age/6,k=1-p,reach=[3.5,-2.7,-2.1,4.2][b.role]*(m.f[7]?1.35:1);
+ var dist=reach*(p<.18?.65+.35*Math.sin(p/.18*1.5708):k*k/.6724);
+ return {x:Math.cos(m.angle)*dist,y:Math.sin(m.angle)*dist*.68}
+}
 function stridePose(u,b,slot,scale,dx){
  var a=footwork[slot],dt=a?b.t-a.t:0;
  if(!a||dt<0||dt>12||b.t===0||(!a.alive&&u.hp)){
   a=footwork[slot]={x:u.x,y:u.y,t:b.t,phase:0,last:-99,left:dx<0,sw:0,land:-99,chip:-99,roll:-99};
   dt=0
  }
- var vx=u.x-a.x,vy=u.y-a.y,len=Math.hypot(vx,vy),target=dx<0;
+ var vx=u.x-a.x,vy=u.y-a.y,len=Math.hypot(vx,vy),target=dx<0,face=face949(u,b,a);
  if(dt>0){
   if(len>.12&&len<dt*13&&!u.stun&&u.hp&&!u.roll){
    if(Math.abs(vx)>.4&&!u.sw&&!u.wind)a.left=vx<0;
-   var step=a.phase+len/(76*scale*145/162);
+   var reverse=face!=null&&Math.abs(vx)>len*.35&&face!==(vx<0);
+   var step=a.phase+(reverse?-len:len)/(76*scale*145/162);
    if(!calm&&!u.sw&&!u.wind&&Math.floor(step*2)!==Math.floor(a.phase*2)&&b.t-a.land>=4){
     a.land=b.t;a.px=u.x-vx*.42+(Math.floor(step*2)%2?7:-7)*scale;
     a.py=u.y+18;if(slot>=8){if(!a.steps)a.steps=[];a.steps.push({x:a.px,y:a.py,r:Math.atan2(vy,vx),t:b.t});if(a.steps.length>6)a.steps.shift()}a.drift=-vx/len
    }
-   a.phase=step%1;a.last=b.t
+   a.phase=step<0?step-Math.floor(step):step%1;a.last=b.t
   }else if(b.t-a.last>2&&Math.abs(dx)>5)a.left=target;
   if(u.sw||u.wind)a.left=target;
-  if(u.sw>a.sw)a.start=b.t;
+  if(u.sw>a.sw)a.start=b.t-Math.max(0,6-u.sw);
   a.sw=u.sw;a.t=b.t;a.x=u.x;a.y=u.y
  }
+ if(face!=null)a.left=face;
  if(u.roll&&u.hp){
   a.roll=b.t;a.rx=u.rx||0;a.ry=u.ry||0;
   if(Math.abs(a.rx)>.1)a.left=a.rx<0
@@ -1029,6 +1061,7 @@ function unitArt(u,b){
  }
  if(!dead&&u.id===b.lock)oval(u.x,u.y+16,35,13,null,ink,3);
  if(!dead&&(u.inv||(!main&&b.guard&&!b.fleet866)))oval(u.x,u.y-3,37,40,'#38b6ff28',blue,3);
+ var drive=main&&drive949(b);
  var change=dead||push||lean;
  if(change){
   g.save();g.translate(u.x+rx,u.y+18+ry);
@@ -1045,10 +1078,11 @@ function unitArt(u,b){
   }
   g.translate(-u.x,-u.y-18)
  }
+ 
  if(boss)beast(u,b);
  else if(leader)modelPose(u.x,u.y+18,sz,a.left,b.cap,pose823(b,u,a),paint.captains);
  else if(u.fused&&painted('giants'))modelPose(u.x,u.y+18,.86,a.left,[3,5,9,6,10,12].indexOf(u.fused),a.pose,paint.giants);
- else if(painted('mates'))modelPose(u.x,u.y+18,sz,a.left,kind,a.pose);
+ else if(painted('mates'))modelPose(u.x,u.y+18,sz,a.left,kind,a.pose,null,drive);
  else{
   oval(u.x,u.y+17,main||chief?32:21,10,'#89562266');
   pirate(u.x,u.y,sz,chief||u.kind===4,a.left,b.t-a.last<2?a.phase*6.283:0,u.sw||0,kind)

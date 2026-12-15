@@ -84,15 +84,37 @@ function receive(m,path){if(!m||dead)return;if(m.sig){signal(m.sig);return}
  if(m.pong){echo895(m.pong,path);return}
  emit('data',m,path)
 }
+// A late /ice reply may arrive after STUN has started. Keep the same
+// SCTP channel. Only the offerer may restart ICE, at most once per room.
+var late953=false,asked953=false,restarted953=false,stable953=false,permit953=false;
+function connected953(){
+ return dead||!pc||bypass820||dc&&dc.readyState==='open'||pc.connectionState==='connected'||pc.iceConnectionState==='connected'||pc.iceConnectionState==='completed'
+}
+function recover953(){
+ if(!host||!stable953||!permit953||restarted953||!(asked953||late953)||connected953()||pc.signalingState!=='stable')return;
+ restarted953=true;
+ pc.createOffer({iceRestart:true}).then(function(s){
+  if(connected953())return;
+  return describe(s)
+ }).catch(ignore)
+}
+function lateIce953(data){
+ if(connected953()||!pc.setConfiguration||!data||!Array.isArray(data.iceServers))return;
+ if(!data.iceServers.some(function(s){return s&&[].concat(s.urls).some(function(u){return /^turns?:/i.test(u)})}))return;
+ try{pc.setConfiguration({iceServers:data.iceServers,iceTransportPolicy:forceTurn?'relay':'all'})}catch(e){return}
+ late953=true;
+ if(host)recover953();else relay({sig:{late953:true}})
+}
 function signal(a){
  if(onlyWS)return;
  if(!pc||!ice){queue.push(a);return}
+ if(a.late953===true){if(host){asked953=true;recover953()}return}
  if(a.c){if(remote)pc.addIceCandidate(a.c).catch(ignore);else buffer.push(a.c);return}
  if(!a.s||a.s.type!==(host?'answer':'offer'))return;
- pc.setRemoteDescription(a.s).then(function(){remote=true;buffer.forEach(function(c){pc.addIceCandidate(c).catch(ignore)});if(!host)return pc.createAnswer().then(describe)}).catch(ignore)
+ remote=false;pc.setRemoteDescription(a.s).then(function(){if(dead)return;remote=true;buffer.splice(0).forEach(function(c){pc.addIceCandidate(c).catch(ignore)});if(!host)return pc.createAnswer().then(describe);stable953=true;recover953()}).catch(ignore)
 }
 function ignore(){}
-function describe(s){return pc.setLocalDescription(s).then(function(){relay({sig:{s:s}})})}
+function describe(s){if(dead)return;return pc.setLocalDescription(s).then(function(){if(!dead)relay({sig:{s:s}})})}
 function direct841(m){
  if(dead||!dc||dc.readyState!=='open'||dc.bufferedAmount>16384)return false;
  try{dc.send(JSON.stringify(m));return true}catch(e){return false}
@@ -100,7 +122,9 @@ function direct841(m){
 function bind(c){dc=c;c.onmessage=function(e){var m;try{m=JSON.parse(e.data)}catch(e2){return}if(m&&m.test841){if(c===dc)emit('probe841',m);return}if(c===dc)receive(m,"RTC")};c.onopen=function(){if(!bypass820){emit('path','RTC');inspect820()}};c.onclose=function(){emit('path','WS')}}
 function connect(){
  if(setting||onlyWS||!window.RTCPeerConnection)return;setting=true;
- Promise.race([fetch(base+'/ice',{cache:'no-store',headers:ticket?{Authorization:'Bearer '+ticket}:{}}).then(function(r){return r.json()}).catch(ignore),new Promise(function(done){setTimeout(done,1250)})]).then(function(data){
+ var request953=fetch(base+'/ice',{cache:'no-store',headers:ticket?{Authorization:'Bearer '+ticket}:{}}).then(function(r){return r.json()}).catch(ignore);
+ var timeout953={};
+ Promise.race([request953,new Promise(function(done){setTimeout(function(){done(timeout953)},1250)})]).then(function(data){
  if(dead)return;
  // Use the same public STUN fallback as arena-room when the ticket response
  // is late. Never invent TURN credentials, retry issuance, or override relay-only.
@@ -109,6 +133,8 @@ function connect(){
  pc=new RTCPeerConnection({iceServers:servers,iceTransportPolicy:forceTurn?'relay':'all'});
  pc.onicecandidate=function(e){if(e.candidate)relay({sig:{c:e.candidate}})};
  pc.ondatachannel=function(e){bind(e.channel)};
+ if(data===timeout953)request953.then(lateIce953).catch(ignore);
+ if(host)setTimeout(function(){permit953=true;recover953()},forceTurn?0:3000);
  ice=true;queue.forEach(signal);queue=[];
  if(host){bind(pc.createDataChannel('tide',{ordered:false,maxRetransmits:0}));return pc.createOffer().then(describe)}
  }).catch(ignore)

@@ -1500,8 +1500,9 @@ function order(s,side,a,auto866){
  s.arrow={x:h.x,y:h.y,dx:shot.x,dy:shot.y,t:s.t,reward:shot.reward};
  if(shot.reward)s.refund=s.t+30
  }
+ if(aimed901&&r===1&&n)s.bow917=[s.t,Math.round(aimed901.dx*1000),Math.round(aimed901.dy*1000)];
  if(aimed901&&r===2&&n)s.ice901=[s.t,aimed901.x,aimed901.y];
- if(n){h.sw=8;h.special817=s.t;if(ult){s.power=0;h.inv=8}else{s.cd[1]=[113,105,126,115][r];if(r===3)h.hp=Math.min(h.max,h.hp+recovery882(s,24))}}else s.miss=s.t+22
+ if(n){h.sw=8;h.special817=s.t;if(ult){s.power=0;h.inv=8}else{s.cd[1]=[113,105,126,115][r];if(r===3){var prior917=h.hp;h.hp=Math.min(h.max,h.hp+recovery882(s,24));if(h.hp>prior917&&(s.duel||s.fleet866))s.drain917=[s.t,h.hp-prior917]}}}else s.miss=s.t+22
  if(n&&shot&&shot.reward)s.cd[1]=60
  if(n&&shot&&!s.shield814&&!s.over&&s.duel&&!s.duel.elite&&!s.run822&&!s.drill834&&shot.ids.indexOf(s.chief.id)>=0&&!s.duel.attack&&!s.duel.leap&&d(h,s.chief)<150){
   s.duel.repel855={t:s.t,x:s.chief.x,y:s.chief.y,dx:shot.x,dy:shot.y};
@@ -1532,7 +1533,7 @@ function order(s,side,a,auto866){
  }}
 function step(s){
  if(s.over)return;
- s.t++;if(s.r893&&s.t>=s.hit866)delete s.r893;if(s.intro866){s.intro866--;return}if(s.fleet866)fleetTick866(s);if(s.chief.evade854<s.t)delete s.chief.evade854;if(s.trip){Sea.tick(s);if(s.over)return}s.teams.forEach(function(u){if(u.evade854<s.t)delete u.evade854;if(u.fall)u.fall--});phase(s);s.fx=s.fx.filter(function(f){return s.t-f[1]<15});
+ s.t++;if(s.bow917&&s.t-s.bow917[0]>=10)delete s.bow917;if(s.drain917&&s.t-s.drain917[0]>=18)delete s.drain917;if(s.r893&&s.t>=s.hit866)delete s.r893;if(s.intro866){s.intro866--;return}if(s.fleet866)fleetTick866(s);if(s.chief.evade854<s.t)delete s.chief.evade854;if(s.trip){Sea.tick(s);if(s.over)return}s.teams.forEach(function(u){if(u.evade854<s.t)delete u.evade854;if(u.fall)u.fall--});phase(s);s.fx=s.fx.filter(function(f){return s.t-f[1]<15});
  if(s.trip&&s.trip.k){rendezvous819(s);pulse819(s);cover857(s);harbor859(s);if(s.over)return}
  var h=s.hero,c=s.chief,j=jobs[s.role],a=targets(s),t=nearest(s),i;
  for(i=0;i<4;i++)if(s.cd[i])s.cd[i]--;

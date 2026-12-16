@@ -1080,7 +1080,7 @@ function stridePose(u,b,slot,scale,dx){
  }
  a.alive=!!u.hp;
  // At a solo knockout the simulation clock stops for the 230 ms finish beat.
- a.fall=!u.hp?Math.max(0,Math.min(16,screenId==='strike'&&b.over?16*(1-(finishAt-performance.now())/230):17-u.fall)):0;
+ a.fall=!u.hp?Math.max(0,Math.min(16,screenId==='strike'&&b.over?16*(1-(finishAt-performance.now())/strikeSpan980(b)):17-u.fall)):0;
  a.pose=!u.hp?16+Math.min(3,Math.floor(a.fall/4)):u.sw?Math.min(15,12+Math.floor((b.t-(a.start==null?b.t:a.start))*.68)):u.wind?11:b.t-a.last<2?1+Math.floor(a.phase*10):Math.sin((b.t+slot*5)*.115)>.45?20:0;
  return a
 }
@@ -1380,6 +1380,64 @@ function follow872(b,x,y,z){
  var left=1-Math.max(0,Math.min(1,clock*.03));
  viewX+=a.dx*left;viewY+=a.dy*left;viewScale+=a.dz*left
 }
+// Screen-space adjustment after follow smoothing. Keep the HUD and simulation untouched.
+function victory980(b){
+ return !!(b&&b.hunt814&&b.trip&&!b.trip.k&&!b.drill834&&b.over===1&&!b.chief.hp)
+}
+function strikeSpan980(b){return !calm&&victory980(b)?420:230}
+function lens980(b){
+ if(!b.hunt814||!b.trip||b.trip.k||b.drill834)return;
+ var hero=b.hero,c=b.chief,old=viewScale;
+ var hx=hero.x*old+viewX,hy=hero.y*old+viewY;
+ var wide=Math.max(b.duel?.91:1,old*10/11);
+ // Preserve the existing wider shot when a throw or route choice already pulls back.
+ if(b.duel)wide=Math.min(old,Math.max(Math.min(old,1.08),wide));
+ var x=hx-hero.x*wide,y=hy-hero.y*wide;
+ if(!b.duel){
+  x=Math.max(960*(1-wide),Math.min(0,x));
+  y=Math.max(480*(1-wide),Math.min(0,y))
+ }
+ viewScale=wide;viewX=x;viewY=y;
+ if(calm||screenId!=='play'&&screenId!=='strike')return;
+ var win=screenId==='strike'&&victory980(b),tx=c.x,ty=c.y,amount=0;
+ if(win){
+  var progress=1-(finishAt-performance.now())/strikeSpan980(b);
+  amount=.085*pulse980(progress,.34)
+ }else if(!b.over){
+  var v=b.duel&&b.duel.fin839,at=-100;
+  if(v){at=v.t;tx=v.tx;ty=v.ty}
+  else if(!b.duel&&hero.special817!=null){
+   for(var i=b.events814.length-1;i>=0;i--){
+    var f=b.events814[i];
+    if(f[1]<hero.special817)break;
+    if(f[1]===hero.special817&&f[9]===6&&f[12]===hero.id){at=f[1];tx=f[4];ty=f[5];break}
+   }
+  }
+  amount=.055*pulse980((b.t-at+Math.max(0,Math.min(1,clock*.03)))/13,.25)
+ }
+ if(!amount)return;
+ var pick=b.duel&&b.duel.cross855;
+ if(!win&&pick&&!pick.pick&&b.t<pick.end)amount*=Math.max(0,1-(b.t-pick.t+1)/8);
+ var ax=Math.max(94,Math.min(866,x+wide*(hero.x+(tx-hero.x)*(win?.78:.55))));
+ var ay=Math.max(120,Math.min(330,y+wide*(hero.y+(ty-hero.y)*(win?.78:.55))-12));
+ // Avoid pushing an edge actor underneath the health or action panels.
+ if(!amount)return;
+ // Clamp the pan, not the scale, so an actor crossing a margin cannot cause a snap.
+ function pan(p,q,a,lo,hi){
+  var left=Math.max(Math.min(lo,p)-p*(1+amount),Math.min(lo,q)-q*(1+amount));
+  var right=Math.min(Math.max(hi,p)-p*(1+amount),Math.max(hi,q)-q*(1+amount));
+  if(left>right)return -p*amount;
+  return Math.min(right,Math.max(left,-a*amount))
+ }
+ var mx=pan(x+wide*hero.x,x+wide*tx,ax,52,908);
+ var my=pan(y+wide*hero.y,y+wide*ty,ay,122,350);
+ viewX=x*(1+amount)+mx;viewY=y*(1+amount)+my;viewScale=wide*(1+amount)
+}
+function pulse980(p,peak){
+ if(!(p>0&&p<1))return 0;
+ var q=p<peak?p/peak:(1-p)/(1-peak);
+ return q*q*(3-2*q)
+}
 function hitCamera(){
  if(screenId==='play'&&s.hunt814)gear831(s);
  if(s.duel&&s.duel.disc862&&screenId==='play'){
@@ -1467,6 +1525,7 @@ function hitCamera(){
  if(s.hunt814&&s.duel){
   follow872(s,px,py,zoom)
  }
+ if(s.hunt814)lens980(s);
  if(screenId==='replay'&&film854&&film854.crew944!=null){
   viewScale=film854.zoom944;viewX=film854.x944;viewY=film854.y944;
   box(0,0,960,480,ink)

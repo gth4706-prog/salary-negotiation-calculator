@@ -6,7 +6,7 @@ NeoDunggeunmo Pro Regular(400) — https://github.com/neodgm/neodgm-pro/releases
   neodunggeunmo-pro-regular.woff2 는 받은 그대로(한글 11,172자) — 예약 글꼴 이름이 있어 고치지도 줄이지도 않는다. 라이선스: OFL-NeoDunggeunmoPro.txt
 Galmuri11 Bold(700) · Galmuri11 Condensed(400 기호 보충) — https://github.com/quiple/galmuri/releases/tag/v2.40.4 , Copyright (c) 2019–2025 Lee Minseo. 라이선스: OFL-Galmuri.txt
   galmuri11-bold-korean.woff2 는 받은 그대로(드문 한글에서만 받는다), galmuri11-bold-common.woff2 는 그것을 자주 쓰는 글자(한글 2353자 · 한글 밖 글자 — 한자는 빼고)로 줄인 것(harfbuzz),
-  galmuri11-condensed-symbols.woff2 는 네오둥근모 Pro 에 없는 게임 글의 기호(← → ↔ − ★ ♥ ♪)만 남긴 것. 두 조각에는 두 글꼴 모두에 없는 「−」(U+2212)를 같은 파일의 「–」(U+2013) 글리프로 더했다(cmap 한 줄).
+  galmuri11-condensed-symbols.woff2 는 네오둥근모 Pro 에 없는 게임 글의 기호(› ← ↑ → ↓ ↔ − ★ ♥ ♪)만 남긴 것. 두 조각에는 두 글꼴 모두에 없는 「−」(U+2212)를 같은 파일의 「–」(U+2013) 글리프로 더했다(cmap 한 줄).
   라이선스 원문과 글꼴 파일에는 예약 글꼴 이름이 없어 줄이고 글자를 더한 판도 원래 이름으로 낸다. 갈무리 보통 굵기(Galmuri11 · 14 · 9 Regular)는 쓰지 않는다
   (README 「Legal Stuff」 — 보통 굵기 한글 2,355자 등은 닌텐도 DS 글꼴 디자인에서 따왔다 · Galmuri11 Bold 와 Galmuri11 Condensed 는 모두 만든 이의 창작).
 
